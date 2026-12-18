@@ -25,9 +25,12 @@
 
 ## 2. データ
 
-- [ ] Room: Subject、Session、Reminder
-- [ ] DataStore: 設定（spec §6）
-- [ ] 集計ロジック（1日の区切り、週の始まり、連続記録と救済）とユニットテスト
+- [x] Room: Subject、Session、Goal、Reminder（`data/db/`、スキーマは `app/schemas/`）
+- [x] DataStore: 設定（`data/settings/`、spec §6）
+- [x] 集計ロジック（1日の区切り、週の始まり、連続記録・お休み・おまもり）とユニットテスト（`domain/`）
+- [x] リポジトリ（`data/repo/`）と Hilt（`di/DataModule.kt`）
+- [ ] 科目の色（18色のキー）と、初回の科目の例（spec F4）
+- [ ] バックアップの JSON/CSV 変換（§5 で）
 
 ## 3. 計測
 
