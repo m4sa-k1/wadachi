@@ -79,6 +79,9 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
     var startSubject by remember { mutableStateOf<String?>(null) }
     var showTimer by remember { mutableStateOf(false) }
     var screen by remember { mutableStateOf(SubScreen.NONE) }
+    var replay by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val onboardingVm: me.m4sak1.wadachi.ui.onboarding.OnboardingViewModel = hiltViewModel()
+    val onboardingDone by onboardingVm.done.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -95,7 +98,13 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val t = timer
         val cel = celebrating
-        if (cel != null) {
+        if (onboardingDone == null) {
+            // 設定を読み込むまで、何も出さない
+        } else if (onboardingDone == false || replay) {
+            Box(Modifier.safeDrawingPadding()) {
+                me.m4sak1.wadachi.ui.onboarding.OnboardingScreen(onFinished = { replay = false; screen = SubScreen.NONE })
+            }
+        } else if (cel != null) {
             CelebrationScreen(
                 c = cel,
                 onHome = { vm.celebration.dismiss(); tab = Tab.HOME; screen = SubScreen.NONE },
@@ -109,7 +118,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                 when (screen) {
                     SubScreen.SETTINGS -> SettingsScreen(
                         onBack = { screen = SubScreen.NONE }, onSubjects = { screen = SubScreen.SUBJECTS },
-                        onGoal = { screen = SubScreen.GOAL }, onPomodoro = { screen = SubScreen.POMODORO }, onReminders = { screen = SubScreen.REMINDERS }, onBackup = { screen = SubScreen.BACKUP }, onLicenses = { screen = SubScreen.LICENSES },
+                        onGoal = { screen = SubScreen.GOAL }, onPomodoro = { screen = SubScreen.POMODORO }, onReminders = { screen = SubScreen.REMINDERS }, onBackup = { screen = SubScreen.BACKUP }, onLicenses = { screen = SubScreen.LICENSES }, onOnboarding = { replay = true },
                     )
                     SubScreen.GOAL -> GoalScreen(onBack = { screen = SubScreen.SETTINGS })
                     SubScreen.REMINDERS -> RemindersScreen(onBack = { screen = SubScreen.SETTINGS })

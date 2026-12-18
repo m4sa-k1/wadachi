@@ -95,6 +95,7 @@ fun SettingsScreen(
     onReminders: () -> Unit,
     onBackup: () -> Unit,
     onLicenses: () -> Unit,
+    onOnboarding: () -> Unit,
     modifier: Modifier = Modifier,
     vm: SettingsViewModel = hiltViewModel(),
 ) {
@@ -132,7 +133,7 @@ fun SettingsScreen(
             Item(Icons.Rounded.Person, "運営者", "m4sak1", "m4sak1.me", primary = false, external = true, onClick = { open("https://m4sak1.me") }),
             Item(Icons.Rounded.Code, "ソースコード", "GitHub のリポジトリ", "GitHub", primary = false, external = true, onClick = { open("https://github.com/m4sa-k1/wadachi") }),
             Item(Icons.Rounded.LocalCafe, "開発を支援する", "Ko-fi で応援できます", "Ko-fi", external = true, onClick = { open("https://ko-fi.com/m4sak1") }),
-            Item(Icons.Rounded.School, "使い方を見る", "はじめての説明をもう一度見る", "準備中", primary = false),
+            Item(Icons.Rounded.School, "使い方を見る", "はじめての説明をもう一度見る", primary = false, onClick = onOnboarding),
             Item(Icons.Rounded.Description, "オープンソースライセンス", "使っているライブラリとフォント", primary = false, onClick = onLicenses),
             Item(Icons.Rounded.PrivacyTip, "プライバシーポリシー", "記録は端末の中だけに保存します", primary = false, external = true, onClick = { open("https://m4sak1.me/wadachi/privacy") }),
             Item(Icons.Rounded.Info, "バージョン", "", "v${BuildConfig.VERSION_NAME}", primary = false),
