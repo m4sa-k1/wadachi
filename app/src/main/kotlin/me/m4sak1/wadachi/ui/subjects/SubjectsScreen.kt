@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.subjects
 
+import me.m4sak1.wadachi.ui.common.Sym
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -19,16 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Archive
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Help
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -105,9 +97,9 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
                                 onClick = { editor = r.subject },
                                 trailing = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        IconButton({ vm.move(r.subject.id, -1) }, enabled = i > 0) { Icon(Icons.Rounded.KeyboardArrowUp, "上へ") }
-                                        IconButton({ vm.move(r.subject.id, 1) }, enabled = i < st.active.lastIndex) { Icon(Icons.Rounded.KeyboardArrowDown, "下へ") }
-                                        Icon(Icons.Rounded.ChevronRight, null, tint = colors.onSurfaceVariant)
+                                        IconButton({ vm.move(r.subject.id, -1) }, enabled = i > 0) { Icon(Sym.KeyboardArrowUp, "上へ") }
+                                        IconButton({ vm.move(r.subject.id, 1) }, enabled = i < st.active.lastIndex) { Icon(Sym.KeyboardArrowDown, "下へ") }
+                                        Icon(Sym.ChevronRight, null, tint = colors.onSurfaceVariant)
                                     }
                                 },
                             )
@@ -127,13 +119,13 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
                                 title = r.subject.name,
                                 subtitle = "記録は残っています · 全体 ${hmText(r.totalSec)}",
                                 trailing = {
-                                    TextButton({ vm.archive(r.subject.id, false) }) { Icon(Icons.Rounded.Unarchive, null); Text("戻す", Modifier.padding(start = 6.dp)) }
+                                    TextButton({ vm.archive(r.subject.id, false) }) { Icon(Sym.Unarchive, null); Text("戻す", Modifier.padding(start = 6.dp)) }
                                 },
                             )
                         }
                         SettingRow(
                             shape = groupShape(n - 1, n),
-                            icon = { Icon(Icons.Rounded.Help, null, tint = colors.onSurfaceVariant) },
+                            icon = { Icon(Sym.Help, null, tint = colors.onSurfaceVariant) },
                             iconPrimary = false,
                             title = "未分類",
                             subtitle = "科目を選ばなかった記録。消したり名前を変えたりはできません",
@@ -145,7 +137,7 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
         Button(
             onClick = { adding = true },
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).height(56.dp),
-        ) { Icon(Icons.Rounded.Add, null); Text("科目を追加", Modifier.padding(start = 8.dp)) }
+        ) { Icon(Sym.Add, null); Text("科目を追加", Modifier.padding(start = 8.dp)) }
     }
 
     if (adding) SubjectEditorSheet(
@@ -251,14 +243,14 @@ fun SubjectEditorSheet(
                                 .clickable { colorKey = p.key }
                                 .semantics { contentDescription = p.name },
                             contentAlignment = Alignment.Center,
-                        ) { if (on) Icon(Icons.Rounded.Check, null, tint = Color.White) }
+                        ) { if (on) Icon(Sym.Check, null, tint = Color.White) }
                     }
                 }
             }
             if (existing != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton({ onArchive?.invoke() }) { Icon(Icons.Rounded.Archive, null); Text("アーカイブ", Modifier.padding(start = 6.dp)) }
-                    TextButton({ confirmDelete = true }) { Icon(Icons.Rounded.Delete, null); Text("削除", Modifier.padding(start = 6.dp)) }
+                    TextButton({ onArchive?.invoke() }) { Icon(Sym.Archive, null); Text("アーカイブ", Modifier.padding(start = 6.dp)) }
+                    TextButton({ confirmDelete = true }) { Icon(Sym.Delete, null); Text("削除", Modifier.padding(start = 6.dp)) }
                 }
             }
             Button(

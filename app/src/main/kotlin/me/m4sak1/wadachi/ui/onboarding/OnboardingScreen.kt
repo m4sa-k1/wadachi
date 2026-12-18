@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.onboarding
 
+import me.m4sak1.wadachi.ui.common.Sym
+
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
@@ -31,15 +33,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Book
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -167,7 +160,7 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier, vm: 
             if (step > 0) IconButton(
                 { step-- }, Modifier.size(48.dp),
                 colors = IconButtonDefaults.iconButtonColors(containerColor = colors.surfaceContainer, contentColor = colors.onSurface),
-            ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "戻る") } else Box(Modifier.size(48.dp))
+            ) { Icon(Sym.ArrowBack, "戻る") } else Box(Modifier.size(48.dp))
             if (!last) TextButton({ step = pages.lastIndex }) { Text("スキップ") }
         }
 
@@ -206,7 +199,7 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier, vm: 
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         SettingRow(
                             groupShape(0, 2).let { RoundedCornerShape(20.dp, 20.dp, 4.dp, 4.dp) },
-                            { Icon(Icons.Rounded.Book, null, tint = colors.onPrimaryContainer) },
+                            { Icon(Sym.Book, null, tint = colors.onPrimaryContainer) },
                             "科目", "勉強する科目を選ぶ",
                             trailing = { Text("${picked.size}件", style = MaterialTheme.typography.labelLarge) },
                         )
@@ -231,12 +224,12 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier, vm: 
                         }
                         SettingRow(
                             RoundedCornerShape(4.dp, 4.dp, 20.dp, 20.dp),
-                            { Icon(Icons.Rounded.Flag, null, tint = colors.onPrimaryContainer) },
+                            { Icon(Sym.Flag, null, tint = colors.onPrimaryContainer) },
                             "目標", "1日の目標時間", onClick = { sub = Sub.GOAL },
                             trailing = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("${goalMinutes / 60}h" + if (goalMinutes % 60 != 0) " ${goalMinutes % 60}m" else "", style = MaterialTheme.typography.labelLarge)
-                                    Icon(Icons.Rounded.ChevronRight, null, tint = colors.onSurfaceVariant)
+                                    Icon(Sym.ChevronRight, null, tint = colors.onSurfaceVariant)
                                 }
                             },
                         )
@@ -244,12 +237,12 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier, vm: 
                     GroupTitle("通知")
                     SettingRow(
                         RoundedCornerShape(20.dp),
-                        { Icon(Icons.Rounded.Notifications, null, tint = colors.onPrimaryContainer) },
+                        { Icon(Sym.Notifications, null, tint = colors.onPrimaryContainer) },
                         "リマインダー", "目標を達成した日は通知しない", onClick = { sub = Sub.REMINDERS },
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(reminder, style = MaterialTheme.typography.labelLarge)
-                                Icon(Icons.Rounded.ChevronRight, null, tint = colors.onSurfaceVariant)
+                                Icon(Sym.ChevronRight, null, tint = colors.onSurfaceVariant)
                             }
                         },
                     )
@@ -272,7 +265,7 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier, vm: 
                 modifier = Modifier.fillMaxWidth().height(60.dp),
             ) {
                 Text(if (last) "はじめる" else "次へ", style = MaterialTheme.typography.titleMedium)
-                Icon(if (last) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.padding(start = 8.dp))
+                Icon(if (last) Sym.Check else Sym.ArrowForward, null, Modifier.padding(start = 8.dp))
             }
         }
     }
@@ -343,7 +336,7 @@ private fun StartDemo() {
         Box(
             Modifier.align(Alignment.BottomEnd).size(72.dp).graphicsLayer { alpha = 1f - open }.clip(RoundedCornerShape(24.dp)).background(Color(0xFFFF6F61)),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.PlayArrow, null, tint = Color(0xFF1F1A16), modifier = Modifier.size(36.dp)) }
+        ) { Icon(Sym.PlayArrow, null, tint = Color(0xFF1F1A16), modifier = Modifier.size(36.dp)) }
     }
 }
 

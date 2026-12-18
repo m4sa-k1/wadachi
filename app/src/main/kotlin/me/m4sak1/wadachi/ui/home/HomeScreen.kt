@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.home
 
+import me.m4sak1.wadachi.ui.common.Sym
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,9 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -87,7 +86,7 @@ fun HomeScreen(
                     colors = IconButtonDefaults.iconButtonColors(
                         containerColor = colors.surfaceContainer, contentColor = colors.onSurfaceVariant,
                     ),
-                ) { Icon(Icons.Rounded.Settings, contentDescription = "設定") }
+                ) { Icon(Sym.Settings, contentDescription = "設定") }
             }
         }
         update?.let { u ->
@@ -101,7 +100,7 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(Icons.Rounded.SystemUpdate, null, tint = colors.onPrimaryContainer)
+                    Icon(Sym.SystemUpdate, null, tint = colors.onPrimaryContainer)
                     Column(Modifier.weight(1f)) {
                         Text("新しい版があります", style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer)
                         Text(u.version + "（タップで開く）", style = MaterialTheme.typography.bodySmall, color = colors.onPrimaryContainer)

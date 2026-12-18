@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.celebrate
 
+import me.m4sak1.wadachi.ui.common.Sym
+
 import android.graphics.Bitmap
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -23,13 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material.icons.rounded.IosShare
-import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -96,7 +91,7 @@ fun CelebrationScreen(c: Celebration, onHome: () -> Unit, onContinue: () -> Unit
                 else drawRoundRect(col, Offset(x, y), androidx.compose.ui.geometry.Size(s, s), androidx.compose.ui.geometry.CornerRadius(s * 0.3f))
             }
         }
-        IconButton(onHome, Modifier.statusBarsPadding().padding(12.dp).align(Alignment.TopStart)) { Icon(Icons.Rounded.Close, "閉じる") }
+        IconButton(onHome, Modifier.statusBarsPadding().padding(12.dp).align(Alignment.TopStart)) { Icon(Sym.Close, "閉じる") }
 
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 24.dp),
@@ -107,7 +102,7 @@ fun CelebrationScreen(c: Celebration, onHome: () -> Unit, onContinue: () -> Unit
                     drawPath(burstPath(size.width / 2, size.height / 2, size.minDimension * 0.46f).asComposePath(), colors.primary)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Rounded.Flag, null, tint = colors.onPrimary)
+                    Icon(Sym.Flag, null, tint = colors.onPrimary)
                     Text(hmText(c.totalSec), style = WadachiTheme.text.hero.copy(fontSize = 48.sp, lineHeight = 52.sp), color = colors.onPrimary,
                         modifier = Modifier.semantics { contentDescription = hmText(c.totalSec) })
                 }
@@ -127,7 +122,7 @@ fun CelebrationScreen(c: Celebration, onHome: () -> Unit, onContinue: () -> Unit
             }
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             Button({ share = true }, Modifier.fillMaxWidth().height(60.dp), shape = RoundedCornerShape(20.dp)) {
-                Icon(Icons.Rounded.IosShare, null); Text("画像で共有する", Modifier.padding(start = 8.dp))
+                Icon(Sym.IosShare, null); Text("画像で共有する", Modifier.padding(start = 8.dp))
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 FilledTonalButton(onHome, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(26.dp, 8.dp, 8.dp, 26.dp)) { Text("ホームに戻る") }
@@ -185,9 +180,9 @@ private fun ShareSheet(c: Celebration, onDismiss: () -> Unit) {
                 FilledTonalButton({ ShareActions.x(context, ShareImage.render(context, c, ShareShape.POST), text) }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(8.dp, 26.dp, 26.dp, 8.dp)) { Text("X") }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                TextButton({ ShareActions.copy(context, bmp) }, Modifier.weight(1f)) { Icon(Icons.Rounded.ContentCopy, null, Modifier.size(18.dp)); Text("コピー", Modifier.padding(start = 6.dp)) }
-                TextButton({ ShareActions.save(context, bmp) }, Modifier.weight(1f)) { Icon(Icons.Rounded.Download, null, Modifier.size(18.dp)); Text("保存", Modifier.padding(start = 6.dp)) }
-                TextButton({ ShareActions.other(context, bmp, text) }, Modifier.weight(1f)) { Icon(Icons.Rounded.MoreHoriz, null, Modifier.size(18.dp)); Text("その他", Modifier.padding(start = 6.dp)) }
+                TextButton({ ShareActions.copy(context, bmp) }, Modifier.weight(1f)) { Icon(Sym.ContentCopy, null, Modifier.size(18.dp)); Text("コピー", Modifier.padding(start = 6.dp)) }
+                TextButton({ ShareActions.save(context, bmp) }, Modifier.weight(1f)) { Icon(Sym.Download, null, Modifier.size(18.dp)); Text("保存", Modifier.padding(start = 6.dp)) }
+                TextButton({ ShareActions.other(context, bmp, text) }, Modifier.weight(1f)) { Icon(Sym.MoreHoriz, null, Modifier.size(18.dp)); Text("その他", Modifier.padding(start = 6.dp)) }
             }
         }
     }

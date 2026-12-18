@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.settings
 
+import me.m4sak1.wadachi.ui.common.Sym
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,13 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Celebration
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.DateRange
-import androidx.compose.material.icons.rounded.Insights
-import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -103,7 +98,7 @@ fun SwitchRow(
         iconPrimary = false, title = title, subtitle = sub,
         onClick = { onChange(!checked) },
         trailing = {
-            Switch(checked, onChange, thumbContent = if (checked) ({ Icon(Icons.Rounded.Check, null, Modifier.size(16.dp)) }) else null)
+            Switch(checked, onChange, thumbContent = if (checked) ({ Icon(Sym.Check, null, Modifier.size(16.dp)) }) else null)
         },
     )
 }
@@ -139,7 +134,7 @@ fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewMo
                     dial = { RotaryDial(units, 1..48, 4, { vm.setDaily(it * 15) }, "1日の目標") },
                     footer = {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-                            Icon(Icons.Rounded.Insights, null, tint = colors.onSurfaceVariant)
+                            Icon(Sym.Insights, null, tint = colors.onSurfaceVariant)
                             Text(
                                 if (st.studiedDays == 0) "記録がたまると、ここに最近1か月の平均が出ます。"
                                 else "この1か月の平均は ${hmText(st.avgSec)}。目標に届いた日は ${st.studiedDays}日中 ${st.metDays}日です。",
@@ -161,8 +156,8 @@ fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewMo
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 GroupTitle("達成したとき")
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    SwitchRow(groupShape(0, 2), Icons.Rounded.Celebration, "お祝いを見せる", "1日の目標と1週間の目標。それぞれ1回まで", s.celebrate) { v -> sv.update { it.copy(celebrate = v) } }
-                    SwitchRow(groupShape(1, 2), Icons.Rounded.NotificationsOff, "リマインダーを止める", "目標に届いた日は通知しない", s.muteRemindersWhenGoalMet) { v -> sv.update { it.copy(muteRemindersWhenGoalMet = v) } }
+                    SwitchRow(groupShape(0, 2), Sym.Celebration, "お祝いを見せる", "1日の目標と1週間の目標。それぞれ1回まで", s.celebrate) { v -> sv.update { it.copy(celebrate = v) } }
+                    SwitchRow(groupShape(1, 2), Sym.NotificationsOff, "リマインダーを止める", "目標に届いた日は通知しない", s.muteRemindersWhenGoalMet) { v -> sv.update { it.copy(muteRemindersWhenGoalMet = v) } }
                 }
             }
         }
@@ -171,13 +166,13 @@ fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewMo
                 GroupTitle("1週間の区切り")
                 SettingRow(
                     shape = groupShape(0, 1),
-                    icon = { Icon(Icons.Rounded.DateRange, null, tint = colors.onPrimaryContainer) },
+                    icon = { Icon(Sym.DateRange, null, tint = colors.onPrimaryContainer) },
                     title = "週の始まり", subtitle = "1週間の目標と、週1日のお休みの数え方",
                     onClick = { pickWeek = true },
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(dayName(s.weekStartDay), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
-                            Icon(Icons.Rounded.ChevronRight, null, tint = colors.onSurfaceVariant)
+                            Icon(Sym.ChevronRight, null, tint = colors.onSurfaceVariant)
                         }
                     },
                 )

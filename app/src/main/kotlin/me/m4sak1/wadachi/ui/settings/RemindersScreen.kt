@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.settings
 
+import me.m4sak1.wadachi.ui.common.Sym
+
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -20,9 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddAlarm
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -105,7 +104,7 @@ fun RemindersScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Remin
                         )
                         Switch(
                             r.enabled, { v -> vm.save(r.copy(enabled = v)); if (v) askPermission() },
-                            thumbContent = if (r.enabled) ({ Icon(Icons.Rounded.Check, null, Modifier.size(16.dp)) }) else null,
+                            thumbContent = if (r.enabled) ({ Icon(Sym.Check, null, Modifier.size(16.dp)) }) else null,
                         )
                     }
                     Row(Modifier.fillMaxWidth().semantics { contentDescription = "曜日" }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -154,7 +153,7 @@ fun RemindersScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Remin
         Button(
             onClick = { adding = true },
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).height(56.dp),
-        ) { Icon(Icons.Rounded.AddAlarm, null); Text("リマインダーを追加", Modifier.padding(start = 8.dp)) }
+        ) { Icon(Sym.AddAlarm, null); Text("リマインダーを追加", Modifier.padding(start = 8.dp)) }
     }
 
     if (adding) TimeDialog("時刻", 19 * 60, { adding = false }) { m -> vm.add(m); adding = false; askPermission() }

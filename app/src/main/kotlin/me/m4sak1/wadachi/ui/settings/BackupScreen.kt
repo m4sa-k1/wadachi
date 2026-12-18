@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.settings
 
+import me.m4sak1.wadachi.ui.common.Sym
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -7,10 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FileDownload
-import androidx.compose.material.icons.rounded.FileUpload
-import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -70,9 +68,9 @@ fun BackupScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: BackupVi
 
     data class Row(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val sub: String, val onClick: () -> Unit)
     val rows = listOf(
-        Row(Icons.Rounded.FileDownload, "全データを書き出す", "記録・科目・目標・リマインダーを JSON で保存") { json.launch("wadachi-${vm.today()}.json") },
-        Row(Icons.Rounded.FileUpload, "ファイルから読み込む", "書き出した JSON から戻す") { confirmImport = true },
-        Row(Icons.Rounded.TableChart, "記録を CSV で書き出す", "表計算ソフトで見る用") { csv.launch("wadachi-sessions-${vm.today()}.csv") },
+        Row(Sym.FileDownload, "全データを書き出す", "記録・科目・目標・リマインダーを JSON で保存") { json.launch("wadachi-${vm.today()}.json") },
+        Row(Sym.FileUpload, "ファイルから読み込む", "書き出した JSON から戻す") { confirmImport = true },
+        Row(Sym.TableChart, "記録を CSV で書き出す", "表計算ソフトで見る用") { csv.launch("wadachi-sessions-${vm.today()}.csv") },
     )
 
     LazyColumn(

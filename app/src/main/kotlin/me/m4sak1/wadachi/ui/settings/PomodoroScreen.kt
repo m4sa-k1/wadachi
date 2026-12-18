@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.settings
 
+import me.m4sak1.wadachi.ui.common.Sym
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,13 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.Vibration
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -107,13 +102,13 @@ fun PomodoroScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Settin
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     SettingRow(
                         shape = groupShape(0, 2),
-                        icon = { Icon(Icons.Rounded.Repeat, null, tint = colors.onPrimaryContainer) },
+                        icon = { Icon(Sym.Repeat, null, tint = colors.onPrimaryContainer) },
                         title = "セット数", subtitle = "このセット数ごとに長い休憩",
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton({ vm.update { it.copy(pomodoro = it.pomodoro.copy(setsUntilLong = (it.pomodoro.setsUntilLong - 1).coerceAtLeast(1))) } }) { Icon(Icons.Rounded.Remove, "減らす") }
+                                IconButton({ vm.update { it.copy(pomodoro = it.pomodoro.copy(setsUntilLong = (it.pomodoro.setsUntilLong - 1).coerceAtLeast(1))) } }) { Icon(Sym.Remove, "減らす") }
                                 Text("${p.setsUntilLong}", style = MaterialTheme.typography.titleMedium)
-                                IconButton({ vm.update { it.copy(pomodoro = it.pomodoro.copy(setsUntilLong = (it.pomodoro.setsUntilLong + 1).coerceAtMost(12))) } }) { Icon(Icons.Rounded.Add, "増やす") }
+                                IconButton({ vm.update { it.copy(pomodoro = it.pomodoro.copy(setsUntilLong = (it.pomodoro.setsUntilLong + 1).coerceAtMost(12))) } }) { Icon(Sym.Add, "増やす") }
                             }
                         },
                     )
@@ -125,9 +120,9 @@ fun PomodoroScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Settin
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 GroupTitle("切り替わるとき")
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    SwitchRow(groupShape(0, 3), Icons.Rounded.SkipNext, "自動で次へ進む", "オフなら、ボタンを押すまで待つ", p.autoAdvance) { v -> vm.update { it.copy(pomodoro = it.pomodoro.copy(autoAdvance = v)) } }
-                    SwitchRow(groupShape(1, 3), Icons.Rounded.VolumeUp, "音", "切り替わりを音で知らせる", p.sound) { v -> vm.update { it.copy(pomodoro = it.pomodoro.copy(sound = v)) } }
-                    SwitchRow(groupShape(2, 3), Icons.Rounded.Vibration, "振動", "切り替わりを振動で知らせる", s.vibration) { v -> vm.update { it.copy(vibration = v) } }
+                    SwitchRow(groupShape(0, 3), Sym.SkipNext, "自動で次へ進む", "オフなら、ボタンを押すまで待つ", p.autoAdvance) { v -> vm.update { it.copy(pomodoro = it.pomodoro.copy(autoAdvance = v)) } }
+                    SwitchRow(groupShape(1, 3), Sym.VolumeUp, "音", "切り替わりを音で知らせる", p.sound) { v -> vm.update { it.copy(pomodoro = it.pomodoro.copy(sound = v)) } }
+                    SwitchRow(groupShape(2, 3), Sym.Vibration, "振動", "切り替わりを振動で知らせる", s.vibration) { v -> vm.update { it.copy(vibration = v) } }
                 }
             }
         }

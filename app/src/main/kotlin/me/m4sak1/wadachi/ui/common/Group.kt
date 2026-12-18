@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -45,7 +43,7 @@ fun ScreenHeader(title: String, eyebrow: String, onBack: () -> Unit) {
         IconButton(
             onClick = onBack, modifier = Modifier.size(48.dp),
             colors = IconButtonDefaults.iconButtonColors(containerColor = colors.surfaceContainer, contentColor = colors.onSurfaceVariant),
-        ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "戻る") }
+        ) { Icon(Sym.ArrowBack, contentDescription = "戻る") }
         Column {
             Text(title, style = MaterialTheme.typography.headlineSmall)
             Text(eyebrow, style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)

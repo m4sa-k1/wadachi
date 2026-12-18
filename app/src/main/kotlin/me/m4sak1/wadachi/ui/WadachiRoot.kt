@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui
 
+import me.m4sak1.wadachi.ui.common.Sym
+
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -16,12 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DirectionsWalk
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -64,9 +60,9 @@ import me.m4sak1.wadachi.ui.timer.TimerViewModel
 private enum class SubScreen { NONE, SETTINGS, SUBJECTS, GOAL, POMODORO, REMINDERS, BACKUP, LICENSES }
 
 private enum class Tab(val label: String, val icon: ImageVector) {
-    HOME("ホーム", Icons.Rounded.Home),
-    LOG("記録", Icons.Rounded.History),
-    TRAIL("統計", Icons.Rounded.DirectionsWalk), // 足跡のアイコンは、Material Symbols を入れたときに差し替える
+    HOME("ホーム", Sym.Home),
+    LOG("記録", Sym.History),
+    TRAIL("統計", Sym.DirectionsWalk),
 }
 
 /** 画面の入り口。下部のナビと FAB、計測開始シート、計測画面をつなぐ。 */
@@ -215,7 +211,7 @@ private fun NavRail(
             Modifier.size(80.dp).shadow(6.dp, fabShape).clip(fabShape).background(fabColor).clickable(onClick = onFab)
                 .semantics { contentDescription = if (!running) "勉強を始める" else if (paused) "再開" else "一時停止" },
             contentAlignment = Alignment.Center,
-        ) { Icon(if (running && !paused) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, Modifier.size(44.dp), tint = fabOn) }
+        ) { Icon(if (running && !paused) Sym.Pause else Sym.PlayArrow, null, Modifier.size(44.dp), tint = fabOn) }
         androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Tab.entries.forEachIndexed { i, t ->
                 val on = t == tab
@@ -271,7 +267,7 @@ private fun BottomBar(
                 .semantics { contentDescription = if (!running) "勉強を始める" else if (paused) "再開" else "一時停止" },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (running && !paused) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, Modifier.size(52.dp), tint = fabOn)
+            Icon(if (running && !paused) Sym.Pause else Sym.PlayArrow, null, Modifier.size(52.dp), tint = fabOn)
         }
     }
 }

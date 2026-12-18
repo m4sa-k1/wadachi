@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.timer
 
+import me.m4sak1.wadachi.ui.common.Sym
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,12 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -99,7 +95,7 @@ fun TimerScreen(
             IconButton(
                 onClick = onBack, modifier = Modifier.size(48.dp),
                 colors = IconButtonDefaults.iconButtonColors(containerColor = colors.surfaceContainer, contentColor = colors.onSurfaceVariant),
-            ) { Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = "ホームに戻る（計測は続きます）") }
+            ) { Icon(Sym.KeyboardArrowDown, contentDescription = "ホームに戻る（計測は続きます）") }
             Row(
                 Modifier.height(40.dp).clip(CircleShape).background(colors.primaryContainer).padding(start = 14.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -156,16 +152,16 @@ fun TimerScreen(
                     .background(colors.surfaceContainerHigh).clickable { showFinish = true }
                     .semantics { contentDescription = "終了して保存する" },
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Rounded.Stop, null, Modifier.size(30.dp)) }
+            ) { Icon(Sym.Stop, null, Modifier.size(30.dp)) }
             Row(
                 Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(16.dp)).background(colors.primary)
                     .clickable { if (timer.awaitingNext) onNextPhase() else onTogglePause() },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
             ) {
                 val (icon, label) = when {
-                    timer.awaitingNext -> Icons.Rounded.PlayArrow to (if (timer.phase == Phase.FOCUS) "休憩を始める" else "集中を始める")
-                    timer.isPaused -> Icons.Rounded.PlayArrow to "再開"
-                    else -> Icons.Rounded.Pause to "一時停止"
+                    timer.awaitingNext -> Sym.PlayArrow to (if (timer.phase == Phase.FOCUS) "休憩を始める" else "集中を始める")
+                    timer.isPaused -> Sym.PlayArrow to "再開"
+                    else -> Sym.Pause to "一時停止"
                 }
                 Icon(icon, null, Modifier.size(34.dp), tint = colors.onPrimary)
                 Spacer(Modifier.width(10.dp))
@@ -177,7 +173,7 @@ fun TimerScreen(
                     .clickable(enabled = pomodoro, onClick = onNextPhase)
                     .semantics { contentDescription = if (timer.phase == Phase.FOCUS) "休憩へ進む" else "集中へ進む" },
                 contentAlignment = Alignment.Center,
-            ) { if (pomodoro) Icon(Icons.Rounded.SkipNext, null, Modifier.size(30.dp)) }
+            ) { if (pomodoro) Icon(Sym.SkipNext, null, Modifier.size(30.dp)) }
         }
     }
 

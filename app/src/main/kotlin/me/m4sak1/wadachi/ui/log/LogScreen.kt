@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.log
 
+import me.m4sak1.wadachi.ui.common.Sym
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -17,12 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -98,8 +94,8 @@ fun LogScreen(
                 Text("LOG", style = WadachiTheme.text.screenTitle)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val tint = IconButtonDefaults.iconButtonColors(containerColor = colors.surfaceContainer, contentColor = colors.onSurfaceVariant)
-                    IconButton({ jump = true }, enabled = st.groups.isNotEmpty(), colors = tint) { Icon(Icons.Rounded.CalendarMonth, "日付へ移動") }
-                    IconButton({ adding = true }, colors = tint) { Icon(Icons.Rounded.Add, "記録を手動で追加") }
+                    IconButton({ jump = true }, enabled = st.groups.isNotEmpty(), colors = tint) { Icon(Sym.CalendarMonth, "日付へ移動") }
+                    IconButton({ adding = true }, colors = tint) { Icon(Sym.Add, "記録を手動で追加") }
                 }
             }
 
@@ -257,7 +253,7 @@ private fun FilterRow(st: LogState, open: Boolean, onToggle: () -> Unit, onPick:
             ) {
                 Text(selName ?: "科目", style = MaterialTheme.typography.labelLarge, color = if (!allOn) colors.onPrimary else colors.onSurface)
                 Icon(
-                    Icons.Rounded.ExpandMore, null,
+                    Sym.ExpandMore, null,
                     Modifier.size(20.dp).rotate(if (open) 180f else 0f),
                     tint = if (!allOn) colors.onPrimary else colors.onSurface,
                 )
@@ -297,7 +293,7 @@ private fun MenuBlock(shape: RoundedCornerShape, items: List<Pair<Triple<String,
                 Box(Modifier.size(12.dp).clip(CircleShape).background(color))
                 Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (on) colors.onPrimaryContainer else colors.onSurface)
                 Text(hmText(sec), style = MaterialTheme.typography.bodySmall, color = if (on) colors.onPrimaryContainer else colors.onSurfaceVariant)
-                if (on) Icon(Icons.Rounded.Check, null, Modifier.size(20.dp), tint = colors.onPrimaryContainer)
+                if (on) Icon(Sym.Check, null, Modifier.size(20.dp), tint = colors.onPrimaryContainer)
             }
         }
     }
@@ -324,7 +320,7 @@ private fun EmptyState(onStart: () -> Unit, onAdd: () -> Unit) {
         Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             Button(onStart, shape = RoundedCornerShape(28.dp, 8.dp, 8.dp, 28.dp), modifier = Modifier.height(52.dp)) { Text("計測を始める") }
             FilledTonalButton(onAdd, shape = RoundedCornerShape(8.dp, 28.dp, 28.dp, 8.dp), modifier = Modifier.height(52.dp)) {
-                Icon(Icons.Rounded.Edit, null, Modifier.size(18.dp)); Text("手で足す", Modifier.padding(start = 8.dp))
+                Icon(Sym.Edit, null, Modifier.size(18.dp)); Text("手で足す", Modifier.padding(start = 8.dp))
             }
         }
     }

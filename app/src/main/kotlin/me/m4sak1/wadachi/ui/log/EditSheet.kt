@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.log
 
+import me.m4sak1.wadachi.ui.common.Sym
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -16,9 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -122,7 +121,7 @@ fun EditSheet(
                     IconButton(
                         { confirmDelete = true },
                         colors = IconButtonDefaults.iconButtonColors(containerColor = colors.errorContainer, contentColor = colors.onErrorContainer),
-                    ) { Icon(Icons.Rounded.Delete, "この記録を削除") }
+                    ) { Icon(Sym.Delete, "この記録を削除") }
                 }
             }
 
@@ -168,7 +167,7 @@ fun EditSheet(
                 }
                 if (existing?.source == SessionSource.POMODORO && !timesChanged) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Rounded.Timer, null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+                        Icon(Sym.Timer, null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
                         Text("ポモドーロ（休憩は含みません）", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                 }

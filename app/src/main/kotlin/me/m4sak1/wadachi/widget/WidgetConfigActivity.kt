@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.widget
 
+import me.m4sak1.wadachi.ui.common.Sym
+
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
@@ -16,12 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -99,7 +95,7 @@ private fun Config(c: WidgetConfig, onChange: (WidgetConfig) -> Unit, onDone: ()
     ) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconButton(onDone) { Icon(Icons.Rounded.Close, "閉じる") }
+                IconButton(onDone) { Icon(Sym.Close, "閉じる") }
                 Column {
                     Text("ウィジェットの設定", style = MaterialTheme.typography.headlineSmall)
                     Text("WIDGET", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
@@ -110,10 +106,10 @@ private fun Config(c: WidgetConfig, onChange: (WidgetConfig) -> Unit, onDone: ()
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 GroupTitle("表示する内容")
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    SwitchRow(groupShape(0, 4), Icons.Rounded.Flag, "目標の達成度", "波線と、目標までの残り", c.showGoal) { onChange(c.copy(showGoal = it)) }
-                    SwitchRow(groupShape(1, 4), Icons.Rounded.LocalFireDepartment, "連続記録", "連続した日数", c.showStreak) { onChange(c.copy(showStreak = it)) }
-                    SwitchRow(groupShape(2, 4), Icons.Rounded.PlayArrow, "科目のボタン", "中と大。押すとすぐ計測を始める", c.showButtons) { onChange(c.copy(showButtons = it)) }
-                    SwitchRow(groupShape(3, 4), Icons.Rounded.GridView, "轍ヒートマップ", "大のみ。直近5週間", c.showHeatmap) { onChange(c.copy(showHeatmap = it)) }
+                    SwitchRow(groupShape(0, 4), Sym.Flag, "目標の達成度", "波線と、目標までの残り", c.showGoal) { onChange(c.copy(showGoal = it)) }
+                    SwitchRow(groupShape(1, 4), Sym.LocalFireDepartment, "連続記録", "連続した日数", c.showStreak) { onChange(c.copy(showStreak = it)) }
+                    SwitchRow(groupShape(2, 4), Sym.PlayArrow, "科目のボタン", "中と大。押すとすぐ計測を始める", c.showButtons) { onChange(c.copy(showButtons = it)) }
+                    SwitchRow(groupShape(3, 4), Sym.GridView, "轍ヒートマップ", "大のみ。直近5週間", c.showHeatmap) { onChange(c.copy(showHeatmap = it)) }
                 }
             }
         }

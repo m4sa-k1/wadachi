@@ -19,7 +19,7 @@
 - [x] Compose、material3 Expressive、Hilt、Room、DataStore を入れる
 - [x] テーマの色（ライト・ダーク）
 - [x] フォント同梱（Google Sans Flex、Google Sans Code、LINE Seed JP）と、文字・形のテーマ
-- [ ] アイコン: Material Symbols Rounded（塗りつぶし、太さ 600）。今は `material-icons-extended` で代用している
+- [x] アイコン: Material Symbols Rounded（塗りつぶし、太さ 600）。npm の `@material-symbols/svg-600`（Apache-2.0）の SVG から `ui/common/Symbols.kt` の `Sym` を作り、`material-icons-extended` は外した。一部は近い名前で代用（バックアップ=cloud_upload、アップデート=mobile_arrow_down、振動=mobile_vibrate、分析=query_stats）。足跡は footprint。新しいアイコンを足すときは、同じ SVG から `Sym` に足す
 - [x] GitHub Actions: プッシュでビルドとテスト、タグで署名付き APK をリリースに添付
 - [x] LICENSE（Apache-2.0）を置く
 
@@ -40,7 +40,7 @@
 
 ## 4. 画面
 
-- [x] ナビ（つながったボタン＋FAB）と計測開始シート・計測中の画面（`ui/WadachiRoot.kt`、`ui/start/`、`ui/timer/`）。残り: タブレットのレール、FAB のモーフィング、足跡アイコン、計測画面のクッキー形の飾り。実機・見た目は未確認
+- [x] ナビ（つながったボタン＋FAB）と計測開始シート・計測中の画面（`ui/WadachiRoot.kt`、`ui/start/`、`ui/timer/`）。残り: タブレットのレール、FAB のモーフィング、計測画面のクッキー形の飾り。実機・見た目は未確認
 - [x] Home（`ui/home/`）。残り: 設定ボタンの行き先、科目の例の提示（初回）、最近の科目の並び
 - [x] Log（`ui/log/`: 日付ごとの一覧、科目の絞り込みメニュー、編集・手動追加のシート、時刻のダイヤル、削除の取り消し、日付ジャンプ、記録がないとき）。実機は未確認。編集で時刻を変えると長さは「開始〜終了」になる
 - [x] Trail（`ui/trail/`、計算は `domain/TrailCalc.kt` とテスト）: 週の積み上げ棒、月のカレンダー、年のヒートマップ、合計と前の期間との比較、連続記録、科目の内訳、分析（目標の達成、時間帯、曜日、集中のよう）、7日未満の案内。実機は未確認。残り: ポモドーロのセット完走率、年の月目盛り、タブレット2列
@@ -68,6 +68,6 @@
 - release.yml が使う Secrets: `KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。
 - フォントは `res/font`。英数字は Google Sans Flex（可変）、日本語は LINE Seed JP で、`Typeface.CustomFallbackBuilder` で「Flex → LINE Seed JP」の順にしている（`ui/theme/Type.kt`）。独自の文字スタイルは `WadachiTheme.text.hero` などで使う。
   - ビルドは通ったが、実機・エミュレーターでの見た目はまだ確かめていない。最初に画面を載せるときに、デザインと見比べる。
-  - Material Symbols Rounded は Google Fonts のリポジトリに無く、公式の配布先（`fonts.google.com` など）は許可されていない。アイコンの作業のときに入手方法を決める。
+  - Material Symbols Rounded は Google Fonts のリポジトリに無かったので、npm の `@material-symbols/svg-600`（registry.npmjs.org は許可されている）から SVG を取った。
   - フォントのライセンス（OFL）は `docs/licenses/`。アプリ内の「オープンソースライセンス」画面に載せるのは、その画面の実装のとき。
 - アプリのアイコンは C「クッキーの轍」（spec §5.2）を実装済み（アダプティブ、モノクロ、通知の小さいアイコン。`res/drawable/ic_launcher_*.xml`）。画像で見た目は確認したが、実機のランチャーでは未確認。

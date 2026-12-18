@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.settings
 
+import me.m4sak1.wadachi.ui.common.Sym
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -16,29 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Backup
-import androidx.compose.material.icons.rounded.Book
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material.icons.rounded.HourglassBottom
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.LocalCafe
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.PrivacyTip
-import androidx.compose.material.icons.rounded.RadioButtonChecked
-import androidx.compose.material.icons.rounded.School
-import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.Vibration
-import androidx.compose.material.icons.rounded.WbTwilight
-import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -108,35 +87,35 @@ fun SettingsScreen(
     val dayStart = if (s.dayStartHour < 12) "午前 ${s.dayStartHour}:00" else "午後 ${s.dayStartHour - 12}:00"
     val groups: List<Pair<String, List<Item>>> = listOf(
         "勉強" to listOf(
-            Item(Icons.Rounded.Book, "科目", "並び替え・色・アーカイブ", "${subjectCount}件", onClick = onSubjects),
-            Item(Icons.Rounded.Flag, "目標", "1日と1週間の目標時間", "", onClick = onGoal),
-            Item(Icons.Rounded.Timer, "ポモドーロ", "集中・休憩・セット数", "${s.pomodoro.focusMinutes} / ${s.pomodoro.shortBreakMinutes} / ${s.pomodoro.longBreakMinutes}", onClick = onPomodoro),
+            Item(Sym.Book, "科目", "並び替え・色・アーカイブ", "${subjectCount}件", onClick = onSubjects),
+            Item(Sym.Flag, "目標", "1日と1週間の目標時間", "", onClick = onGoal),
+            Item(Sym.Timer, "ポモドーロ", "集中・休憩・セット数", "${s.pomodoro.focusMinutes} / ${s.pomodoro.shortBreakMinutes} / ${s.pomodoro.longBreakMinutes}", onClick = onPomodoro),
         ),
         "通知" to listOf(
-            Item(Icons.Rounded.Notifications, "リマインダー", "目標を達成した日は通知しない", "", onClick = onReminders),
-            Item(Icons.Rounded.HourglassBottom, "止め忘れの確認", "長く計測が続いたら通知で確かめる", "${s.overrunCheckHours}時間", onClick = { picker = Picker.OVERRUN }),
-            Item(Icons.Rounded.Vibration, "振動", "ポモドーロの切り替えで振動する", primary = false, switch = s.vibration, onSwitch = { v -> vm.update { it.copy(vibration = v) } }),
+            Item(Sym.Notifications, "リマインダー", "目標を達成した日は通知しない", "", onClick = onReminders),
+            Item(Sym.HourglassBottom, "止め忘れの確認", "長く計測が続いたら通知で確かめる", "${s.overrunCheckHours}時間", onClick = { picker = Picker.OVERRUN }),
+            Item(Sym.Vibration, "振動", "ポモドーロの切り替えで振動する", primary = false, switch = s.vibration, onSwitch = { v -> vm.update { it.copy(vibration = v) } }),
         ),
         "1日の区切り" to listOf(
-            Item(Icons.Rounded.WbTwilight, "日付が変わる時刻", "深夜の勉強を前の日に数える", dayStart, onClick = { picker = Picker.DAY_START }),
+            Item(Sym.WbTwilight, "日付が変わる時刻", "深夜の勉強を前の日に数える", dayStart, onClick = { picker = Picker.DAY_START }),
         ),
         "見た目" to listOf(
-            Item(Icons.Rounded.DarkMode, "テーマ", "ライト・ダーク・自動", themeLabel(s.darkMode), onClick = { picker = Picker.THEME }),
-            Item(Icons.Rounded.Animation, "起動画面", "起動するときにロゴの動きを見せる", primary = false, switch = s.splash, onSwitch = { v -> vm.update { it.copy(splash = v) } }),
-            Item(Icons.Rounded.RadioButtonChecked, "FAB の色", "開始ボタンの色", swatches = true),
+            Item(Sym.DarkMode, "テーマ", "ライト・ダーク・自動", themeLabel(s.darkMode), onClick = { picker = Picker.THEME }),
+            Item(Sym.Animation, "起動画面", "起動するときにロゴの動きを見せる", primary = false, switch = s.splash, onSwitch = { v -> vm.update { it.copy(splash = v) } }),
+            Item(Sym.RadioButtonChecked, "FAB の色", "開始ボタンの色", swatches = true),
         ),
         "データ" to listOf(
-            Item(Icons.Rounded.Backup, "バックアップ", "書き出しと読み込み", onClick = onBackup),
-            Item(Icons.Rounded.SystemUpdate, "アップデートの確認", "GitHub に新しい版があれば知らせる", primary = false, switch = s.updateCheckEnabled, onSwitch = { v -> vm.update { it.copy(updateCheckEnabled = v) } }),
+            Item(Sym.Backup, "バックアップ", "書き出しと読み込み", onClick = onBackup),
+            Item(Sym.SystemUpdate, "アップデートの確認", "GitHub に新しい版があれば知らせる", primary = false, switch = s.updateCheckEnabled, onSwitch = { v -> vm.update { it.copy(updateCheckEnabled = v) } }),
         ),
         "このアプリについて" to listOf(
-            Item(Icons.Rounded.Person, "運営者", "m4sak1", "m4sak1.me", primary = false, external = true, onClick = { open("https://m4sak1.me") }),
-            Item(Icons.Rounded.Code, "ソースコード", "GitHub のリポジトリ", "GitHub", primary = false, external = true, onClick = { open("https://github.com/m4sa-k1/wadachi") }),
-            Item(Icons.Rounded.LocalCafe, "開発を支援する", "Ko-fi で応援できます", "Ko-fi", external = true, onClick = { open("https://ko-fi.com/m4sak1") }),
-            Item(Icons.Rounded.School, "使い方を見る", "はじめての説明をもう一度見る", primary = false, onClick = onOnboarding),
-            Item(Icons.Rounded.Description, "オープンソースライセンス", "使っているライブラリとフォント", primary = false, onClick = onLicenses),
-            Item(Icons.Rounded.PrivacyTip, "プライバシーポリシー", "記録は端末の中だけに保存します", primary = false, external = true, onClick = { open("https://m4sak1.me/wadachi/privacy") }),
-            Item(Icons.Rounded.Info, "バージョン", "", "v${BuildConfig.VERSION_NAME}", primary = false),
+            Item(Sym.Person, "運営者", "m4sak1", "m4sak1.me", primary = false, external = true, onClick = { open("https://m4sak1.me") }),
+            Item(Sym.Code, "ソースコード", "GitHub のリポジトリ", "GitHub", primary = false, external = true, onClick = { open("https://github.com/m4sa-k1/wadachi") }),
+            Item(Sym.LocalCafe, "開発を支援する", "Ko-fi で応援できます", "Ko-fi", external = true, onClick = { open("https://ko-fi.com/m4sak1") }),
+            Item(Sym.School, "使い方を見る", "はじめての説明をもう一度見る", primary = false, onClick = onOnboarding),
+            Item(Sym.Description, "オープンソースライセンス", "使っているライブラリとフォント", primary = false, onClick = onLicenses),
+            Item(Sym.PrivacyTip, "プライバシーポリシー", "記録は端末の中だけに保存します", primary = false, external = true, onClick = { open("https://m4sak1.me/wadachi/privacy") }),
+            Item(Sym.Info, "バージョン", "", "v${BuildConfig.VERSION_NAME}", primary = false),
         ),
     )
 
@@ -164,13 +143,13 @@ fun SettingsScreen(
                                         it.switch != null -> Switch(
                                             checked = it.switch, onCheckedChange = it.onSwitch,
                                             modifier = Modifier.semantics { contentDescription = it.title },
-                                            thumbContent = if (it.switch) ({ Icon(Icons.Rounded.Check, null, Modifier.size(16.dp)) }) else null,
+                                            thumbContent = if (it.switch) ({ Icon(Sym.Check, null, Modifier.size(16.dp)) }) else null,
                                         )
                                         it.swatches -> Swatches(s.fabColor) { c -> vm.update { st -> st.copy(fabColor = c) } }
                                         else -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                             if (it.value.isNotEmpty()) Text(it.value, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             if (it.onClick != null) Icon(
-                                                if (it.external) Icons.Rounded.OpenInNew else Icons.Rounded.ChevronRight, null,
+                                                if (it.external) Sym.OpenInNew else Sym.ChevronRight, null,
                                                 Modifier.size(if (it.external) 18.dp else 20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }
@@ -204,7 +183,7 @@ private fun Swatches(selected: Long, onSelect: (Long) -> Unit) {
                 Modifier.size(32.dp).clip(if (on) RoundedCornerShape(10.dp) else CircleShape).background(Color(c))
                     .clickable { onSelect(c) }.semantics { contentDescription = name },
                 contentAlignment = Alignment.Center,
-            ) { if (on) Icon(Icons.Rounded.Check, null, Modifier.size(18.dp), tint = fg) }
+            ) { if (on) Icon(Sym.Check, null, Modifier.size(18.dp), tint = fg) }
         }
     }
 }

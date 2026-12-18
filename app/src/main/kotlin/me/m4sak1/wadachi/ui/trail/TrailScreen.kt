@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.trail
 
+import me.m4sak1.wadachi.ui.common.Sym
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -18,10 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -73,9 +71,9 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
         item {
             Card {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    IconButton({ vm.move(-1) }) { Icon(Icons.Rounded.ChevronLeft, "前へ") }
+                    IconButton({ vm.move(-1) }) { Icon(Sym.ChevronLeft, "前へ") }
                     Text(st.title, style = MaterialTheme.typography.titleMedium)
-                    IconButton({ vm.move(1) }, enabled = st.canNext) { Icon(Icons.Rounded.ChevronRight, "次へ") }
+                    IconButton({ vm.move(1) }, enabled = st.canNext) { Icon(Sym.ChevronRight, "次へ") }
                 }
                 when (st.period) {
                     Period.WEEK -> WeekBars(st, dark)
@@ -160,7 +158,7 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
         if (!st.hasAnalysis) item {
             Card {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(Icons.Rounded.Insights, null, tint = colors.onSurfaceVariant)
+                    Icon(Sym.Insights, null, tint = colors.onSurfaceVariant)
                     Column {
                         Text("分析は、7日分の記録で出てきます", style = MaterialTheme.typography.titleSmall)
                         Text("時間帯・曜日・集中のようすなど。あと ${(7 - st.allStudiedDays).coerceAtLeast(0)}日", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
