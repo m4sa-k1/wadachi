@@ -90,6 +90,8 @@ private enum class Picker { THEME, DAY_START, OVERRUN }
 fun SettingsScreen(
     onBack: () -> Unit,
     onSubjects: () -> Unit,
+    onGoal: () -> Unit,
+    onPomodoro: () -> Unit,
     modifier: Modifier = Modifier,
     vm: SettingsViewModel = hiltViewModel(),
 ) {
@@ -103,8 +105,8 @@ fun SettingsScreen(
     val groups: List<Pair<String, List<Item>>> = listOf(
         "勉強" to listOf(
             Item(Icons.Rounded.Book, "科目", "並び替え・色・アーカイブ", "${subjectCount}件", onClick = onSubjects),
-            Item(Icons.Rounded.Flag, "目標", "1日と1週間の目標時間", "準備中"),
-            Item(Icons.Rounded.Timer, "ポモドーロ", "集中・休憩・セット数", "${s.pomodoro.focusMinutes} / ${s.pomodoro.shortBreakMinutes} / ${s.pomodoro.longBreakMinutes}"),
+            Item(Icons.Rounded.Flag, "目標", "1日と1週間の目標時間", "", onClick = onGoal),
+            Item(Icons.Rounded.Timer, "ポモドーロ", "集中・休憩・セット数", "${s.pomodoro.focusMinutes} / ${s.pomodoro.shortBreakMinutes} / ${s.pomodoro.longBreakMinutes}", onClick = onPomodoro),
         ),
         "通知" to listOf(
             Item(Icons.Rounded.Notifications, "リマインダー", "目標を達成した日は通知しない", "準備中"),

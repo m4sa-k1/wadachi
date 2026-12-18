@@ -46,13 +46,15 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.m4sak1.wadachi.domain.timer.TimerMode
 import me.m4sak1.wadachi.ui.home.HomeScreen
+import me.m4sak1.wadachi.ui.settings.GoalScreen
+import me.m4sak1.wadachi.ui.settings.PomodoroScreen
 import me.m4sak1.wadachi.ui.settings.SettingsScreen
 import me.m4sak1.wadachi.ui.start.StartSheet
 import me.m4sak1.wadachi.ui.subjects.SubjectsScreen
 import me.m4sak1.wadachi.ui.timer.TimerScreen
 import me.m4sak1.wadachi.ui.timer.TimerViewModel
 
-private enum class SubScreen { NONE, SETTINGS, SUBJECTS }
+private enum class SubScreen { NONE, SETTINGS, SUBJECTS, GOAL, POMODORO }
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     HOME("ホーム", Icons.Rounded.Home),
@@ -82,13 +84,16 @@ fun WadachiRoot(vm: TimerViewModel = hiltViewModel()) {
         val t = timer
         if (screen != SubScreen.NONE && !(t != null && showTimer)) {
             androidx.activity.compose.BackHandler {
-                screen = if (screen == SubScreen.SUBJECTS) SubScreen.SETTINGS else SubScreen.NONE
+                screen = if (screen == SubScreen.SETTINGS) SubScreen.NONE else SubScreen.SETTINGS
             }
             Box(Modifier.safeDrawingPadding()) {
                 when (screen) {
                     SubScreen.SETTINGS -> SettingsScreen(
                         onBack = { screen = SubScreen.NONE }, onSubjects = { screen = SubScreen.SUBJECTS },
+                        onGoal = { screen = SubScreen.GOAL }, onPomodoro = { screen = SubScreen.POMODORO },
                     )
+                    SubScreen.GOAL -> GoalScreen(onBack = { screen = SubScreen.SETTINGS })
+                    SubScreen.POMODORO -> PomodoroScreen(onBack = { screen = SubScreen.SETTINGS })
                     else -> SubjectsScreen(onBack = { screen = SubScreen.SETTINGS })
                 }
             }

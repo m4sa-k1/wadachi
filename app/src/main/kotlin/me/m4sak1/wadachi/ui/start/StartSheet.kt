@@ -20,7 +20,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -41,6 +40,7 @@ import me.m4sak1.wadachi.data.db.SubjectEntity
 import me.m4sak1.wadachi.data.settings.PomodoroSettings
 import me.m4sak1.wadachi.domain.timer.PomodoroPlan
 import me.m4sak1.wadachi.domain.timer.TimerMode
+import me.m4sak1.wadachi.ui.common.RotaryDial
 import me.m4sak1.wadachi.ui.theme.SubjectColors
 import me.m4sak1.wadachi.ui.theme.WadachiTheme
 
@@ -117,14 +117,9 @@ fun StartSheet(
                         Text("$value", style = WadachiTheme.text.hero.copy(fontSize = 56.sp, lineHeight = 60.sp))
                         Text(" min", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
                     }
-                    Slider(
-                        value = value.toFloat(),
-                        onValueChange = {
-                            val v = it.toInt()
-                            when (dial) { Dial.FOCUS -> focus = v; Dial.SHORT -> short = v; Dial.LONG -> long = v }
-                        },
-                        valueRange = dial.range.first.toFloat()..dial.range.last.toFloat(),
-                        modifier = Modifier.semantics { contentDescription = "${dial.label}時間" },
+                    RotaryDial(
+                        value = value, range = dial.range, majorEvery = 5, label = "${dial.label}時間",
+                        onValueChange = { v -> when (dial) { Dial.FOCUS -> focus = v; Dial.SHORT -> short = v; Dial.LONG -> long = v } },
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         Dial.entries.forEachIndexed { i, d ->
