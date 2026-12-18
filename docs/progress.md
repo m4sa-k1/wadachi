@@ -9,7 +9,7 @@
 
 - [x] 仕様書を確定（v1.0）
 - [x] 画面デザインを確定し、リポジトリに写しを置く（`design/`）
-- [ ] Meta の開発者登録で Instagram 共有用のアプリ ID を取る（ユーザーが行う）
+- [x] Meta の開発者登録で Instagram 共有用のアプリ ID を取る（取得済み。`ShareActions.INSTAGRAM_APP_ID` に入れた。アプリ ID は公開してよい値。app secret はリポジトリに入れない。Meta 側のプライバシーポリシー URL とデータ削除の手順の入力はユーザーが行う）
 - [x] 署名鍵を作った（別の場所に控える）
 - [x] 署名鍵の4つの値を GitHub Actions の Secrets に入れた（ユーザーが行った）
 

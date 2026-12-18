@@ -16,7 +16,7 @@ import java.io.File
 /** 共有の操作（docs/spec.md §3 F6）。画像は端末の中で作り、外へは利用者が選んだときだけ渡す。 */
 object ShareActions {
     /** Meta の開発者登録で得るアプリ ID。空のあいだは、Instagram へも通常の共有で渡す。 */
-    const val INSTAGRAM_APP_ID = ""
+    const val INSTAGRAM_APP_ID = "3547878172051491"
 
     private fun fileUri(context: Context, bmp: Bitmap): Uri {
         val dir = File(context.cacheDir, "share").apply { mkdirs() }
