@@ -3,4 +3,11 @@
     <style name="Theme.Wadachi" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#FBF6EE</item>
     </style>
+
+    <!-- OS が出す起動画面。背景はテラコッタ、中央にクッキー形と轍（静止画） -->
+    <style name="Theme.Wadachi.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#A8330F</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_cookie</item>
+        <item name="postSplashScreenTheme">@style/Theme.Wadachi</item>
+    </style>
 </resources>

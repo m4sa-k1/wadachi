@@ -1,6 +1,9 @@
 package me.m4sak1.wadachi
 
 import android.os.Bundle
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -30,13 +33,19 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(me.m4sak1.wadachi.reminder.ReminderReceiver.EXTRA_OPEN_START, false)) openStart = true
     }
 
+    private val settingsLoaded = MutableStateFlow(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // 設定を読み込むまで、OS の起動画面を出したままにする
+        installSplashScreen().setKeepOnScreenCondition { !settingsLoaded.value }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         timer.resumeServiceIfNeeded()
         if (intent?.getBooleanExtra(me.m4sak1.wadachi.reminder.ReminderReceiver.EXTRA_OPEN_START, false) == true) openStart = true
         setContent {
             val settings by settingsRepo.settings.collectAsState(initial = AppSettings())
+            val loaded by settingsRepo.settings.let { f -> androidx.compose.runtime.produceState(false) { f.collect { value = true; settingsLoaded.value = true } } }
+            var splashDone by rememberSaveable { mutableStateOf(false) }
             val dark = when (settings.darkMode) {
                 DarkMode.AUTO -> isSystemInDarkTheme()
                 DarkMode.LIGHT -> false
@@ -44,6 +53,10 @@ class MainActivity : ComponentActivity() {
             }
             WadachiTheme(darkTheme = dark) {
                 WadachiRoot(openStart = openStart, onOpenStartHandled = { openStart = false })
+                if (loaded && !splashDone) {
+                    if (settings.splash) me.m4sak1.wadachi.ui.splash.SplashOverlay(onFinished = { splashDone = true })
+                    else androidx.compose.runtime.LaunchedEffect(Unit) { splashDone = true }
+                }
             }
         }
     }
