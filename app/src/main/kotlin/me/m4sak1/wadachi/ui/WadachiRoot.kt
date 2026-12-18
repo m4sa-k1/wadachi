@@ -53,6 +53,7 @@ import me.m4sak1.wadachi.ui.settings.SettingsScreen
 import me.m4sak1.wadachi.ui.start.StartSheet
 import me.m4sak1.wadachi.ui.subjects.SubjectsScreen
 import me.m4sak1.wadachi.ui.timer.TimerScreen
+import me.m4sak1.wadachi.ui.trail.TrailScreen
 import me.m4sak1.wadachi.ui.timer.TimerViewModel
 
 private enum class SubScreen { NONE, SETTINGS, SUBJECTS, GOAL, POMODORO }
@@ -119,7 +120,7 @@ fun WadachiRoot(vm: TimerViewModel = hiltViewModel()) {
                             onOpenSettings = { screen = SubScreen.SETTINGS },
                         )
                         Tab.LOG -> LogScreen(onStart = { if (timer == null) { startSubject = null; showStart = true } })
-                        Tab.TRAIL -> Placeholder("TRAIL")
+                        Tab.TRAIL -> TrailScreen()
                     }
                 }
                 BottomBar(

@@ -1,0 +1,379 @@
+package me.m4sak1.wadachi.ui.trail
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.DayOfWeek
+import me.m4sak1.wadachi.ui.common.hmText
+import me.m4sak1.wadachi.ui.settings.Segmented
+import me.m4sak1.wadachi.ui.theme.SubjectColors
+import me.m4sak1.wadachi.ui.theme.WadachiTheme
+
+private val levelColors = listOf(Color.Unspecified, Color(0xFFFFB59C), Color(0xFFE9805A), Color(0xFFC9522A), Color(0xFFA8330F))
+private val dowJa = mapOf(
+    DayOfWeek.MONDAY to "月", DayOfWeek.TUESDAY to "火", DayOfWeek.WEDNESDAY to "水", DayOfWeek.THURSDAY to "木",
+    DayOfWeek.FRIDAY to "金", DayOfWeek.SATURDAY to "土", DayOfWeek.SUNDAY to "日",
+)
+
+/** Trail（統計）。週・月・年と、分析。docs/spec.md §3 F5、デザインキャンバスの Trail。 */
+@Composable
+fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewModel()) {
+    val st by vm.state.collectAsStateWithLifecycle()
+    val colors = MaterialTheme.colorScheme
+    val dark = isSystemInDarkTheme()
+    val unit = when (st.period) { Period.WEEK -> "今週"; Period.MONTH -> "今月"; Period.YEAR -> "今年" }
+    val prevUnit = when (st.period) { Period.WEEK -> "先週"; Period.MONTH -> "先月"; Period.YEAR -> "昨年" }
+
+    LazyColumn(
+        modifier.fillMaxSize().padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(top = 20.dp, bottom = 200.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        item { Text("TRAIL", style = WadachiTheme.text.screenTitle, modifier = Modifier.padding(horizontal = 4.dp)) }
+        item { Segmented(listOf(Period.WEEK to "週", Period.MONTH to "月", Period.YEAR to "年"), st.period) { vm.setPeriod(it) } }
+        item {
+            Card {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    IconButton({ vm.move(-1) }) { Icon(Icons.Rounded.ChevronLeft, "前へ") }
+                    Text(st.title, style = MaterialTheme.typography.titleMedium)
+                    IconButton({ vm.move(1) }, enabled = st.canNext) { Icon(Icons.Rounded.ChevronRight, "次へ") }
+                }
+                when (st.period) {
+                    Period.WEEK -> WeekBars(st, dark)
+                    Period.MONTH -> MonthGrid(st)
+                    Period.YEAR -> YearGrid(st)
+                }
+                if (st.period != Period.WEEK) Legend()
+                if (st.period == Period.YEAR) Text("勉強した日 ${st.studiedDaysInRange}日 / ${st.daysInRange}日", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatCard("${unit}の合計", "TOTAL", Modifier.weight(1f)) {
+                    BigHm(st.totalSec)
+                    val diff = st.totalSec - st.prevSec
+                    Text(
+                        when {
+                            st.prevSec == 0L -> "${prevUnit}の記録はありません"
+                            diff > 0 -> "${prevUnit}より ${hmText(diff)} 多い"
+                            diff < 0 -> "${prevUnit}より ${hmText(-diff)} 少ない"
+                            else -> "${prevUnit}と同じです"
+                        },
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                    )
+                }
+                if (st.period == Period.WEEK) {
+                    val pct = if (st.weeklyGoalMin > 0) (st.totalSec / 60f / st.weeklyGoalMin * 100).toInt() else 0
+                    StatCard("週の目標", "WEEKLY GOAL", Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text("$pct", style = WadachiTheme.text.statNumber); Text("%", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 4.dp))
+                        }
+                        val left = (st.weeklyGoalMin * 60L - st.totalSec).coerceAtLeast(0)
+                        Text("${hmText(st.weeklyGoalMin * 60L)} まで あと ${hmText(left)}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                } else {
+                    StatCard("連続記録", "STREAK", Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text("${st.streak}", style = WadachiTheme.text.statNumber); Text(" 日", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 4.dp))
+                        }
+                        Text("最長 ${st.best}日 · おまもり ${st.omamori}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        if (st.period == Period.YEAR && st.monthTotals.isNotEmpty()) item {
+            Card {
+                Text("月ごとの合計", style = MaterialTheme.typography.titleMedium)
+                val max = (st.monthTotals.maxOrNull() ?: 0L).coerceAtLeast(1L)
+                Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
+                    st.monthTotals.forEachIndexed { i, v ->
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.fillMaxWidth().height((88f * v / max).coerceAtLeast(2f).dp).clip(RoundedCornerShape(6.dp))
+                                .background(if (v == max && v > 0) colors.primary else Color(0xFFFFB59C)))
+                            Text("${i + 1}", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Card {
+                Text("科目ごとの内訳", style = MaterialTheme.typography.titleMedium)
+                if (st.breakdown.isEmpty()) Text("この期間の記録はありません", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                else {
+                    val total = st.breakdown.sumOf { it.sec }.coerceAtLeast(1)
+                    Row(Modifier.fillMaxWidth().height(16.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        st.breakdown.forEach { b -> Box(Modifier.weight(b.sec.toFloat()).fillMaxSize().background(SubjectColors.color(b.subject?.colorKey, dark))) }
+                    }
+                    st.breakdown.forEach { b ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(Modifier.size(12.dp).clip(CircleShape).background(SubjectColors.color(b.subject?.colorKey, dark)))
+                            Text(b.subject?.name ?: "未分類", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                            Text("${b.sec * 100 / total}%", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                            Text(hmText(b.sec), style = MaterialTheme.typography.titleSmall)
+                        }
+                    }
+                }
+            }
+        }
+        if (!st.hasAnalysis) item {
+            Card {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Rounded.Insights, null, tint = colors.onSurfaceVariant)
+                    Column {
+                        Text("分析は、7日分の記録で出てきます", style = MaterialTheme.typography.titleSmall)
+                        Text("時間帯・曜日・集中のようすなど。あと ${(7 - st.allStudiedDays).coerceAtLeast(0)}日", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                }
+            }
+        } else {
+            item { GoalCard(st) }
+            item { HourCard(st) }
+            item { WeekdayCard(st) }
+            item { FocusCards(st) }
+        }
+    }
+}
+
+@Composable
+private fun Card(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
+    )
+}
+
+@Composable
+private fun StatCard(title: String, eyebrow: String, modifier: Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(
+        modifier.clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Column {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(eyebrow, style = WadachiTheme.text.eyebrow, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+        content()
+    }
+}
+
+@Composable
+private fun BigHm(sec: Long) {
+    val h = sec / 3600; val m = sec % 3600 / 60
+    Row(verticalAlignment = Alignment.Bottom) {
+        if (h > 0) { Text("$h", style = WadachiTheme.text.statNumber); Text("h ", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 4.dp)) }
+        Text(if (h > 0) "%02d".format(m) else "$m", style = WadachiTheme.text.statNumber)
+        Text("m", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 4.dp))
+    }
+}
+
+@Composable
+private fun cellColor(c: DayCell): Color =
+    if (c.isFuture) Color.Transparent else if (c.level == 0) MaterialTheme.colorScheme.surfaceContainerHighest else levelColors[c.level]
+
+private fun Modifier.dashed(color: Color, radius: Float = 12f): Modifier = drawBehind {
+    drawRoundRect(color, style = Stroke(2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))), cornerRadius = CornerRadius(radius * density))
+}
+
+@Composable
+private fun MonthGrid(st: TrailState) {
+    val colors = MaterialTheme.colorScheme
+    val days = (0 until 7).map { dowJa.getValue(st.weekStart.plus(it.toLong())) }
+    Row(Modifier.fillMaxWidth()) { days.forEach { Text(it, Modifier.weight(1f), style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center) } }
+    st.cells.chunked(7).forEach { week ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            week.forEach { c ->
+                Box(
+                    Modifier.weight(1f).aspectRatio(1f)
+                        .then(if (!c.inRange) Modifier else Modifier.clip(if (c.isToday) CircleShape else RoundedCornerShape(12.dp)).background(cellColor(c)))
+                        .then(if (c.inRange && c.isFuture) Modifier.dashed(colors.outline) else Modifier)
+                        .semantics { if (c.inRange) contentDescription = "${c.date.dayOfMonth}日 ${hmText(c.sec)}" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (c.inRange && (c.isToday || c.isRest)) Text(if (c.isToday) "${c.date.dayOfMonth}" else "休", style = MaterialTheme.typography.labelLarge, color = if (c.isToday) Color.White else colors.onSurfaceVariant)
+                }
+            }
+            repeat(7 - week.size) { Box(Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
+private fun YearGrid(st: TrailState) {
+    val colors = MaterialTheme.colorScheme
+    val outline = colors.outline; val base = colors.surfaceContainerHighest
+    val weeks = st.cells.chunked(7)
+    Canvas(Modifier.fillMaxWidth().aspectRatio(weeks.size / 7f).semantics { contentDescription = "1年の轍" }) {
+        val gap = 2.dp.toPx()
+        val cell = (size.width - gap * (weeks.size - 1)) / weeks.size
+        weeks.forEachIndexed { x, w ->
+            w.forEachIndexed { y, c ->
+                if (!c.inRange) return@forEachIndexed
+                val o = Offset(x * (cell + gap), y * (cell + gap))
+                val r = CornerRadius(cell * if (c.isToday) 0.5f else 0.25f)
+                when {
+                    c.isFuture -> drawRoundRect(outline, o, Size(cell, cell), r, Stroke(1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 3f))))
+                    else -> drawRoundRect(if (c.level == 0) base else levelColors[c.level], o, Size(cell, cell), r)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Legend() {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+        Text("少ない", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+        (0..4).forEach { Box(Modifier.size(14.dp).clip(RoundedCornerShape(4.dp)).background(if (it == 0) colors.surfaceContainerHighest else levelColors[it])) }
+        Text("多い", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun WeekBars(st: TrailState, dark: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val max = maxOf(st.cells.maxOfOrNull { it.sec } ?: 0L, st.dailyGoalMin * 60L, 1L)
+    Box(Modifier.fillMaxWidth().height(200.dp)) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            st.cells.forEach { c ->
+                Column(Modifier.weight(1f).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                    Text(if (c.isFuture) " " else if (c.sec < 60) "0m" else hmText(c.sec), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    val barH = 140f * c.sec / max
+                    Column(Modifier.fillMaxWidth().height(140.dp), verticalArrangement = Arrangement.Bottom) {
+                        if (c.isFuture) Box(Modifier.fillMaxWidth().height(40.dp).dashed(colors.outline, 8f))
+                        else if (c.sec >= 60) Column(Modifier.fillMaxWidth().height(barH.dp).clip(RoundedCornerShape(8.dp)), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            (st.weekParts[c.date] ?: emptyList()).forEach { (k, v) ->
+                                Box(Modifier.fillMaxWidth().weight(v.toFloat()).background(SubjectColors.color(st.subjects[k]?.colorKey, dark)))
+                            }
+                        } else if (c.isRest) Text("休", Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                    Box(Modifier.size(24.dp).then(if (c.isToday) Modifier.clip(CircleShape).background(colors.primaryContainer) else Modifier), contentAlignment = Alignment.Center) {
+                        Text(dowJa.getValue(c.date.dayOfWeek), style = MaterialTheme.typography.labelMedium, color = if (c.isToday) colors.onPrimaryContainer else colors.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        // 1日の目標の点線
+        val y = 24.dp + (140f * (1 - st.dailyGoalMin * 60f / max)).dp + 0.dp
+        Canvas(Modifier.fillMaxWidth().height(1.dp).padding(top = 0.dp).offset(y = y)) {
+            drawLine(colors.outline, Offset(0f, 0f), Offset(size.width, 0f), 2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)))
+        }
+    }
+}
+
+@Composable
+private fun GoalCard(st: TrailState) {
+    val colors = MaterialTheme.colorScheme
+    Card {
+        Text("目標の達成", style = MaterialTheme.typography.titleMedium)
+        val pct = if (st.goalStudied > 0) st.goalMet * 100 / st.goalStudied else 0
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("${st.goalMet} / ${st.goalStudied}", style = WadachiTheme.text.statNumber); Text("日 · $pct%", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 4.dp), color = colors.onSurfaceVariant)
+        }
+        Text("勉強した日のうち、1日の目標に届いた日です", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun HourCard(st: TrailState) {
+    val colors = MaterialTheme.colorScheme
+    Card {
+        Text("よく勉強する時間帯", style = MaterialTheme.typography.titleMedium)
+        val hs = (6..23).map { st.hours[it] }
+        val max = hs.maxOrNull() ?: 0L
+        if (max > 0) {
+            Row(Modifier.fillMaxWidth().height(100.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
+                hs.forEach { v -> Box(Modifier.weight(1f).height((96f * v / max).coerceAtLeast(2f).dp).clip(RoundedCornerShape(4.dp)).background(if (v == max) colors.primary else Color(0xFFFFB59C))) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { listOf("6", "12", "18", "24").forEach { Text(it, style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant) } }
+            val peak = 6 + hs.indexOf(max)
+            Text("${peak}時台がいちばん多く、${if (peak < 11) "朝" else if (peak < 17) "昼" else if (peak < 21) "夕方" else "夜"}に集中しています", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        } else Text("この期間の記録はありません", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun WeekdayCard(st: TrailState) {
+    val colors = MaterialTheme.colorScheme
+    Card {
+        Text("曜日ごとの平均", style = MaterialTheme.typography.titleMedium)
+        val order = (0 until 7).map { st.weekStart.plus(it.toLong()) }
+        val max = st.weekdayAvg.values.maxOrNull() ?: 0L
+        if (max > 0) Row(Modifier.fillMaxWidth().height(130.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+            order.forEach { d ->
+                val v = st.weekdayAvg[d] ?: 0L
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(hmText(v), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    Box(Modifier.fillMaxWidth().height((80f * v / max).coerceAtLeast(2f).dp).clip(RoundedCornerShape(6.dp)).background(if (v == max) colors.primary else Color(0xFFFFB59C)))
+                    Text(dowJa.getValue(d), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                }
+            }
+        } else Text("この期間の記録はありません", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun FocusCards(st: TrailState) {
+    val f = st.focus
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("集中のようす", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Mini("1回の平均", if (f.count == 0) "—" else hmText(f.avgSec), Modifier.weight(1f))
+            Mini("いちばん長い1回", if (f.count == 0) "—" else hmText(f.longestSec), Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Mini("計測の回数", "${f.count}回", Modifier.weight(1f))
+            Mini("いちばん勉強した日", st.bestDay?.let { "${it.first.monthValue}/${it.first.dayOfMonth} · ${hmText(it.second)}" } ?: "—", Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun Mini(label: String, value: String, modifier: Modifier) {
+    Column(modifier.clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleLarge)
+    }
+}
