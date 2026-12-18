@@ -33,3 +33,12 @@
 - minSdk 31。パッケージ名 `me.m4sak1.wadachi`。ライセンス Apache-2.0
 - 配布は GitHub Releases の APK のみ。GitHub Actions でビルドと署名（鍵は Secrets）
 - 言語は日本語のみ。Material You は載せない
+
+## ビルドとテスト
+
+```
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+```
+
+- Android SDK が必要（`local.properties` の `sdk.dir`）。入れ方は `docs/progress.md` のメモを見る。
+- 実装の前に `docs/progress.md` で次にやることを選び、終えたらチェックを付けて commit・push する。

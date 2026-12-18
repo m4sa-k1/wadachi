@@ -14,11 +14,12 @@
 
 ## 1. 土台
 
-- [ ] Android プロジェクトを作る（Gradle の Kotlin DSL、バージョンカタログ、`me.m4sak1.wadachi`、minSdk 31）
-- [ ] Compose、material3 Expressive、Hilt、Room、DataStore を入れる
-- [ ] テーマ（ライト・ダークの色、フォント同梱、形）を作る
-- [ ] GitHub Actions: プッシュでビルドとテスト、タグで署名付き APK をリリースに添付
-- [ ] LICENSE（Apache-2.0）を置く
+- [x] Android プロジェクトを作る（Gradle の Kotlin DSL、バージョンカタログ、`me.m4sak1.wadachi`、minSdk 31）
+- [x] Compose、material3 Expressive、Hilt、Room、DataStore を入れる
+- [x] テーマの色（ライト・ダーク）
+- [ ] フォント同梱（Google Sans Flex、Google Sans Code、LINE Seed JP、Material Symbols）と、文字・形のテーマ
+- [x] GitHub Actions: プッシュでビルドとテスト、タグで署名付き APK をリリースに添付
+- [x] LICENSE（Apache-2.0）を置く
 
 ## 2. データ
 
@@ -50,4 +51,11 @@
 
 ## メモ
 
-- （なし）
+- 土台のビルドは通った（`./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`、`:app:assembleRelease`）。画面はまだ「wadachi」の文字だけ。
+- バージョン: AGP 9.5.3、Gradle 9.9.4、Kotlin 2.4.21、KSP 2.3.16、Hilt 2.61、Compose BOM 2026.12.00、material3 1.5.0。
+  - Kotlin 2.5 は Hilt 2.61 が読めないので 2.4.21 にしている。Hilt が対応したら上げる。
+  - Compose が Android API 37.1 以上を求めるので、`compileSdk` は 37.2（`release(37) { minorApiLevel = 2 }`）。
+- AGP 9 は Kotlin を内蔵しているので、`kotlin-android` プラグインは入れない。
+- Android SDK がない環境では、`dl.google.com` を許可して、`cmdline-tools` から `platforms;android-37.2` と `build-tools;37.0.0` を入れ、`local.properties` に `sdk.dir=` を書く（`local.properties` は commit しない）。
+- release.yml が使う Secrets: `KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。
+- アプリのアイコンは仮（システム標準）。本番のアイコンは C「クッキーの轍」（spec §5.2）。

@@ -1,0 +1,39 @@
+name: Release
+
+# v1.0.0 のようなタグを付けると、署名した APK をリリースに添付する。
+# 必要な Secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: 署名鍵を取り出す
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/wadachi.jks"
+      - name: ビルド
+        env:
+          WADACHI_KEYSTORE_PATH: ${{ runner.temp }}/wadachi.jks
+          WADACHI_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          WADACHI_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          WADACHI_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease -PappVersionName="$VERSION"
+          cp app/build/outputs/apk/release/app-release.apk "wadachi-${GITHUB_REF_NAME}.apk"
+      - name: リリースに添付
+        uses: softprops/action-gh-release@v2
+        with:
+          files: wadachi-*.apk
+          generate_release_notes: true
