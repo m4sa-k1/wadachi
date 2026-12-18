@@ -46,6 +46,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.m4sak1.wadachi.domain.timer.TimerMode
 import me.m4sak1.wadachi.ui.home.HomeScreen
+import me.m4sak1.wadachi.ui.log.LogScreen
 import me.m4sak1.wadachi.ui.settings.GoalScreen
 import me.m4sak1.wadachi.ui.settings.PomodoroScreen
 import me.m4sak1.wadachi.ui.settings.SettingsScreen
@@ -117,7 +118,7 @@ fun WadachiRoot(vm: TimerViewModel = hiltViewModel()) {
                             onOpenTimer = if (t != null) ({ showTimer = true }) else null,
                             onOpenSettings = { screen = SubScreen.SETTINGS },
                         )
-                        Tab.LOG -> Placeholder("LOG")
+                        Tab.LOG -> LogScreen(onStart = { if (timer == null) { startSubject = null; showStart = true } })
                         Tab.TRAIL -> Placeholder("TRAIL")
                     }
                 }

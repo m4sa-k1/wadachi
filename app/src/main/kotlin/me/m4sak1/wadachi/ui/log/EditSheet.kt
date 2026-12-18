@@ -1,0 +1,252 @@
+package me.m4sak1.wadachi.ui.log
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import me.m4sak1.wadachi.data.db.SessionEntity
+import me.m4sak1.wadachi.data.db.SessionSource
+import me.m4sak1.wadachi.data.db.SubjectEntity
+import me.m4sak1.wadachi.ui.common.RotaryDial
+import me.m4sak1.wadachi.ui.common.eyebrowDate
+import me.m4sak1.wadachi.ui.common.hm
+import me.m4sak1.wadachi.ui.theme.SubjectColors
+import me.m4sak1.wadachi.ui.theme.WadachiTheme
+
+/**
+ * 記録の編集と、手動での追加（docs/spec.md §3 F3、§5.3）。[existing] が null なら追加。
+ * 時間を変えたときの長さは、開始から終了までにする（ポモドーロの休憩は、変えたあとは含まれない）。
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun EditSheet(
+    existing: SessionEntity?,
+    subjects: List<SubjectEntity>,
+    defaultDate: LocalDate,
+    onDismiss: () -> Unit,
+    onSave: (subjectId: String?, startedAt: Long, endedAt: Long, durationSec: Long, memo: String?) -> Unit,
+    onDelete: (() -> Unit)? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    val dark = isSystemInDarkTheme()
+    val zone = ZoneId.systemDefault()
+    val now = remember { System.currentTimeMillis() }
+
+    var subjectId by remember { mutableStateOf(existing?.subjectId) }
+    var date by remember { mutableStateOf(existing?.let { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() } ?: defaultDate) }
+    var startMin by remember {
+        mutableStateOf(existing?.let { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalTime().let { t -> t.hour * 60 + t.minute } }
+            ?: ((LocalTime.now(zone).hour - 1).coerceAtLeast(0) * 60))
+    }
+    var endMin by remember {
+        mutableStateOf(existing?.let { Instant.ofEpochMilli(it.endedAt).atZone(zone).toLocalTime().let { t -> t.hour * 60 + t.minute } }
+            ?: (startMin + 60).coerceAtMost(23 * 60 + 55))
+    }
+    var memo by remember { mutableStateOf(existing?.memo ?: "") }
+    var pickDate by remember { mutableStateOf(false) }
+    var pickTime by remember { mutableStateOf<Boolean?>(null) } // true=開始、false=終了
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    fun ms(day: LocalDate, minute: Int): Long =
+        LocalDateTime.of(day, LocalTime.of(minute / 60, minute % 60)).atZone(zone).toInstant().toEpochMilli()
+    val startMs = ms(date, startMin)
+    val endMs = ms(if (endMin <= startMin) date.plusDays(1) else date, endMin)
+    val spanSec = (endMs - startMs) / 1000
+    val timesChanged = existing == null ||
+        startMs / 60_000 != existing.startedAt / 60_000 || endMs / 60_000 != existing.endedAt / 60_000
+    val shownSec = if (timesChanged) spanSec else existing!!.durationSec
+    val (h, m) = hm(shownSec)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.surfaceContainerLow,
+    ) {
+        Column(
+            Modifier.navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column {
+                    Text(if (existing == null) "記録を追加" else "記録の編集", style = MaterialTheme.typography.headlineSmall)
+                    Text(if (existing == null) "ADD" else "EDIT · ${eyebrowDate(date)}", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
+                }
+                if (existing != null && onDelete != null) {
+                    IconButton(
+                        { confirmDelete = true },
+                        colors = IconButtonDefaults.iconButtonColors(containerColor = colors.errorContainer, contentColor = colors.onErrorContainer),
+                    ) { Icon(Icons.Rounded.Delete, "この記録を削除") }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("科目", style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    subjects.forEach { s ->
+                        val on = s.id == subjectId
+                        Row(
+                            Modifier.height(44.dp).clip(CircleShape)
+                                .background(if (on) colors.primaryContainer else colors.surfaceContainerHigh)
+                                .clickable { subjectId = if (on) null else s.id }.padding(start = 14.dp, end = 18.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Box(Modifier.size(10.dp).clip(CircleShape).background(SubjectColors.color(s.colorKey, dark)))
+                            Text(s.name, style = MaterialTheme.typography.labelLarge, color = if (on) colors.onPrimaryContainer else colors.onSurface)
+                        }
+                    }
+                }
+            }
+
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(colors.surfaceContainer).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+                    Column {
+                        Text("時間", style = MaterialTheme.typography.titleSmall)
+                        Text("TIME", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
+                    }
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        if (h > 0) {
+                            Text("$h", style = WadachiTheme.text.hero.copy(fontSize = 44.sp, lineHeight = 48.sp))
+                            Text("h ", style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
+                        }
+                        Text(if (h > 0) "%02d".format(m) else "$m", style = WadachiTheme.text.hero.copy(fontSize = 44.sp, lineHeight = 48.sp))
+                        Text("m", style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    TimeButton("開始", startMin, RoundedCornerShape(24.dp, 8.dp, 8.dp, 24.dp), Modifier.weight(1f)) { pickTime = true }
+                    TimeButton("終了", endMin, RoundedCornerShape(8.dp, 24.dp, 24.dp, 8.dp), Modifier.weight(1f)) { pickTime = false }
+                }
+                if (existing?.source == SessionSource.POMODORO && !timesChanged) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Rounded.Timer, null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
+                        Text("ポモドーロ（休憩は含みません）", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                }
+                if (existing == null) {
+                    TextButton({ pickDate = true }) { Text("日付 ${date.monthValue}/${date.dayOfMonth}") }
+                }
+            }
+
+            OutlinedTextField(memo, { memo = it }, label = { Text("メモ") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+
+            Button(
+                onClick = {
+                    onSave(subjectId, startMs, endMs, shownSec, memo.ifBlank { null })
+                },
+                enabled = shownSec > 0,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) { Text("保存する") }
+        }
+    }
+
+    pickTime?.let { isStart ->
+        TimeDialog(
+            title = if (isStart) "開始時刻" else "終了時刻",
+            initial = if (isStart) startMin else endMin,
+            onDismiss = { pickTime = null },
+            onOk = { v -> if (isStart) startMin = v else endMin = v; pickTime = null },
+        )
+    }
+    if (pickDate) {
+        val state = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay(ZoneId.of("UTC")).toInstant().toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { pickDate = false },
+            confirmButton = {
+                TextButton({
+                    state.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneId.of("UTC")).toLocalDate() }
+                    pickDate = false
+                }) { Text("決定") }
+            },
+            dismissButton = { TextButton({ pickDate = false }) { Text("キャンセル") } },
+        ) { DatePicker(state) }
+    }
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text("この記録を削除しますか？") },
+        confirmButton = { TextButton({ confirmDelete = false; onDelete?.invoke() }) { Text("削除する") } },
+        dismissButton = { TextButton({ confirmDelete = false }) { Text("やめる") } },
+    )
+}
+
+@Composable
+private fun TimeButton(label: String, minute: Int, shape: RoundedCornerShape, modifier: Modifier, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier.clip(shape).background(colors.surfaceContainerHigh).clickable(onClick = onClick).padding(vertical = 12.dp, horizontal = 16.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        Text("%d:%02d".format(minute / 60, minute % 60), style = MaterialTheme.typography.headlineSmall)
+    }
+}
+
+/** 時刻の選択。時と分（5分刻み）をダイヤルで回す。 */
+@Composable
+private fun TimeDialog(title: String, initial: Int, onDismiss: () -> Unit, onOk: (Int) -> Unit) {
+    var hour by remember { mutableStateOf(initial / 60) }
+    var minute by remember { mutableStateOf((initial % 60) / 5) } // 5分刻み
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("%02d:%02d".format(hour, minute * 5), style = WadachiTheme.text.hero.copy(fontSize = 56.sp, lineHeight = 60.sp))
+                Text("時を回して選ぶ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                RotaryDial(hour, 0..23, 3, { hour = it }, "時")
+                Text("分は5分刻み", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                RotaryDial(minute, 0..11, 3, { minute = it }, "分")
+            }
+        },
+        confirmButton = { TextButton({ onOk(hour * 60 + minute * 5) }) { Text("決定") } },
+        dismissButton = { TextButton(onDismiss) { Text("キャンセル") } },
+    )
+}

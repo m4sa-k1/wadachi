@@ -1,0 +1,331 @@
+package me.m4sak1.wadachi.ui.log
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlinx.coroutines.launch
+import me.m4sak1.wadachi.data.db.SessionEntity
+import me.m4sak1.wadachi.data.db.SessionSource
+import me.m4sak1.wadachi.ui.common.hmText
+import me.m4sak1.wadachi.ui.theme.SubjectColors
+import me.m4sak1.wadachi.ui.theme.WadachiTheme
+
+/** Log（記録の一覧）。docs/spec.md §4.2、デザインキャンバスの Log。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LogScreen(
+    onStart: () -> Unit,
+    modifier: Modifier = Modifier,
+    vm: LogViewModel = hiltViewModel(),
+) {
+    val st by vm.state.collectAsStateWithLifecycle()
+    val colors = MaterialTheme.colorScheme
+    val dark = isSystemInDarkTheme()
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
+    var menuOpen by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<SessionEntity?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    var jump by remember { mutableStateOf(false) }
+
+    Box(modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+            Row(
+                Modifier.fillMaxWidth().height(64.dp).padding(top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("LOG", style = WadachiTheme.text.screenTitle)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val tint = IconButtonDefaults.iconButtonColors(containerColor = colors.surfaceContainer, contentColor = colors.onSurfaceVariant)
+                    IconButton({ jump = true }, enabled = st.groups.isNotEmpty(), colors = tint) { Icon(Icons.Rounded.CalendarMonth, "日付へ移動") }
+                    IconButton({ adding = true }, colors = tint) { Icon(Icons.Rounded.Add, "記録を手動で追加") }
+                }
+            }
+
+            if (!st.hasAny) {
+                EmptyState(onStart = onStart, onAdd = { adding = true })
+            } else {
+                FilterRow(st, menuOpen, { menuOpen = !menuOpen }, { vm.setFilter(it); menuOpen = false })
+                LazyColumn(
+                    state = listState,
+                    contentPadding = PaddingValues(top = 12.dp, bottom = 200.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    if (st.groups.isEmpty()) item {
+                        Text("この科目の記録はまだありません", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    }
+                    items(st.groups.size, key = { st.groups[it].date.toString() }) { gi ->
+                        val g = st.groups[gi]
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+                                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(dayTitle(g.date, st.today), style = MaterialTheme.typography.titleMedium)
+                                    Text("${g.date.monthValue}/${g.date.dayOfMonth}", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
+                                }
+                                Text(hmText(g.totalSec), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                if (g.kind != DayKind.RECORDS) {
+                                    LogRow(
+                                        RoundedCornerShape(20.dp), colors.outline,
+                                        if (g.kind == DayKind.REST) "お休み" else "おまもり",
+                                        if (g.kind == DayKind.REST) "週1日のお休み · 連続記録は続いています" else "おまもりを使いました · 連続記録は続いています",
+                                        "—", null,
+                                    )
+                                }
+                                g.rows.forEachIndexed { i, r ->
+                                    val subject = st.allSubjects[r.subjectId]
+                                    val n = g.rows.size
+                                    val shape = RoundedCornerShape(
+                                        topStart = if (i == 0) 20.dp else 4.dp, topEnd = if (i == 0) 20.dp else 4.dp,
+                                        bottomStart = if (i == n - 1) 20.dp else 4.dp, bottomEnd = if (i == n - 1) 20.dp else 4.dp,
+                                    )
+                                    LogRow(
+                                        shape, SubjectColors.color(subject?.colorKey, dark),
+                                        subject?.name ?: "未分類",
+                                        sessionMeta(r) + if (subject == null) " · 科目を付けてください" else "",
+                                        hmText(r.durationSec), { editing = r },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 140.dp, start = 16.dp, end = 16.dp))
+    }
+
+    if (adding) EditSheet(
+        existing = null, subjects = st.subjects, defaultDate = st.today,
+        onDismiss = { adding = false },
+        onSave = { sid, s, e, _, memo -> vm.addManual(sid, s, e, memo); adding = false },
+    )
+    editing?.let { r ->
+        EditSheet(
+            existing = r, subjects = st.subjects, defaultDate = st.today,
+            onDismiss = { editing = null },
+            onSave = { sid, s, e, d, memo -> vm.saveEdit(r.id, sid, s, e, d, memo); editing = null },
+            onDelete = {
+                vm.delete(r.id); editing = null
+                scope.launch {
+                    val res = snackbar.showSnackbar("記録を削除しました", "元に戻す", duration = SnackbarDuration.Short)
+                    if (res == SnackbarResult.ActionPerformed) vm.undoDelete(r.id)
+                }
+            },
+        )
+    }
+    if (jump) {
+        val state = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { jump = false },
+            confirmButton = {
+                TextButton({
+                    val picked = state.selectedDateMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneId.of("UTC")).toLocalDate() }
+                    jump = false
+                    if (picked != null) {
+                        // いちばん近い日（記録のある日）へ移動する
+                        val idx = st.groups.indices.minByOrNull { kotlin.math.abs(st.groups[it].date.toEpochDay() - picked.toEpochDay()) }
+                        if (idx != null) scope.launch { listState.animateScrollToItem(idx) }
+                    }
+                }) { Text("決定") }
+            },
+            dismissButton = { TextButton({ jump = false }) { Text("キャンセル") } },
+        ) { DatePicker(state) }
+    }
+}
+
+private fun dayTitle(d: LocalDate, today: LocalDate): String = when (d) {
+    today -> "今日"
+    today.minusDays(1) -> "昨日"
+    else -> d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.JAPAN)
+}
+
+private fun sessionMeta(s: SessionEntity): String {
+    val zone = ZoneId.systemDefault()
+    fun t(ms: Long): String = LocalTime.ofInstant(Instant.ofEpochMilli(ms), zone).let { "%d:%02d".format(it.hour, it.minute) }
+    return when (s.source) {
+        SessionSource.MANUAL -> "手動入力"
+        SessionSource.POMODORO -> "ポモドーロ · ${t(s.startedAt)}〜${t(s.endedAt)}"
+        SessionSource.STOPWATCH -> "ストップウォッチ · ${t(s.startedAt)}〜${t(s.endedAt)}"
+    }
+}
+
+@Composable
+private fun LogRow(shape: RoundedCornerShape, color: Color, name: String, meta: String, time: String, onClick: (() -> Unit)?) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainerLow)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(color))
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.titleMedium)
+            Text(meta, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        Text(time, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+/** 「すべて」と「科目」をつないだボタン。科目を押すと、独自のメニューが開く。 */
+@Composable
+private fun FilterRow(st: LogState, open: Boolean, onToggle: () -> Unit, onPick: (String?) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val dark = isSystemInDarkTheme()
+    val selName = when (st.filter) {
+        null -> null
+        FILTER_NONE -> "未分類"
+        else -> st.allSubjects[st.filter]?.name
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            val allOn = st.filter == null
+            Box(
+                Modifier.height(48.dp).clip(RoundedCornerShape(24.dp, 10.dp, 10.dp, 24.dp))
+                    .background(if (allOn) colors.primary else colors.surfaceContainerHigh)
+                    .clickable { onPick(null) }.padding(horizontal = 22.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text("すべて", style = MaterialTheme.typography.labelLarge, color = if (allOn) colors.onPrimary else colors.onSurface) }
+            Row(
+                Modifier.height(48.dp).clip(if (open) CircleShape else RoundedCornerShape(10.dp, 24.dp, 24.dp, 10.dp))
+                    .background(if (!allOn) colors.primary else colors.surfaceContainerHigh)
+                    .clickable(onClick = onToggle).padding(start = 22.dp, end = 14.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(selName ?: "科目", style = MaterialTheme.typography.labelLarge, color = if (!allOn) colors.onPrimary else colors.onSurface)
+                Icon(
+                    Icons.Rounded.ExpandMore, null,
+                    Modifier.size(20.dp).rotate(if (open) 180f else 0f),
+                    tint = if (!allOn) colors.onPrimary else colors.onSurface,
+                )
+            }
+        }
+        if (open) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                MenuBlock(
+                    RoundedCornerShape(24.dp, 24.dp, 8.dp, 8.dp),
+                    st.totals.map { Triple(it.subject!!.id, it.subject.name, SubjectColors.color(it.subject.colorKey, dark)) to it.monthSec },
+                    st.filter, onPick,
+                )
+                MenuBlock(
+                    RoundedCornerShape(8.dp, 8.dp, 24.dp, 24.dp),
+                    listOf(Triple(FILTER_NONE, "未分類", colors.outline) to st.uncategorizedSec),
+                    st.filter, onPick,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuBlock(shape: RoundedCornerShape, items: List<Pair<Triple<String, String, Color>, Long>>, selected: String?, onPick: (String?) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    if (items.isEmpty()) return
+    Column(Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        items.forEach { (info, sec) ->
+            val (key, name, color) = info
+            val on = key == selected
+            Row(
+                Modifier.fillMaxWidth().height(48.dp).clip(if (on) CircleShape else RoundedCornerShape(14.dp))
+                    .background(if (on) colors.primaryContainer else Color.Transparent)
+                    .clickable { onPick(key) }.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(Modifier.size(12.dp).clip(CircleShape).background(color))
+                Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = if (on) colors.onPrimaryContainer else colors.onSurface)
+                Text(hmText(sec), style = MaterialTheme.typography.bodySmall, color = if (on) colors.onPrimaryContainer else colors.onSurfaceVariant)
+                if (on) Icon(Icons.Rounded.Check, null, Modifier.size(20.dp), tint = colors.onPrimaryContainer)
+            }
+        }
+    }
+}
+
+/** 記録がないとき（顔文字）。 */
+@Composable
+private fun EmptyState(onStart: () -> Unit, onAdd: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxSize().padding(bottom = 120.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            Modifier.clip(RoundedCornerShape(40.dp)).background(colors.primaryContainer).padding(horizontal = 36.dp, vertical = 28.dp),
+        ) { Text("(・ω・)", style = WadachiTheme.text.screenTitle.copy(fontSize = 40.sp), color = colors.onPrimaryContainer) }
+        Text("まだ轍がありません", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 24.dp))
+        Text("NO RECORDS YET", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
+        Text(
+            "勉強を計測すると、ここに日付ごとに並びます。計測し忘れた分は、手で足せます。",
+            style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 12.dp, start = 24.dp, end = 24.dp),
+        )
+        Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Button(onStart, shape = RoundedCornerShape(28.dp, 8.dp, 8.dp, 28.dp), modifier = Modifier.height(52.dp)) { Text("計測を始める") }
+            FilledTonalButton(onAdd, shape = RoundedCornerShape(8.dp, 28.dp, 28.dp, 8.dp), modifier = Modifier.height(52.dp)) {
+                Icon(Icons.Rounded.Edit, null, Modifier.size(18.dp)); Text("手で足す", Modifier.padding(start = 8.dp))
+            }
+        }
+    }
+}
