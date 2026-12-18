@@ -90,7 +90,8 @@ fun TimerScreen(
         else -> "休憩しています"
     }
 
-    Column(modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = 20.dp, bottom = 32.dp)) {
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
+    val topBar: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             IconButton(
                 onClick = onBack, modifier = Modifier.size(48.dp),
@@ -105,9 +106,13 @@ fun TimerScreen(
             }
             Spacer(Modifier.width(48.dp))
         }
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 20.dp))
+    }
+    val titleText: @Composable () -> Unit = {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 20.dp))
 
-        Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 44.dp).size(340.dp), contentAlignment = Alignment.Center) {
+    }
+    val circle: @Composable () -> Unit = {
+        Box(Modifier.size(if (wide) 400.dp else 340.dp), contentAlignment = Alignment.Center) {
             CircularWavyProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxSize(),
@@ -123,7 +128,9 @@ fun TimerScreen(
             )
         }
 
-        Column(Modifier.align(Alignment.CenterHorizontally).padding(top = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    }
+    val info: @Composable () -> Unit = {
+        Column(Modifier.padding(top = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (pomodoro) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.semantics { contentDescription = "${timer.plan.sets}セット中${timer.setIndex}セット目" }) {
                     for (i in 1..timer.plan.sets) {
@@ -145,7 +152,8 @@ fun TimerScreen(
             )
         }
 
-        Spacer(Modifier.weight(1f))
+    }
+    val controls: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().height(80.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Box(
                 Modifier.width(92.dp).fillMaxSize().clip(RoundedCornerShape(40.dp, 16.dp, 16.dp, 40.dp))
@@ -174,6 +182,25 @@ fun TimerScreen(
                     .semantics { contentDescription = if (timer.phase == Phase.FOCUS) "休憩へ進む" else "集中へ進む" },
                 contentAlignment = Alignment.Center,
             ) { if (pomodoro) Icon(Sym.SkipNext, null, Modifier.size(30.dp)) }
+        }
+    }
+    if (wide) {
+        // 広い画面: 左に大きなタイマー、右に科目・セットの進み・操作
+        Row(modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = 20.dp, bottom = 32.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+            Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) { circle() }
+            Column(Modifier.weight(1f).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                topBar(); titleText(); info()
+                Spacer(Modifier.weight(1f))
+                controls()
+            }
+        }
+    } else {
+        Column(modifier.fillMaxSize().padding(horizontal = 16.dp).padding(top = 20.dp, bottom = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            topBar(); titleText()
+            Spacer(Modifier.height(44.dp)); circle()
+            info()
+            Spacer(Modifier.weight(1f))
+            controls()
         }
     }
 

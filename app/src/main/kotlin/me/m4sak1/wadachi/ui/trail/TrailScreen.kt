@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -253,6 +254,22 @@ private fun YearGrid(st: TrailState) {
     val colors = MaterialTheme.colorScheme
     val outline = colors.outline; val base = colors.surfaceContainerHighest
     val weeks = st.cells.chunked(7)
+    // 月の目盛り: 月の1日を含む週の列に、月の数字を出す（前の目盛りと近すぎるときは出さない）
+    val ticks = weeks.mapIndexedNotNull { x, w -> w.firstOrNull { it.inRange && it.date.dayOfMonth <= 7 && it.date.dayOfMonth == 1 }?.let { x to it.date.monthValue } }
+    Row(Modifier.fillMaxWidth().height(14.dp)) {
+        var last = -10
+        Box(Modifier.fillMaxWidth()) {
+            ticks.forEach { (x, month) ->
+                if (x - last >= 3) {
+                    last = x
+                    Text(
+                        "$month", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().padding(start = 0.dp).graphicsLayer { translationX = size.width * x / weeks.size },
+                    )
+                }
+            }
+        }
+    }
     Canvas(Modifier.fillMaxWidth().aspectRatio(weeks.size / 7f).semantics { contentDescription = "1年の轍" }) {
         val gap = 2.dp.toPx()
         val cell = (size.width - gap * (weeks.size - 1)) / weeks.size

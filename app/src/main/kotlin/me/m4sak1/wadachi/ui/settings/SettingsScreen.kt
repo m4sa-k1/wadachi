@@ -80,6 +80,7 @@ fun SettingsScreen(
 ) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val subjectCount by vm.subjectCount.collectAsStateWithLifecycle()
+    val reminderLabel by vm.reminderLabel.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var picker by remember { mutableStateOf<Picker?>(null) }
     fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -92,7 +93,7 @@ fun SettingsScreen(
             Item(Sym.Timer, "ポモドーロ", "集中・休憩・セット数", "${s.pomodoro.focusMinutes} / ${s.pomodoro.shortBreakMinutes} / ${s.pomodoro.longBreakMinutes}", onClick = onPomodoro),
         ),
         "通知" to listOf(
-            Item(Sym.Notifications, "リマインダー", "目標を達成した日は通知しない", "", onClick = onReminders),
+            Item(Sym.Notifications, "リマインダー", "目標を達成した日は通知しない", reminderLabel, onClick = onReminders),
             Item(Sym.HourglassBottom, "止め忘れの確認", "長く計測が続いたら通知で確かめる", "${s.overrunCheckHours}時間", onClick = { picker = Picker.OVERRUN }),
             Item(Sym.Vibration, "振動", "ポモドーロの切り替えで振動する", primary = false, switch = s.vibration, onSwitch = { v -> vm.update { it.copy(vibration = v) } }),
         ),
