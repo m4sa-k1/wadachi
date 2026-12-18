@@ -88,6 +88,7 @@ dependencies {
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
     implementation(libs.haze)
+    implementation(libs.haze.blur)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

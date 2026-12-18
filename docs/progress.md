@@ -71,12 +71,12 @@
 - ウィジェットの「1h 01m」を、設計書の大きさ（数字大・単位小）に（`WadachiWidgets.kt` の `HeroHm`）。
 - Home の目標の波を遅く（`waveSpeed = 10.dp`）。
 - 画面の上下の帯をなくし、内容を状態バー・ナビバーの下まで流すように（`ui/common/Insets.kt` の `barsPadding`・`topInset`・`bottomInset`。root では横の insets だけを避ける。Log は見出しが固定なので、見出しを状態バーの分だけ下げる）。計測画面・はじめての説明はこれまでどおり。実機未確認。
+- 下のナビの後ろのぼかしの帯（設計書 `Main.dc.html` の `.pb`）。高さ190dp、下へ向かうほど強くぼかす（Haze 2.3.0。ぼかしは別モジュールなので `haze-blur` を依存に足した）。Home・Log・Trail のタブで、下のナビがある幅のときだけ。`WadachiRoot.kt` の `BottomBlurBand`。実機未確認。
 
 **作ったが、まだ commit 前だったもの（このコミットに含む）**
 - 起動画面の動きを、デザイン（`design/canvas/Splash.dc.html`）の時間軸に合わせて作り直した（`ui/splash/SplashOverlay.kt`）。クッキーの回りながらのはね、轍が奥から敷かれて一瞬つぶれて戻る、全体のふくらみ、wadachi の現れ方。ビルドは通ったが、実機では未確認。
 
 **残り（次にやること。ユーザーの指摘そのまま）**
-2. ぼかし: 設計書（`Main.dc.html` の `.pb`）の下の帯（高さ190dp、下へ向かってぼける）が出ていない。Haze 2.3.0 は依存に入っているが未使用。`hazeSource`／`hazeEffect`（progressive）で、下の帯（必要なら上の帯も）を作る。
 3. Trail のグラフの表示アニメーション（棒・折れ線・ヒートマップが出てくる動き）。月のカレンダーは、月の初めから順にスタンプが押されるように。
 4. 独自のお知らせ表示（Snackbar）: 今は標準の暗い見た目。アプリのデザイン（角丸、色、アイコン）で作る。`WadachiRoot.kt` の `rootSnackbar` と `LogScreen.kt` の `snackbar` を共通の部品にする。
 5. 設定のスイッチ・つながったボタンなど、設計書に合っていない細かい点が見つかったら直す（実機で確認）。

@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.blur.hazeBlur
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -215,7 +218,8 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                 modifier = Modifier.safeDrawingPadding(), onFabBounds = { fabBounds = it },
               )
               Box(Modifier.weight(1f).fillMaxSize()) {
-                Box(Modifier.windowInsetsPadding(sideInsets).fillMaxSize()) {
+                val haze = dev.chrisbanes.haze.rememberHazeState()
+                Box(Modifier.windowInsetsPadding(sideInsets).fillMaxSize().then(if (!rail) Modifier.hazeSource(haze) else Modifier)) {
                     androidx.compose.animation.AnimatedContent(
                         targetState = tab,
                         transitionSpec = { tabTransition(initialState, targetState) },
@@ -236,6 +240,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                     }
                     }
                 }
+                if (!rail) BottomBlurBand(haze, Modifier.align(Alignment.BottomCenter))
                 if (!rail) BottomBar(
                     tab = tab, onTab = { tab = it },
                     fabColor = Color(settings.fabColor),
@@ -327,6 +332,32 @@ private fun BottomBar(
             Icon(if (running) Sym.Timer else Sym.PlayArrow, null, Modifier.size(52.dp), tint = fabOn)
         }
     }
+}
+
+/**
+ * 下のナビの後ろの帯（設計書 Main.dc.html の .pb）。高さ190dp で、下へ向かうほど強くぼかし、
+ * その上に背景色を薄く重ねる（20% で透明 → 70% で半分 → 下端で 0.7）。
+ */
+@Composable
+private fun BottomBlurBand(state: dev.chrisbanes.haze.HazeState, modifier: Modifier = Modifier) {
+    val bg = MaterialTheme.colorScheme.background
+    val style = remember(bg) {
+        dev.chrisbanes.haze.blur.HazeBlurStyle {
+            blurRadius(32.dp)
+            noiseFactor(0f)
+            backgroundColor(bg)
+            progressive(dev.chrisbanes.haze.HazeProgressive.verticalGradient(startIntensity = 0f, endIntensity = 1f))
+        }
+    }
+    Box(
+        modifier.fillMaxWidth().height(190.dp)
+            .hazeBlur(dev.chrisbanes.haze.HazeInput.Sources(state), style)
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0.2f to bg.copy(alpha = 0f), 0.7f to bg.copy(alpha = 0.5f), 1f to bg.copy(alpha = 0.7f),
+                ),
+            ),
+    )
 }
 
 private fun Color.luminance(): Float = 0.299f * red + 0.587f * green + 0.114f * blue
