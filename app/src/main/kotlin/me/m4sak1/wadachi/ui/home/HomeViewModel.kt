@@ -42,7 +42,10 @@ class HomeViewModel @Inject constructor(
     goals: GoalRepository,
     settings: SettingsRepository,
     private val clock: Clock,
+    updates: me.m4sak1.wadachi.data.update.UpdateChecker,
 ) : ViewModel() {
+    val update = updates.available
+
 
     val state: StateFlow<HomeState> = combine(
         sessions.all, subjects.active, goals.goals, settings.settings,

@@ -7,8 +7,11 @@ import dagger.hilt.android.HiltAndroidApp
 class WadachiApp : Application() {
     @javax.inject.Inject lateinit var widgetUpdater: me.m4sak1.wadachi.widget.WidgetUpdater
 
+    @javax.inject.Inject lateinit var updateChecker: me.m4sak1.wadachi.data.update.UpdateChecker
+
     override fun onCreate() {
         super.onCreate()
         widgetUpdater.start()
+        updateChecker.checkOnLaunch()
     }
 }

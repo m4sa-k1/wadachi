@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,6 +62,8 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val st by viewModel.state.collectAsStateWithLifecycle()
+    val update by viewModel.update.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val dark = isSystemInDarkTheme()
     val colors = MaterialTheme.colorScheme
     val (h, m) = hm(st.todaySec)
@@ -89,6 +92,25 @@ fun HomeScreen(
                         containerColor = colors.surfaceContainer, contentColor = colors.onSurfaceVariant,
                     ),
                 ) { Icon(Icons.Rounded.Settings, contentDescription = "設定") }
+            }
+        }
+        update?.let { u ->
+            item {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.primaryContainer)
+                        .clickable {
+                            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u.url)))
+                        }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(Icons.Rounded.SystemUpdate, null, tint = colors.onPrimaryContainer)
+                    Column(Modifier.weight(1f)) {
+                        Text("新しい版があります", style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer)
+                        Text(u.version + "（タップで開く）", style = MaterialTheme.typography.bodySmall, color = colors.onPrimaryContainer)
+                    }
+                }
             }
         }
         item {
