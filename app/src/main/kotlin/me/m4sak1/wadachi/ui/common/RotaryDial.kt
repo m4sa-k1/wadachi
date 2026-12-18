@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -47,20 +47,21 @@ fun RotaryDial(
     val colors = MaterialTheme.colorScheme
     val current by rememberUpdatedState(value)
     val onChange by rememberUpdatedState(onValueChange)
-    var acc by remember { mutableFloatStateOf(0f) }
-    // 値が変わったとき、目盛りがバネで中央に吸い付く
-    val slide = remember { androidx.compose.animation.core.Animatable(0f) }
+    // ダイヤルの位置（目盛りの番号の小数）。ドラッグで連続して動き、離すと一番近い目盛りへバネで吸い付く
+    val pos = remember { androidx.compose.animation.core.Animatable(value.toFloat()) }
+    var dragging by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val snapSpec = androidx.compose.animation.core.spring<Float>(0.7f, androidx.compose.animation.core.Spring.StiffnessMediumLow)
+
+    // ドラッグ以外（読み込みや、読み上げからの操作）で値が変わったときは、そこへ滑らかに動く
+    androidx.compose.runtime.LaunchedEffect(value) {
+        if (!dragging && abs(pos.value - value) > 0.01f) pos.animateTo(value.toFloat(), snapSpec)
+    }
 
     fun set(v: Int) {
         val c = v.coerceIn(range)
         if (c != current) {
             haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-            val jump = (c - current).toFloat()
-            scope.launch {
-                slide.snapTo(slide.value + jump)
-                slide.animateTo(0f, androidx.compose.animation.core.spring(0.55f, androidx.compose.animation.core.Spring.StiffnessMedium))
-            }
             onChange(c)
         }
     }
@@ -74,10 +75,15 @@ fun RotaryDial(
             }
             .pointerInput(range) {
                 val pxPerTick = 18.dp.toPx()
-                detectHorizontalDragGestures(onDragStart = { acc = 0f }) { _, dx ->
-                    acc -= dx / pxPerTick // 左へ動かすと増える
-                    val steps = acc.toInt()
-                    if (steps != 0) { acc -= steps; set(current + steps) }
+                detectHorizontalDragGestures(
+                    onDragStart = { dragging = true; scope.launch { pos.stop() } },
+                    onDragEnd = { dragging = false; scope.launch { pos.animateTo(current.toFloat(), snapSpec) } },
+                    onDragCancel = { dragging = false; scope.launch { pos.animateTo(current.toFloat(), snapSpec) } },
+                ) { _, dx ->
+                    // 左へ動かすと増える。指に合わせて連続して動かす
+                    val next = (pos.value - dx / pxPerTick).coerceIn(range.first.toFloat(), range.last.toFloat())
+                    scope.launch { pos.snapTo(next) }
+                    set(next.roundToInt())
                 }
             },
     ) {
@@ -85,17 +91,20 @@ fun RotaryDial(
         val r = 172.dp.toPx()
         val step = 0.105f
         for (v in range) {
-            val a = (v - value + slide.value) * step
+            val off = v - pos.value
+            val a = off * step
             if (abs(a) > 1.5f) continue
-            val center = v == value
+            val near = (1f - abs(off)).coerceIn(0f, 1f) // 中央に近いほど 1
             val major = v % majorEvery == 0
             val depth = cos(a)
-            val h = (if (center) 52f else (if (major) 40f else 26f) * (0.55f + 0.45f * depth)).dp.toPx()
-            val w = (if (center) 4f else (if (major) 3f else 2f) * (0.6f + 0.4f * depth)).dp.toPx()
+            val base = (if (major) 40f else 26f) * (0.55f + 0.45f * depth)
+            val h = (base + (52f - base) * near).dp.toPx()
+            val baseW = (if (major) 3f else 2f) * (0.6f + 0.4f * depth)
+            val w = (baseW + (4f - baseW) * near).dp.toPx()
             val x = cx + r * sin(a) - w / 2
-            val alpha = if (center) 1f else 0.25f + 0.75f * depth * depth
+            val alpha = (0.25f + 0.75f * depth * depth).let { it + (1f - it) * near }
             drawRoundRect(
-                color = (if (center) colors.primary else colors.onSurfaceVariant).copy(alpha = alpha),
+                color = androidx.compose.ui.graphics.lerp(colors.onSurfaceVariant, colors.primary, near).copy(alpha = alpha),
                 topLeft = Offset(x, (size.height - h) / 2),
                 size = Size(w, h),
                 cornerRadius = CornerRadius(w / 2),

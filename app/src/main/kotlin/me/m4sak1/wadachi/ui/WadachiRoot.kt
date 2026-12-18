@@ -6,6 +6,7 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -59,6 +60,37 @@ import me.m4sak1.wadachi.ui.timer.TimerScreen
 import me.m4sak1.wadachi.ui.trail.TrailScreen
 import me.m4sak1.wadachi.ui.timer.TimerViewModel
 
+private enum class Route(val depth: Int, val sub: Boolean = false) {
+    LOADING(0), ONBOARD(0), CELEBRATION(0), TIMER(0), MAIN(0),
+    SETTINGS(1, true), SUBJECTS(2, true), GOAL(2, true), POMODORO(2, true), REMINDERS(2, true), BACKUP(2, true), LICENSES(2, true),
+}
+
+/** 画面の入れ替え。深いほうへ進むときは右から入り、戻るときは右へ抜ける。それ以外は、ふわっと切り替える。 */
+private fun routeTransition(from: Route, to: Route): androidx.compose.animation.ContentTransform {
+    val dp = 36
+    val slide = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
+    val fade = androidx.compose.animation.core.tween<Float>(220)
+    val fromSub = from.sub || from == Route.MAIN
+    val toSub = to.sub || to == Route.MAIN
+    return if (fromSub && toSub && from.depth != to.depth) {
+        val forward = to.depth > from.depth
+        val sign = if (forward) 1 else -1
+        (androidx.compose.animation.slideInHorizontally(slide) { sign * dp * 3 } + androidx.compose.animation.fadeIn(fade)) togetherWith
+            (androidx.compose.animation.slideOutHorizontally(slide) { -sign * dp * 3 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)))
+    } else {
+        (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260, 60)) + androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(260, 60), 0.96f)) togetherWith
+            androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140))
+    }
+}
+
+/** タブの切り替え。進む向きに合わせて、横にずれながら入れ替わる。 */
+private fun tabTransition(from: Tab, to: Tab): androidx.compose.animation.ContentTransform {
+    val sign = if (to.ordinal > from.ordinal) 1 else -1
+    val slide = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(300, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
+    return (androidx.compose.animation.slideInHorizontally(slide) { sign * it / 8 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240, 40))) togetherWith
+        (androidx.compose.animation.slideOutHorizontally(slide) { -sign * it / 8 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)))
+}
+
 private enum class SubScreen { NONE, SETTINGS, SUBJECTS, GOAL, POMODORO, REMINDERS, BACKUP, LICENSES }
 
 private enum class Tab(val label: String, val icon: ImageVector) {
@@ -101,40 +133,59 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val t = timer
         val cel = celebrating
-        if (onboardingDone == null) {
+        // 画面が入れ替わるあいだ、消えていく側が空にならないよう、最後の値を持っておく
+        var lastTimer by remember { mutableStateOf(t) }
+        if (t != null) lastTimer = t
+        var lastCel by remember { mutableStateOf(cel) }
+        if (cel != null) lastCel = cel
+        val route = when {
+            onboardingDone == null -> Route.LOADING
+            onboardingDone == false || replay -> Route.ONBOARD
+            cel != null -> Route.CELEBRATION
+            screen != SubScreen.NONE && !(t != null && showTimer) -> Route.valueOf(screen.name)
+            t != null && showTimer -> Route.TIMER
+            else -> Route.MAIN
+        }
+        androidx.compose.animation.AnimatedContent(
+            targetState = route,
+            transitionSpec = { routeTransition(initialState, targetState) },
+            label = "route",
+        ) { r ->
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        if (r == Route.LOADING) {
             // 設定を読み込むまで、何も出さない
-        } else if (onboardingDone == false || replay) {
+        } else if (r == Route.ONBOARD) {
             Box(Modifier.safeDrawingPadding()) {
                 me.m4sak1.wadachi.ui.onboarding.OnboardingScreen(onFinished = { replay = false; screen = SubScreen.NONE })
             }
-        } else if (cel != null) {
+        } else if (r == Route.CELEBRATION) {
             CelebrationScreen(
-                c = cel,
+                c = (cel ?: lastCel)!!,
                 onHome = { vm.celebration.dismiss(); tab = Tab.HOME; screen = SubScreen.NONE },
                 onContinue = { vm.celebration.dismiss(); startSubject = null; showStart = true },
             )
-        } else if (screen != SubScreen.NONE && !(t != null && showTimer)) {
-            androidx.activity.compose.BackHandler {
+        } else if (r.sub) {
+            androidx.activity.compose.BackHandler(enabled = r == route) {
                 screen = if (screen == SubScreen.SETTINGS) SubScreen.NONE else SubScreen.SETTINGS
             }
             Box(Modifier.safeDrawingPadding()) {
-                when (screen) {
-                    SubScreen.SETTINGS -> SettingsScreen(
+                when (r) {
+                    Route.SETTINGS -> SettingsScreen(
                         onBack = { screen = SubScreen.NONE }, onSubjects = { screen = SubScreen.SUBJECTS },
                         onGoal = { screen = SubScreen.GOAL }, onPomodoro = { screen = SubScreen.POMODORO }, onReminders = { screen = SubScreen.REMINDERS }, onBackup = { screen = SubScreen.BACKUP }, onLicenses = { screen = SubScreen.LICENSES }, onOnboarding = { replay = true },
                     )
-                    SubScreen.GOAL -> GoalScreen(onBack = { screen = SubScreen.SETTINGS })
-                    SubScreen.REMINDERS -> RemindersScreen(onBack = { screen = SubScreen.SETTINGS })
-                    SubScreen.BACKUP -> BackupScreen(onBack = { screen = SubScreen.SETTINGS })
-                    SubScreen.LICENSES -> LicensesScreen(onBack = { screen = SubScreen.SETTINGS })
-                    SubScreen.POMODORO -> PomodoroScreen(onBack = { screen = SubScreen.SETTINGS })
+                    Route.GOAL -> GoalScreen(onBack = { screen = SubScreen.SETTINGS })
+                    Route.REMINDERS -> RemindersScreen(onBack = { screen = SubScreen.SETTINGS })
+                    Route.BACKUP -> BackupScreen(onBack = { screen = SubScreen.SETTINGS })
+                    Route.LICENSES -> LicensesScreen(onBack = { screen = SubScreen.SETTINGS })
+                    Route.POMODORO -> PomodoroScreen(onBack = { screen = SubScreen.SETTINGS })
                     else -> SubjectsScreen(onBack = { screen = SubScreen.SETTINGS })
                 }
             }
-        } else if (t != null && showTimer) {
+        } else if (r == Route.TIMER) {
             Box(Modifier.safeDrawingPadding()) {
                 TimerScreen(
-                    timer = t, subjects = subjects, nowProvider = vm::now,
+                    timer = (t ?: lastTimer)!!, subjects = subjects, nowProvider = vm::now,
                     onBack = { showTimer = false },
                     onTogglePause = vm::togglePause, onNextPhase = vm::nextPhase,
                     onFinish = { save, sid, memo, endAt -> vm.finish(save, sid, memo, endAt) },
@@ -152,7 +203,13 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
               )
               Box(Modifier.weight(1f).fillMaxSize()) {
                 Box(Modifier.safeDrawingPadding().fillMaxSize()) {
-                    when (tab) {
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = tab,
+                        transitionSpec = { tabTransition(initialState, targetState) },
+                        label = "tab",
+                    ) { tb ->
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    when (tb) {
                         Tab.HOME -> HomeScreen(
                             onStartWithSubject = { id ->
                                 if (timer == null) { startSubject = id; showStart = true }
@@ -162,6 +219,8 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                         )
                         Tab.LOG -> LogScreen(onStart = { if (timer == null) { startSubject = null; showStart = true } })
                         Tab.TRAIL -> TrailScreen()
+                    }
+                    }
                     }
                 }
                 if (!rail) BottomBar(
@@ -173,6 +232,8 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                 )
               }
             }
+        }
+        }
         }
 
         // FAB の形が、計測開始シートの形へ広がる（閉じるときは逆に、FAB へ縮む）
@@ -238,21 +299,7 @@ private fun NavRail(
             contentAlignment = Alignment.Center,
         ) { Icon(if (running && !paused) Sym.Pause else Sym.PlayArrow, null, Modifier.size(44.dp), tint = fabOn) }
         androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Tab.entries.forEachIndexed { i, t ->
-                val on = t == tab
-                val shape = when {
-                    on -> RoundedCornerShape(999.dp)
-                    i == Tab.entries.lastIndex -> RoundedCornerShape(12.dp, 12.dp, 32.dp, 32.dp)
-                    else -> RoundedCornerShape(12.dp)
-                }
-                Box(
-                    Modifier.size(64.dp).shadow(2.dp, shape).clip(shape)
-                        .background(if (on) colors.primary else colors.primaryContainer)
-                        .clickable { onTab(t) }
-                        .semantics { contentDescription = t.label },
-                    contentAlignment = Alignment.Center,
-                ) { Icon(t.icon, null, tint = if (on) colors.onPrimary else colors.onPrimaryContainer) }
-            }
+            Tab.entries.forEachIndexed { i, t -> NavTabButton(t, i, Tab.entries.size, t == tab, vertical = true) { onTab(t) } }
         }
     }
 }
@@ -270,21 +317,7 @@ private fun BottomBar(
         verticalAlignment = Alignment.Bottom,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Tab.entries.forEachIndexed { i, t ->
-                val on = t == tab
-                val shape = when {
-                    on -> RoundedCornerShape(999.dp)
-                    i == Tab.entries.lastIndex -> RoundedCornerShape(12.dp, 32.dp, 32.dp, 12.dp)
-                    else -> RoundedCornerShape(12.dp)
-                }
-                Box(
-                    Modifier.size(64.dp).shadow(2.dp, shape).clip(shape)
-                        .background(if (on) colors.primary else colors.primaryContainer)
-                        .clickable { onTab(t) }
-                        .semantics { contentDescription = t.label },
-                    contentAlignment = Alignment.Center,
-                ) { Icon(t.icon, null, tint = if (on) colors.onPrimary else colors.onPrimaryContainer) }
-            }
+            Tab.entries.forEachIndexed { i, t -> NavTabButton(t, i, Tab.entries.size, t == tab, vertical = false) { onTab(t) } }
         }
         val fabShape = RoundedCornerShape(32.dp)
         Box(
@@ -298,3 +331,31 @@ private fun BottomBar(
 }
 
 private fun Color.luminance(): Float = 0.299f * red + 0.587f * green + 0.114f * blue
+
+/**
+ * ナビのタブ1つ分（つながったボタングループの一部）。両端の外側の角は丸く、内側の角は 12dp。
+ * 選ぶと全部の角が丸くなって円になる。形と色はバネで滑らかに変わる。
+ */
+@Composable
+private fun NavTabButton(t: Tab, index: Int, count: Int, on: Boolean, vertical: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val sp = androidx.compose.animation.core.spring<androidx.compose.ui.unit.Dp>(0.65f, 420f)
+    fun corner(outer: Boolean) = if (on || outer) 32.dp else 12.dp
+    val first = index == 0
+    val last = index == count - 1
+    val c1 by androidx.compose.animation.core.animateDpAsState(corner(first), sp, label = "c1")     // 先頭側の1つ目の角
+    val c2 by androidx.compose.animation.core.animateDpAsState(corner(first), sp, label = "c2")
+    val c3 by androidx.compose.animation.core.animateDpAsState(corner(last), sp, label = "c3")
+    val c4 by androidx.compose.animation.core.animateDpAsState(corner(last), sp, label = "c4")
+    val shape = if (vertical) RoundedCornerShape(topStart = c1, topEnd = c2, bottomEnd = c3, bottomStart = c4)
+    else RoundedCornerShape(topStart = c1, bottomStart = c2, topEnd = c3, bottomEnd = c4)
+    val tween = androidx.compose.animation.core.tween<Color>(240)
+    val bg by androidx.compose.animation.animateColorAsState(if (on) colors.primary else colors.primaryContainer, tween, label = "tabBg")
+    val fg by androidx.compose.animation.animateColorAsState(if (on) colors.onPrimary else colors.onPrimaryContainer, tween, label = "tabFg")
+    Box(
+        Modifier.size(64.dp).shadow(2.dp, shape).clip(shape).background(bg)
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = t.label },
+        contentAlignment = Alignment.Center,
+    ) { Icon(t.icon, null, tint = fg) }
+}

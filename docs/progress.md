@@ -56,9 +56,12 @@
 - [x] アップデートの確認（`data/update/UpdateChecker.kt`。起動時に最大1日1回、GitHub の最新リリースを確認。新しければ Home の上に案内を出し、タップでリリースページを開く。設定でオフにできる。バージョン比較はテスト済み。案内の見た目はキャンバスに無いので仮。実機未確認）
 - [x] タブレット（幅600dp以上で左のナビゲーションレール、840dp以上で Home と Trail を2列。`ui/WadachiRoot.kt` の `NavRail`、`HomeScreen`、`TrailScreen`）。Log は840dp以上で左に一覧、右に編集の2ペイン（`EditSheet` の `inline`）。未実装: 計測中の画面の2列。実機未確認
 - [ ] 最初のリリース v1.0.0（いちばん最後。署名つきビルドを GitHub Actions で試す）
+  - 初回の Actions は署名で失敗（Secrets の KEY_ALIAS と KEY_PASSWORD の入れ間違い）。Secrets を直して再実行する。
   - 署名なしの `assembleRelease`（R8 と縮小あり）と `lintRelease` は通る。署名つきは Actions で初めて試す。
 
 ### リリースの前に残っていること
+
+- （済）実機で見つかった直し: ナビの形（Home の角）、タブと画面移動のアニメーション、つながったボタンの動き、ダイヤルの連続した動き、1日の目標を5分刻みに、選択肢ダイアログ（`ui/common/ChoiceDialog.kt`）。spec §11 の 31〜33。
 
 - 実機での確認すべて（見た目、通知、ウィジェット、アラーム、共有画像、ダイヤルの手触り、FAB の広がる動き、科目のドラッグ）
 - Meta 側: プライバシーポリシー URL（`https://m4sak1.me/wadachi/privacy`）とデータ削除の手順の入力（ユーザーが行う）

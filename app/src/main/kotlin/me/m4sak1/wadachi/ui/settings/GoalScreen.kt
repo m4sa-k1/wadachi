@@ -73,16 +73,19 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         options.forEachIndexed { i, (v, label) ->
             val on = v == selected
-            val shape = RoundedCornerShape(
-                topStart = if (i == 0) 28.dp else 8.dp, bottomStart = if (i == 0) 28.dp else 8.dp,
-                topEnd = if (i == options.lastIndex) 28.dp else 8.dp, bottomEnd = if (i == options.lastIndex) 28.dp else 8.dp,
-            )
+            val sp = androidx.compose.animation.core.spring<androidx.compose.ui.unit.Dp>(0.7f, 380f)
+            val inner = if (on) 28.dp else 8.dp
+            val ts by androidx.compose.animation.core.animateDpAsState(if (i == 0) 28.dp else inner, sp, label = "ts")
+            val te by androidx.compose.animation.core.animateDpAsState(if (i == options.lastIndex) 28.dp else inner, sp, label = "te")
+            val shape = RoundedCornerShape(topStart = ts, bottomStart = ts, topEnd = te, bottomEnd = te)
+            val bg by androidx.compose.animation.animateColorAsState(if (on) colors.primary else colors.surfaceContainerHigh, androidx.compose.animation.core.tween(220), label = "bg")
+            val fg by androidx.compose.animation.animateColorAsState(if (on) colors.onPrimary else colors.onSurface, androidx.compose.animation.core.tween(220), label = "fg")
             Box(
                 Modifier.weight(1f).height(48.dp).clip(shape)
-                    .background(if (on) colors.primary else colors.surfaceContainerHigh)
+                    .background(bg)
                     .clickable { onSelect(v) },
                 contentAlignment = Alignment.Center,
-            ) { Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) colors.onPrimary else colors.onSurface) }
+            ) { Text(label, style = MaterialTheme.typography.labelLarge, color = fg) }
         }
     }
 }
@@ -105,7 +108,7 @@ fun SwitchRow(
 
 private enum class GoalKind { DAILY, WEEKLY }
 
-/** 目標の設定（docs/spec.md §4.3）。1日は15分刻み、1週間は1時間刻み。 */
+/** 目標の設定（docs/spec.md §4.3）。1日は5分刻み、1週間は1時間刻み。 */
 @Composable
 fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewModel = hiltViewModel(), sv: SettingsViewModel = hiltViewModel()) {
     val st by vm.state.collectAsStateWithLifecycle()
@@ -127,11 +130,11 @@ fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewMo
         }
         item {
             if (kind == GoalKind.DAILY) {
-                val units = st.goals.dailyMinutes / 15
+                val units = st.goals.dailyMinutes / 5
                 DialCard(
                     "1日の目標", "DAILY",
                     bigText = { BigHm(st.goals.dailyMinutes) },
-                    dial = { RotaryDial(units, 1..48, 4, { vm.setDaily(it * 15) }, "1日の目標") },
+                    dial = { RotaryDial(units, 1..144, 12, { vm.setDaily(it * 5) }, "1日の目標") },
                     footer = {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
                             Icon(Sym.Insights, null, tint = colors.onSurfaceVariant)
@@ -180,23 +183,10 @@ fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewMo
         }
     }
 
-    if (pickWeek) AlertDialog(
-        onDismissRequest = { pickWeek = false },
-        title = { Text("週の始まり") },
-        text = {
-            Column {
-                listOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY, DayOfWeek.SATURDAY).forEach { d ->
-                    Row(
-                        Modifier.fillMaxWidth().selectable(d == s.weekStartDay, role = Role.RadioButton) {
-                            sv.update { it.copy(weekStartDay = d) }; pickWeek = false
-                        }.padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) { RadioButton(d == s.weekStartDay, null); Text(dayName(d), Modifier.padding(start = 12.dp)) }
-                }
-            }
-        },
-        confirmButton = { TextButton({ pickWeek = false }) { Text("閉じる") } },
-    )
+    if (pickWeek) me.m4sak1.wadachi.ui.common.ChoiceDialog(
+        "週の始まり", listOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY, DayOfWeek.SATURDAY), s.weekStartDay, ::dayName,
+        onDismiss = { pickWeek = false },
+    ) { d -> sv.update { it.copy(weekStartDay = d) } }
 }
 
 private fun dayName(d: DayOfWeek) = when (d) {
