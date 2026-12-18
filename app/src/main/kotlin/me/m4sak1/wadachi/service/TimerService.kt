@@ -28,6 +28,9 @@ class TimerService : Service() {
     @Inject lateinit var controller: TimerController
     @Inject lateinit var settings: SettingsRepository
     @Inject lateinit var subjects: SubjectRepository
+    @Inject lateinit var sessions: me.m4sak1.wadachi.data.repo.SessionRepository
+    @Inject lateinit var goals: me.m4sak1.wadachi.data.repo.GoalRepository
+    @Inject lateinit var clock: java.time.Clock
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var notifier: TimerNotifier
@@ -42,7 +45,7 @@ class TimerService : Service() {
 
         // 通知が出るまでの間に落ちないよう、まず仮の通知を出す
         val t = controller.state.value
-        if (t != null) startForegroundWith(t) else startBare()
+        if (t != null) startForegroundWith(t, null) else startBare()
 
         scope.launch { subjects.active.collectLatest { list -> names = list.associate { it.id to it.name } } }
         scope.launch {
@@ -53,13 +56,18 @@ class TimerService : Service() {
                     stopSelf()
                     return@collectLatest
                 }
-                startForegroundWith(st)
-                // 次に調べる時刻まで待って、tick する
+                // 次に調べる時刻まで待って、tick する。待つあいだ、1分ごとに通知の帯を進める
                 val limit = settings.settings.first().overrunCheckHours
                 val next = listOfNotNull(st.phaseEndsAt(), st.overrunAt(limit)).minOrNull()
-                if (next != null) {
-                    delay((next - controller.now()).coerceAtLeast(0) + 50)
-                    controller.tick()
+                while (true) {
+                    startForegroundWith(st, todayInfo())
+                    if (st.isPaused || st.awaitingNext) {
+                        if (next != null) { delay((next - controller.now()).coerceAtLeast(0) + 50); controller.tick() }
+                        break
+                    }
+                    val untilNext = next?.let { it - controller.now() } ?: Long.MAX_VALUE
+                    if (untilNext <= 60_000L) { delay(untilNext.coerceAtLeast(0) + 50); controller.tick(); break }
+                    delay(60_000L)
                 }
             }
         }
@@ -84,9 +92,17 @@ class TimerService : Service() {
         ServiceCompat.startForeground(this, TimerNotifier.ID_TIMER, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
     }
 
-    private fun startForegroundWith(t: me.m4sak1.wadachi.domain.timer.ActiveTimer) {
+    private suspend fun todayInfo(): TodayInfo {
+        val s = settings.settings.first()
+        val zone = clock.zone
+        val today = me.m4sak1.wadachi.domain.StudyDays.dayOf(java.time.Instant.ofEpochMilli(clock.millis()), zone, s.dayStartHour)
+        val before = me.m4sak1.wadachi.domain.Stats.dailyTotals(sessions.all.first(), zone, s.dayStartHour)[today] ?: 0L
+        return TodayInfo(before, goals.goals.first().dailyMinutes * 60L)
+    }
+
+    private fun startForegroundWith(t: me.m4sak1.wadachi.domain.timer.ActiveTimer, today: TodayInfo?) {
         ServiceCompat.startForeground(
-            this, TimerNotifier.ID_TIMER, notifier.timerNotification(t, controller.now()),
+            this, TimerNotifier.ID_TIMER, notifier.timerNotification(t, controller.now(), today),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
         )
     }

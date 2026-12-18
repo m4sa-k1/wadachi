@@ -86,10 +86,11 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 }
 
-/** 通知の「あとで」。通知を消すだけ。 */
+/** 通知の「あとで」と、目標達成の通知の「閉じる」。通知を消すだけ。 */
 class DismissReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        context.getSystemService(NotificationManager::class.java).cancel(ReminderReceiver.NOTIF_ID)
+        val id = if (intent.action == me.m4sak1.wadachi.service.TimerNotifier.ACTION_GOAL_CLOSE) me.m4sak1.wadachi.service.TimerNotifier.ID_GOAL else ReminderReceiver.NOTIF_ID
+        context.getSystemService(NotificationManager::class.java).cancel(id)
     }
 }
 

@@ -35,7 +35,7 @@
 ## 3. 計測
 
 - [x] フォアグラウンドサービス（ストップウォッチ、ポモドーロ、強制終了からの復元）。`domain/timer/ActiveTimer.kt`（純粋な状態とテスト）、`service/`（TimerController、TimerService）。実機では未確認
-- [ ] 計測中の通知: 基本（計測中・一時停止・待機・切り替え・止め忘れ）は `service/TimerNotifier.kt` で実装済み。残り: 目標達成の通知、帯（ProgressStyle）、Android 16 のチップ（Live Updates）、通知の許可を求める画面、今日の合計・目標の表示
+- [x] 計測中の通知（`service/TimerNotifier.kt`、`TimerService.kt`、帯の計算は `domain/timer/PomodoroBar.kt` とテスト）: 計測中・一時停止・待機・切り替え・止め忘れ・目標達成（「画像で共有」「閉じる」）。ストップウォッチは今日の合計と目標までの帯、ポモドーロは1巡の流れの帯（`NotificationCompat.ProgressStyle`）。Android 16 のチップは `setRequestPromotedOngoing`。帯は1分ごとに更新。実機未確認。未実装: 止め忘れの「時刻を直す」ボタン、チップに出す残り時間の調整、「画像で共有」は押すとお祝いの画面を開くだけ（共有の選択はその画面で）
 - [ ] 計測開始シート、計測中の画面
 
 ## 4. 画面

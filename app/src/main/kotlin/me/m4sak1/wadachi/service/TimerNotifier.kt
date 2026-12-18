@@ -11,7 +11,11 @@ import me.m4sak1.wadachi.MainActivity
 import me.m4sak1.wadachi.R
 import me.m4sak1.wadachi.domain.timer.ActiveTimer
 import me.m4sak1.wadachi.domain.timer.Phase
+import me.m4sak1.wadachi.domain.timer.PomodoroBar
 import me.m4sak1.wadachi.domain.timer.TimerMode
+
+/** 今日の、この計測より前の合計（秒）と、1日の目標（秒。0 なら目標なし）。 */
+data class TodayInfo(val beforeSec: Long, val goalSec: Long)
 
 /** 計測中の通知（docs/spec.md §3 F1・F2 共通）。時計は通知の Chronometer に任せる。 */
 class TimerNotifier(private val context: Context, private val subjectName: (String?) -> String) {
@@ -27,6 +31,7 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
         const val ACTION_FINISH = "me.m4sak1.wadachi.FINISH"
         const val ACTION_NEXT = "me.m4sak1.wadachi.NEXT"
         const val ACTION_KEEP = "me.m4sak1.wadachi.KEEP"
+        const val ACTION_GOAL_CLOSE = "me.m4sak1.wadachi.GOAL_CLOSE"
         private const val TERRACOTTA = 0xFFA8330F.toInt()
     }
 
@@ -68,9 +73,10 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
         .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
 
     /** 計測中・一時停止中・待機中の通知（消せない）。 */
-    fun timerNotification(t: ActiveTimer, now: Long): Notification {
+    fun timerNotification(t: ActiveTimer, now: Long, today: TodayInfo? = null): Notification {
         val subject = subjectName(t.subjectId)
-        val b = base(CH_TIMER).setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
+        // Android 16 以上では、ステータスバーのチップに出す
+        val b = base(CH_TIMER).setOngoing(true).setOnlyAlertOnce(true).setSilent(true).setRequestPromotedOngoing(true)
         when {
             t.awaitingNext -> {
                 val next = if (t.phase == Phase.FOCUS) "休憩を始める" else "集中を始める"
@@ -88,6 +94,7 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
                     Phase.LONG_BREAK -> "長い休憩"
                 }
                 b.setContentTitle(subject).setContentText(phaseLabel)
+                b.setStyle(pomodoroStyle(t, now))
                 b.setUsesChronometer(true).setChronometerCountDown(true)
                     .setWhen(t.phaseEndsAt() ?: now).setShowWhen(true)
                 b.addAction(action(ACTION_PAUSE, "一時停止"))
@@ -95,13 +102,45 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
                     .addAction(action(ACTION_NEXT, if (t.phase == Phase.FOCUS) "休憩へ" else "集中へ"))
             }
             else -> {
-                b.setContentTitle(subject).setContentText("計測中")
+                b.setContentTitle(subject).setContentText(todayLine(t, now, today) ?: "計測中")
+                if (today != null && today.goalSec > 0) {
+                    val total = today.beforeSec + t.focusMs(now) / 1000
+                    b.setStyle(
+                        NotificationCompat.ProgressStyle()
+                            .setProgressSegments(listOf(NotificationCompat.ProgressStyle.Segment(today.goalSec.toInt()).setColor(TERRACOTTA)))
+                            .setProgress(total.coerceAtMost(today.goalSec).toInt()),
+                    )
+                }
                 // 一時停止をはさんでも合うように、いまの経過に合わせた開始時刻を置く
                 b.setUsesChronometer(true).setWhen(now - t.focusMs(now)).setShowWhen(true)
                 b.addAction(action(ACTION_PAUSE, "一時停止")).addAction(action(ACTION_FINISH, "終了"))
             }
         }
         return b.build()
+    }
+
+    /** 今日の合計と、目標までの残り。 */
+    private fun todayLine(t: ActiveTimer, now: Long, today: TodayInfo?): String? {
+        today ?: return null
+        val total = today.beforeSec + t.focusMs(now) / 1000
+        fun hm(sec: Long) = (sec / 60).let { m -> if (m >= 60) "${m / 60}時間${m % 60}分" else "${m}分" }
+        return if (today.goalSec <= 0) "今日 ${hm(total)}"
+        else if (total >= today.goalSec) "今日 ${hm(total)} · 目標を達成"
+        else "今日 ${hm(total)} · 目標まで あと ${hm(today.goalSec - total)}"
+    }
+
+    /** ポモドーロ1巡の流れ。集中は濃いテラコッタ、休憩は薄い色、長い休憩はさらに薄い色。 */
+    private fun pomodoroStyle(t: ActiveTimer, now: Long): NotificationCompat.ProgressStyle {
+        val bar = PomodoroBar.of(t.plan, t.setIndex, t.phase, t.phaseElapsedMs(now))
+        val style = NotificationCompat.ProgressStyle()
+        bar.segments.forEach { s ->
+            style.addProgressSegment(
+                NotificationCompat.ProgressStyle.Segment(s.minutes).setColor(
+                    when (s.phase) { Phase.FOCUS -> TERRACOTTA; Phase.SHORT_BREAK -> 0xFFE9805A.toInt(); Phase.LONG_BREAK -> 0xFFFFB59C.toInt() },
+                ),
+            )
+        }
+        return style.setProgress(bar.positionMin)
     }
 
     /** 集中と休憩の切り替え（ヘッズアップ）。音と振動の有無は [sound] [vibrate] に従う。 */
@@ -143,6 +182,16 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
             .setContentTitle(if (daily) "今日の目標を達成しました" else "今週の目標を達成しました")
             .setContentText("タップしてお祝いを見る")
             .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .addAction(NotificationCompat.Action.Builder(0, "画像で共有", openApp()).build())
+            .addAction(
+                NotificationCompat.Action.Builder(
+                    0, "閉じる",
+                    PendingIntent.getBroadcast(
+                        context, ID_GOAL, Intent(context, me.m4sak1.wadachi.reminder.DismissReceiver::class.java).setAction(ACTION_GOAL_CLOSE),
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    ),
+                ).build(),
+            )
             .build()
         nm.notify(ID_GOAL, n)
     }
