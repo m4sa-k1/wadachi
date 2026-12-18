@@ -1,0 +1,143 @@
+package me.m4sak1.wadachi.service
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import me.m4sak1.wadachi.MainActivity
+import me.m4sak1.wadachi.R
+import me.m4sak1.wadachi.domain.timer.ActiveTimer
+import me.m4sak1.wadachi.domain.timer.Phase
+import me.m4sak1.wadachi.domain.timer.TimerMode
+
+/** 計測中の通知（docs/spec.md §3 F1・F2 共通）。時計は通知の Chronometer に任せる。 */
+class TimerNotifier(private val context: Context, private val subjectName: (String?) -> String) {
+    companion object {
+        const val CH_TIMER = "timer"
+        const val CH_ALERT = "timer_alert"
+        const val ID_TIMER = 1001
+        const val ID_ALERT = 1002
+        const val ID_OVERRUN = 1003
+        const val ACTION_PAUSE = "me.m4sak1.wadachi.PAUSE"
+        const val ACTION_RESUME = "me.m4sak1.wadachi.RESUME"
+        const val ACTION_FINISH = "me.m4sak1.wadachi.FINISH"
+        const val ACTION_NEXT = "me.m4sak1.wadachi.NEXT"
+        const val ACTION_KEEP = "me.m4sak1.wadachi.KEEP"
+        private const val TERRACOTTA = 0xFFA8330F.toInt()
+    }
+
+    private val nm = context.getSystemService(NotificationManager::class.java)
+
+    fun createChannels() {
+        nm.createNotificationChannel(
+            NotificationChannel(CH_TIMER, "計測中", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "計測中の経過時間を表示します"
+                setShowBadge(false)
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CH_ALERT, "切り替えと確認", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "集中と休憩の切り替え、止め忘れの確認"
+            },
+        )
+    }
+
+    private fun action(name: String, label: String): NotificationCompat.Action {
+        val pi = PendingIntent.getService(
+            context, name.hashCode(),
+            Intent(context, TimerService::class.java).setAction(name),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        return NotificationCompat.Action.Builder(0, label, pi).build()
+    }
+
+    private fun openApp(): PendingIntent = PendingIntent.getActivity(
+        context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    private fun base(channel: String) = NotificationCompat.Builder(context, channel)
+        .setSmallIcon(R.drawable.ic_stat_wadachi)
+        .setColor(TERRACOTTA)
+        .setContentIntent(openApp())
+        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+
+    /** 計測中・一時停止中・待機中の通知（消せない）。 */
+    fun timerNotification(t: ActiveTimer, now: Long): Notification {
+        val subject = subjectName(t.subjectId)
+        val b = base(CH_TIMER).setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
+        when {
+            t.awaitingNext -> {
+                val next = if (t.phase == Phase.FOCUS) "休憩を始める" else "集中を始める"
+                b.setContentTitle(subject).setContentText(if (t.phase == Phase.FOCUS) "集中が終わりました" else "休憩が終わりました")
+                b.addAction(action(ACTION_NEXT, next)).addAction(action(ACTION_FINISH, "終了"))
+            }
+            t.isPaused -> {
+                b.setContentTitle(subject).setContentText("一時停止中")
+                b.addAction(action(ACTION_RESUME, "再開")).addAction(action(ACTION_FINISH, "終了"))
+            }
+            t.mode == TimerMode.POMODORO -> {
+                val phaseLabel = when (t.phase) {
+                    Phase.FOCUS -> "集中 ${t.setIndex} / ${t.plan.sets}"
+                    Phase.SHORT_BREAK -> "休憩"
+                    Phase.LONG_BREAK -> "長い休憩"
+                }
+                b.setContentTitle(subject).setContentText(phaseLabel)
+                b.setUsesChronometer(true).setChronometerCountDown(true)
+                    .setWhen(t.phaseEndsAt() ?: now).setShowWhen(true)
+                b.addAction(action(ACTION_PAUSE, "一時停止"))
+                    .addAction(action(ACTION_FINISH, "終了"))
+                    .addAction(action(ACTION_NEXT, if (t.phase == Phase.FOCUS) "休憩へ" else "集中へ"))
+            }
+            else -> {
+                b.setContentTitle(subject).setContentText("計測中")
+                // 一時停止をはさんでも合うように、いまの経過に合わせた開始時刻を置く
+                b.setUsesChronometer(true).setWhen(now - t.focusMs(now)).setShowWhen(true)
+                b.addAction(action(ACTION_PAUSE, "一時停止")).addAction(action(ACTION_FINISH, "終了"))
+            }
+        }
+        return b.build()
+    }
+
+    /** 集中と休憩の切り替え（ヘッズアップ）。音と振動の有無は [sound] [vibrate] に従う。 */
+    fun phaseChanged(t: ActiveTimer, sound: Boolean, vibrate: Boolean) {
+        val toBreak = t.phase != Phase.FOCUS
+        val b = base(CH_ALERT).setAutoCancel(true).setOnlyAlertOnce(false)
+            .setContentTitle(if (toBreak) "集中おつかれさま" else "休憩おわり")
+            .setContentText(
+                if (t.awaitingNext) (if (toBreak) "休憩を始めましょう" else "集中を始めましょう")
+                else (if (toBreak) "休憩に入りました" else "集中に入りました"),
+            )
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+        var defaults = 0
+        if (sound) defaults = defaults or Notification.DEFAULT_SOUND
+        if (vibrate) defaults = defaults or Notification.DEFAULT_VIBRATE
+        b.setDefaults(defaults)
+        if (t.awaitingNext) {
+            b.addAction(action(ACTION_NEXT, if (toBreak) "休憩を始める" else "集中を始める"))
+                .addAction(action(ACTION_FINISH, "終了"))
+        }
+        nm.notify(ID_ALERT, b.build())
+    }
+
+    /** 止め忘れの確認（1回だけ）。 */
+    fun overrun(hours: Int) {
+        val n = base(CH_ALERT).setAutoCancel(true)
+            .setContentTitle("まだ計測中です")
+            .setContentText("${hours}時間たちました。続けますか？")
+            .addAction(action(ACTION_KEEP, "続ける"))
+            .addAction(action(ACTION_FINISH, "ここで終える"))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        nm.notify(ID_OVERRUN, n)
+    }
+
+    fun cancelAlerts() {
+        nm.cancel(ID_ALERT)
+        nm.cancel(ID_OVERRUN)
+    }
+}
