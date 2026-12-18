@@ -54,6 +54,41 @@ private val dowJa = mapOf(
     DayOfWeek.FRIDAY to "金", DayOfWeek.SATURDAY to "土", DayOfWeek.SUNDAY to "日",
 )
 
+/**
+ * 表示の進み具合（0→1）。[key] が変わるたびに最初から進む。
+ * 値はラムダで渡し、描画（graphicsLayer・Canvas）の中で読むので、進むあいだに組み直しは起きない。
+ */
+@Composable
+private fun rememberAppear(key: Any?, durationMs: Int): () -> Float {
+    val a = androidx.compose.runtime.remember(key) { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(key) { a.animateTo(1f, androidx.compose.animation.core.tween(durationMs, easing = androidx.compose.animation.core.LinearEasing)) }
+    return { a.value }
+}
+
+private val riseEasing = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+private val stampEasing = androidx.compose.animation.core.CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
+
+/** 全体の進み [p] のうち、[n] 個中 [i] 番目の分の進み（0→1）。1つ分は全体の [part] の長さで、順にずれて始まる。 */
+private fun staggered(p: Float, i: Int, n: Int, part: Float = 0.5f): Float {
+    if (n <= 1) return p
+    val start = i.toFloat() / (n - 1) * (1f - part)
+    return ((p - start) / part).coerceIn(0f, 1f)
+}
+
+/** 棒が下から伸びる。 */
+private fun Modifier.rise(progress: () -> Float, i: Int, n: Int): Modifier = graphicsLayer {
+    scaleY = riseEasing.transform(staggered(progress(), i, n))
+    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
+}
+
+/** スタンプを押すように、少し大きいところから縮んで止まる。 */
+private fun Modifier.stamp(progress: () -> Float, i: Int, n: Int): Modifier = graphicsLayer {
+    val t = staggered(progress(), i, n, part = 0.25f)
+    val s = 1.6f - 0.6f * stampEasing.transform(t)
+    scaleX = s; scaleY = s
+    alpha = (t * 3f).coerceAtMost(1f)
+}
+
 /** Trail（統計）。週・月・年と、分析。docs/spec.md §3 F5、デザインキャンバスの Trail。 */
 @Composable
 fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewModel()) {
@@ -124,10 +159,11 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
             Card {
                 Text("月ごとの合計", style = MaterialTheme.typography.titleMedium)
                 val max = (st.monthTotals.maxOrNull() ?: 0L).coerceAtLeast(1L)
+                val appear = rememberAppear(st.title, 700)
                 Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
                     st.monthTotals.forEachIndexed { i, v ->
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.fillMaxWidth().height((88f * v / max).coerceAtLeast(2f).dp).clip(RoundedCornerShape(6.dp))
+                            Box(Modifier.fillMaxWidth().height((88f * v / max).coerceAtLeast(2f).dp).rise(appear, i, st.monthTotals.size).clip(RoundedCornerShape(6.dp))
                                 .background(if (v == max && v > 0) colors.primary else Color(0xFFFFB59C)))
                             Text("${i + 1}", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
                         }
@@ -141,7 +177,8 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
                 if (st.breakdown.isEmpty()) Text("この期間の記録はありません", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 else {
                     val total = st.breakdown.sumOf { it.sec }.coerceAtLeast(1)
-                    Row(Modifier.fillMaxWidth().height(16.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    val appear = rememberAppear(st.period to st.title, 600)
+                    Row(Modifier.fillMaxWidth().height(16.dp).graphicsLayer { scaleX = riseEasing.transform(appear()); transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }.clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         st.breakdown.forEach { b -> Box(Modifier.weight(b.sec.toFloat()).fillMaxSize().background(SubjectColors.color(b.subject?.colorKey, dark))) }
                     }
                     st.breakdown.forEach { b ->
@@ -229,12 +266,17 @@ private fun Modifier.dashed(color: Color, radius: Float = 12f): Modifier = drawB
 private fun MonthGrid(st: TrailState) {
     val colors = MaterialTheme.colorScheme
     val days = (0 until 7).map { dowJa.getValue(st.weekStart.plus(it.toLong())) }
+    val appear = rememberAppear(st.title, 900)
+    // 押す順番は、月の1日から数える（月の外のマスは数えない）
+    val order = st.cells.filter { it.inRange }.mapIndexed { i, c -> c.date to i }.toMap()
+    val count = order.size
     Row(Modifier.fillMaxWidth()) { days.forEach { Text(it, Modifier.weight(1f), style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center) } }
     st.cells.chunked(7).forEach { week ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             week.forEach { c ->
                 Box(
                     Modifier.weight(1f).aspectRatio(1f)
+                        .then(if (!c.inRange) Modifier else Modifier.stamp(appear, order[c.date] ?: 0, count))
                         .then(if (!c.inRange) Modifier else Modifier.clip(if (c.isToday) CircleShape else RoundedCornerShape(12.dp)).background(cellColor(c)))
                         .then(if (c.inRange && c.isFuture) Modifier.dashed(colors.outline) else Modifier)
                         .semantics { if (c.inRange) contentDescription = "${c.date.dayOfMonth}日 ${hmText(c.sec)}" },
@@ -269,17 +311,22 @@ private fun YearGrid(st: TrailState) {
             }
         }
     }
+    val appear = rememberAppear(st.title, 1000)
     Canvas(Modifier.fillMaxWidth().aspectRatio(weeks.size / 7f).semantics { contentDescription = "1年の轍" }) {
+        val p = appear()
         val gap = 2.dp.toPx()
         val cell = (size.width - gap * (weeks.size - 1)) / weeks.size
         weeks.forEachIndexed { x, w ->
             w.forEachIndexed { y, c ->
                 if (!c.inRange) return@forEachIndexed
-                val o = Offset(x * (cell + gap), y * (cell + gap))
-                val r = CornerRadius(cell * if (c.isToday) 0.5f else 0.25f)
+                val t = riseEasing.transform(staggered(p, x, weeks.size, part = 0.3f))
+                if (t <= 0f) return@forEachIndexed
+                val sz = cell * (0.4f + 0.6f * t)
+                val o = Offset(x * (cell + gap) + (cell - sz) / 2, y * (cell + gap) + (cell - sz) / 2)
+                val r = CornerRadius(sz * if (c.isToday) 0.5f else 0.25f)
                 when {
-                    c.isFuture -> drawRoundRect(outline, o, Size(cell, cell), r, Stroke(1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 3f))))
-                    else -> drawRoundRect(if (c.level == 0) base else levelColors[c.level], o, Size(cell, cell), r)
+                    c.isFuture -> drawRoundRect(outline, o, Size(sz, sz), r, Stroke(1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 3f))), alpha = t)
+                    else -> drawRoundRect(if (c.level == 0) base else levelColors[c.level], o, Size(sz, sz), r, alpha = t)
                 }
             }
         }
@@ -300,15 +347,16 @@ private fun Legend() {
 private fun WeekBars(st: TrailState, dark: Boolean) {
     val colors = MaterialTheme.colorScheme
     val max = maxOf(st.cells.maxOfOrNull { it.sec } ?: 0L, st.dailyGoalMin * 60L, 1L)
+    val appear = rememberAppear(st.title, 700)
     Box(Modifier.fillMaxWidth().height(200.dp)) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-            st.cells.forEach { c ->
+            st.cells.forEachIndexed { ci, c ->
                 Column(Modifier.weight(1f).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                     Text(if (c.isFuture) " " else if (c.sec < 60) "0m" else hmText(c.sec), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                     val barH = 140f * c.sec / max
                     Column(Modifier.fillMaxWidth().height(140.dp), verticalArrangement = Arrangement.Bottom) {
                         if (c.isFuture) Box(Modifier.fillMaxWidth().height(40.dp).dashed(colors.outline, 8f))
-                        else if (c.sec >= 60) Column(Modifier.fillMaxWidth().height(barH.dp).clip(RoundedCornerShape(8.dp)), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        else if (c.sec >= 60) Column(Modifier.fillMaxWidth().height(barH.dp).rise(appear, ci, st.cells.size).clip(RoundedCornerShape(8.dp)), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             (st.weekParts[c.date] ?: emptyList()).forEach { (k, v) ->
                                 Box(Modifier.fillMaxWidth().weight(v.toFloat()).background(SubjectColors.color(st.subjects[k]?.colorKey, dark)))
                             }
@@ -348,9 +396,10 @@ private fun HourCard(st: TrailState) {
         Text("よく勉強する時間帯", style = MaterialTheme.typography.titleMedium)
         val hs = (6..23).map { st.hours[it] }
         val max = hs.maxOrNull() ?: 0L
+        val appear = rememberAppear(st.period to st.title, 800)
         if (max > 0) {
             Row(Modifier.fillMaxWidth().height(100.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
-                hs.forEach { v -> Box(Modifier.weight(1f).height((96f * v / max).coerceAtLeast(2f).dp).clip(RoundedCornerShape(4.dp)).background(if (v == max) colors.primary else Color(0xFFFFB59C))) }
+                hs.forEachIndexed { i, v -> Box(Modifier.weight(1f).height((96f * v / max).coerceAtLeast(2f).dp).rise(appear, i, hs.size).clip(RoundedCornerShape(4.dp)).background(if (v == max) colors.primary else Color(0xFFFFB59C))) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { listOf("6", "12", "18", "24").forEach { Text(it, style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant) } }
             val peak = 6 + hs.indexOf(max)
@@ -366,12 +415,13 @@ private fun WeekdayCard(st: TrailState) {
         Text("曜日ごとの平均", style = MaterialTheme.typography.titleMedium)
         val order = (0 until 7).map { st.weekStart.plus(it.toLong()) }
         val max = st.weekdayAvg.values.maxOrNull() ?: 0L
+        val appear = rememberAppear(st.period to st.title, 700)
         if (max > 0) Row(Modifier.fillMaxWidth().height(130.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
-            order.forEach { d ->
+            order.forEachIndexed { i, d ->
                 val v = st.weekdayAvg[d] ?: 0L
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(hmText(v), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                    Box(Modifier.fillMaxWidth().height((80f * v / max).coerceAtLeast(2f).dp).clip(RoundedCornerShape(6.dp)).background(if (v == max) colors.primary else Color(0xFFFFB59C)))
+                    Box(Modifier.fillMaxWidth().height((80f * v / max).coerceAtLeast(2f).dp).rise(appear, i, order.size).clip(RoundedCornerShape(6.dp)).background(if (v == max) colors.primary else Color(0xFFFFB59C)))
                     Text(dowJa.getValue(d), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 }
             }
