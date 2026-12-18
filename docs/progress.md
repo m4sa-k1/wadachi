@@ -59,6 +59,33 @@
   - 初回の Actions は署名で失敗（Secrets の KEY_ALIAS と KEY_PASSWORD の入れ間違い）。Secrets を直して再実行する。
   - 署名なしの `assembleRelease`（R8 と縮小あり）と `lintRelease` は通る。署名つきは Actions で初めて試す。
 
+### 実機の指摘への対応（引き継ぎ・最新）
+
+実機で見つかった直しを、上から順に進めている。済みと残りは次のとおり。
+
+**済み（push 済み）**
+- ナビの形と動き、タブ・画面の移動アニメーション、つながったボタンの動き、ダイヤルの連続した動き、1日の目標を5分刻みに、選択ダイアログ（`ChoiceDialog`）。spec §11 の 31〜33。
+- 開始シートの広がり（FAB から広がる）、計測画面の円（波とクッキー）、計測中の FAB は「計測画面を開き直す」、通知から計測画面を開く、終了ダイアログの作り直し、「記録しました」の表示。spec §11 の 34〜38。
+- 記録の並び（Home はつながりを直した）と、記録の左の四角に記録のしかたのアイコン（ポモドーロ=timer、ストップウォッチ=schedule、手入力=edit）、ポモドーロのセット数の表示（`ui/common/SessionBadge.kt`）。
+- Log の科目メニューを、下の内容を動かさない浮かぶメニューに（`LogScreen.kt` の `FilterRow` の Popup）。
+- ウィジェットの「1h 01m」を、設計書の大きさ（数字大・単位小）に（`WadachiWidgets.kt` の `HeroHm`）。
+- Home の目標の波を遅く（`waveSpeed = 10.dp`）。
+
+**作ったが、まだ commit 前だったもの（このコミットに含む）**
+- 起動画面の動きを、デザイン（`design/canvas/Splash.dc.html`）の時間軸に合わせて作り直した（`ui/splash/SplashOverlay.kt`）。クッキーの回りながらのはね、轍が奥から敷かれて一瞬つぶれて戻る、全体のふくらみ、wadachi の現れ方。ビルドは通ったが、実機では未確認。
+
+**残り（次にやること。ユーザーの指摘そのまま）**
+1. 画面の上と下の「塗りつぶされた領域」: 設定などの画面で、状態バーとナビゲーションバーの下まで内容が流れず、帯のように切れている。`WadachiRoot.kt` の `safeDrawingPadding()` をやめ、各 `LazyColumn` の `contentPadding` に状態バー・ナビバーの高さを足して、内容が全画面で流れるようにする（対象: Home・Log・Trail・Settings・Subjects・Goal・Pomodoro・Reminders・Backup・Licenses。横の余白は左右の insets だけ root で付ける）。
+2. ぼかし: 設計書（`Main.dc.html` の `.pb`）の下の帯（高さ190dp、下へ向かってぼける）が出ていない。Haze 2.3.0 は依存に入っているが未使用。`hazeSource`／`hazeEffect`（progressive）で、下の帯（必要なら上の帯も）を作る。
+3. Trail のグラフの表示アニメーション（棒・折れ線・ヒートマップが出てくる動き）。月のカレンダーは、月の初めから順にスタンプが押されるように。
+4. 独自のお知らせ表示（Snackbar）: 今は標準の暗い見た目。アプリのデザイン（角丸、色、アイコン）で作る。`WadachiRoot.kt` の `rootSnackbar` と `LogScreen.kt` の `snackbar` を共通の部品にする。
+5. 設定のスイッチ・つながったボタンなど、設計書に合っていない細かい点が見つかったら直す（実機で確認）。
+
+**リリース（v0.1.0 の試し）の状態**
+- Release ワークフローは、署名で失敗している。原因は Secrets の `KEYSTORE_PASSWORD` と `KEY_PASSWORD` の値違い（`KEY_ALIAS` は直った）。ユーザーが値を入れ直したあと、Actions から Run workflow（Branch は `main`、version は `0.1.0`、prerelease にチェック）を押す。
+- Run workflow は `main` のファイルで動く。ここまでの直しをリリースに入れるには、`main` への反映が要る（`claude/zen-heisenberg-5vpa8n` からの反映は、ユーザーの許可を得てから行う）。
+- Claude のほうからは Actions を動かせない（403）。タグの作成と設定の変更も、プロキシで断られる。
+
 ### リリースの前に残っていること
 
 - （済）実機で見つかった直し その2: 開始シートの広がり（FAB から広がる。競合の解消）、モード切り替えの高さの動き、計測画面の円（波・クッキー）、計測中の FAB を「開き直す」ボタンに、通知から計測画面を開く、終了ダイアログの作り直し、「記録しました」の表示。spec §11 の 34〜38。
