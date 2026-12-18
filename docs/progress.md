@@ -45,7 +45,7 @@
 - [x] Log（`ui/log/`: 日付ごとの一覧、科目の絞り込みメニュー、編集・手動追加のシート、時刻のダイヤル、削除の取り消し、日付ジャンプ、記録がないとき）。実機は未確認。編集で時刻を変えると長さは「開始〜終了」になる
 - [x] Trail（`ui/trail/`、計算は `domain/TrailCalc.kt` とテスト）: 週の積み上げ棒、月のカレンダー、年のヒートマップ、合計と前の期間との比較、連続記録、科目の内訳、分析（目標の達成、時間帯、曜日、集中のよう）、7日未満の案内。実機は未確認。残り: ポモドーロのセット完走率、年の月目盛り、タブレット2列
 - [x] 目標達成のお祝いと画像で共有（`ui/celebrate/`、`share/`、`service/CelebrationManager.kt`）。1日・1週間の目標、それぞれ1回まで。画像はストーリー1080×1920とポスト1200×675。アプリを閉じているときは通知。画像の見た目は実機で未確認。**Instagram の直接連携は、Meta のアプリ ID を `ShareActions.INSTAGRAM_APP_ID` に入れると有効になる（空の間は通常の共有で Instagram に渡す）**
-- [ ] 設定（`ui/settings/`）と科目・科目の追加・編集（`ui/subjects/`）は実装済み（並べ替えは上下の矢印。ドラッグは未）。テーマの切り替えも反映。目標・ポモドーロ（`ui/settings/GoalScreen.kt`、`PomodoroScreen.kt`、ダイヤル `ui/common/RotaryDial.kt`、計測開始シートも同じダイヤル）も実装済み。ダイヤルの吸い付き（バネ）は未。リマインダー（`ui/settings/RemindersScreen.kt`、`reminder/`、`domain/ReminderTime.kt`とテスト。AlarmManager の正確な時刻、再起動後の再予約、目標達成日は通知しない、「始める」で開始シート）も実装済み（実機未確認）。残り: ライセンス、使い方の各画面（設定では「準備中」と表示）
+- [ ] 設定（`ui/settings/`）と科目・科目の追加・編集（`ui/subjects/`）は実装済み（並べ替えは上下の矢印。ドラッグは未）。テーマの切り替えも反映。目標・ポモドーロ（`ui/settings/GoalScreen.kt`、`PomodoroScreen.kt`、ダイヤル `ui/common/RotaryDial.kt`、計測開始シートも同じダイヤル）も実装済み。ダイヤルの吸い付き（バネ）は未。リマインダー（`ui/settings/RemindersScreen.kt`、`reminder/`、`domain/ReminderTime.kt`とテスト。AlarmManager の正確な時刻、再起動後の再予約、目標達成日は通知しない、「始める」で開始シート）も実装済み（実機未確認）。ライセンス画面（`ui/settings/LicensesScreen.kt`、全文は `app/src/main/assets/licenses/`。行を押すと全文）も実装済み。残り: 使い方の画面（設定では「準備中」と表示）
 - [ ] 記録がないときの画面、はじめての説明、起動画面
 
 ## 5. そのほか
