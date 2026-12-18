@@ -132,6 +132,7 @@ fun HomeScreen(
                     },
                     color = colors.primary,
                     trackColor = colors.surfaceContainerHighest,
+                    waveSpeed = 10.dp, // ゆっくり進む（標準は速すぎる）
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
@@ -175,7 +176,9 @@ fun HomeScreen(
             }
         } else {
             val names = st.subjects.associate { it.id to it }
-            items(st.todaySessions.size) { i ->
+            item {
+              Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                for (i in st.todaySessions.indices) {
                 val s = st.todaySessions[i]
                 val last = st.todaySessions.lastIndex
                 val shape = RoundedCornerShape(
@@ -184,18 +187,20 @@ fun HomeScreen(
                 )
                 val subject = names[s.subjectId]
                 Row(
-                    Modifier.fillMaxWidth().padding(top = if (i == 0) 0.dp else 2.dp)
+                    Modifier.fillMaxWidth()
                         .clip(shape).background(colors.surfaceContainerLow).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(SubjectColors.color(subject?.colorKey, dark)))
+                    me.m4sak1.wadachi.ui.common.SessionBadge(SubjectColors.color(subject?.colorKey, dark), s.source)
                     Column(Modifier.weight(1f)) {
                         Text(subject?.name ?: "未分類", style = MaterialTheme.typography.titleMedium)
                         Text(sessionMeta(s), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                     Text(hmText(s.durationSec), style = MaterialTheme.typography.titleMedium)
                 }
+                }
+              }
             }
         }
         }
@@ -225,7 +230,8 @@ private fun sessionMeta(s: me.m4sak1.wadachi.data.db.SessionEntity): String {
     }
     val zone = ZoneId.systemDefault()
     fun t(ms: Long): String = LocalTime.ofInstant(Instant.ofEpochMilli(ms), zone).let { "%d:%02d".format(it.hour, it.minute) }
-    return "$src · ${t(s.startedAt)}〜${t(s.endedAt)}"
+    val sets = if (s.source == me.m4sak1.wadachi.data.db.SessionSource.POMODORO && (s.completedSets ?: 0) > 0) "${s.completedSets}セット · " else ""
+    return "$src · $sets${t(s.startedAt)}〜${t(s.endedAt)}"
 }
 
 @Composable

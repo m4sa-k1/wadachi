@@ -60,6 +60,22 @@ private fun palette(c: WidgetConfig): Palette {
     }
 }
 
+/** 大きな「1h 01m」。数字は大きく、単位（h・m）は小さく薄く。設計書の大きさに合わせる。 */
+@Composable
+private fun HeroHm(sec: Long, p: Palette, size: WidgetSize, k: Float) {
+    val big = (if (size == WidgetSize.SMALL) 32f else 40f) * (if (k > 1f) 1.2f else 1f)
+    val unit = if (size == WidgetSize.SMALL) 15f else 18f
+    val h = sec / 3600; val m = sec % 3600 / 60
+    Row(verticalAlignment = Alignment.Bottom) {
+        if (h > 0) {
+            Text("$h", style = TextStyle(color = ColorProvider(p.text), fontSize = big.sp, fontWeight = FontWeight.Bold))
+            Text("h ", style = TextStyle(color = ColorProvider(p.sub), fontSize = unit.sp, fontWeight = FontWeight.Bold))
+            Text("%02d".format(m), style = TextStyle(color = ColorProvider(p.text), fontSize = big.sp, fontWeight = FontWeight.Bold))
+        } else Text("$m", style = TextStyle(color = ColorProvider(p.text), fontSize = big.sp, fontWeight = FontWeight.Bold))
+        Text("m", style = TextStyle(color = ColorProvider(p.sub), fontSize = unit.sp, fontWeight = FontWeight.Bold))
+    }
+}
+
 private fun hm(sec: Long): String { val h = sec / 3600; val m = sec % 3600 / 60; return if (h > 0) "${h}h ${m}m" else "${m}m" }
 
 private val SubjectIdKey = ActionParameters.Key<String>("subject_id")
@@ -107,15 +123,15 @@ private fun Content(size: WidgetSize, s: WidgetSnapshot, c: WidgetConfig) {
             .clickable(actionStartActivity(android.content.Intent(androidx.glance.LocalContext.current, MainActivity::class.java))).padding(14.dp),
     ) {
         when (size) {
-            WidgetSize.SMALL -> Today(s, c, p, scale)
+            WidgetSize.SMALL -> Today(s, c, p, scale, size)
             WidgetSize.MEDIUM -> Row(GlanceModifier.fillMaxSize()) {
-                Box(GlanceModifier.defaultWeight()) { if (s.timer != null) Running(s, p, scale) else Today(s, c, p, scale) }
+                Box(GlanceModifier.defaultWeight()) { if (s.timer != null) Running(s, p, scale) else Today(s, c, p, scale, size) }
                 Spacer(GlanceModifier.width(10.dp))
                 Side(s, c, p, scale)
             }
             WidgetSize.LARGE -> Column(GlanceModifier.fillMaxSize()) {
                 Row(GlanceModifier.fillMaxWidth().defaultWeight()) {
-                    Box(GlanceModifier.defaultWeight()) { if (s.timer != null) Running(s, p, scale) else Today(s, c, p, scale) }
+                    Box(GlanceModifier.defaultWeight()) { if (s.timer != null) Running(s, p, scale) else Today(s, c, p, scale, size) }
                     Spacer(GlanceModifier.width(10.dp))
                     Side(s, c, p, scale)
                 }
@@ -133,10 +149,10 @@ private fun Content(size: WidgetSize, s: WidgetSnapshot, c: WidgetConfig) {
 }
 
 @Composable
-private fun Today(s: WidgetSnapshot, c: WidgetConfig, p: Palette, k: Float) {
+private fun Today(s: WidgetSnapshot, c: WidgetConfig, p: Palette, k: Float, size: WidgetSize) {
     Column(GlanceModifier.fillMaxSize()) {
         Text("TODAY", style = TextStyle(color = ColorProvider(p.sub), fontSize = (11 * k).sp, fontWeight = FontWeight.Medium))
-        Text(hm(s.todaySec), style = TextStyle(color = ColorProvider(p.text), fontSize = (30 * k).sp, fontWeight = FontWeight.Bold))
+        HeroHm(s.todaySec, p, size, k)
         if (c.showGoal) {
             Spacer(GlanceModifier.height(4.dp))
             Image(ImageProvider(WidgetImages.wave(s.progress, Terracotta.toArgb().let { if (c.bg == WidgetBg.DARK) 0xFFFFB59C.toInt() else it }, p.track.toArgb())), "目標の達成度", GlanceModifier.fillMaxWidth().height(14.dp), contentScale = ContentScale.FillBounds)

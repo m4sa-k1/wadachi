@@ -7,6 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -145,7 +148,7 @@ fun LogScreen(
                                         shape, SubjectColors.color(subject?.colorKey, dark),
                                         subject?.name ?: "未分類",
                                         sessionMeta(r) + if (subject == null) " · 科目を付けてください" else "",
-                                        hmText(r.durationSec), { adding = false; editing = r },
+                                        hmText(r.durationSec), { adding = false; editing = r }, r.source,
                                     )
                                 }
                             }
@@ -239,13 +242,13 @@ private fun sessionMeta(s: SessionEntity): String {
     fun t(ms: Long): String = LocalTime.ofInstant(Instant.ofEpochMilli(ms), zone).let { "%d:%02d".format(it.hour, it.minute) }
     return when (s.source) {
         SessionSource.MANUAL -> "手動入力"
-        SessionSource.POMODORO -> "ポモドーロ · ${t(s.startedAt)}〜${t(s.endedAt)}"
+        SessionSource.POMODORO -> "ポモドーロ · " + (if (s.completedSets != null && s.completedSets > 0) "${s.completedSets}セット · " else "") + "${t(s.startedAt)}〜${t(s.endedAt)}"
         SessionSource.STOPWATCH -> "ストップウォッチ · ${t(s.startedAt)}〜${t(s.endedAt)}"
     }
 }
 
 @Composable
-private fun LogRow(shape: RoundedCornerShape, color: Color, name: String, meta: String, time: String, onClick: (() -> Unit)?) {
+private fun LogRow(shape: RoundedCornerShape, color: Color, name: String, meta: String, time: String, onClick: (() -> Unit)?, source: SessionSource? = null) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainerLow)
@@ -253,7 +256,7 @@ private fun LogRow(shape: RoundedCornerShape, color: Color, name: String, meta: 
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(color))
+        me.m4sak1.wadachi.ui.common.SessionBadge(color, source)
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.titleMedium)
             Text(meta, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
@@ -281,6 +284,7 @@ private fun FilterRow(st: LogState, open: Boolean, onToggle: () -> Unit, onPick:
                     .clickable { onPick(null) }.padding(horizontal = 22.dp),
                 contentAlignment = Alignment.Center,
             ) { Text("すべて", style = MaterialTheme.typography.labelLarge, color = if (allOn) colors.onPrimary else colors.onSurface) }
+            Box {
             Row(
                 Modifier.height(48.dp).clip(if (open) CircleShape else RoundedCornerShape(10.dp, 24.dp, 24.dp, 10.dp))
                     .background(if (!allOn) colors.primary else colors.surfaceContainerHigh)
@@ -294,29 +298,40 @@ private fun FilterRow(st: LogState, open: Boolean, onToggle: () -> Unit, onPick:
                     tint = if (!allOn) colors.onPrimary else colors.onSurface,
                 )
             }
-        }
-        if (open) {
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                MenuBlock(
-                    RoundedCornerShape(24.dp, 24.dp, 8.dp, 8.dp),
-                    st.totals.map { Triple(it.subject!!.id, it.subject.name, SubjectColors.color(it.subject.colorKey, dark)) to it.monthSec },
-                    st.filter, onPick,
-                )
-                MenuBlock(
-                    RoundedCornerShape(8.dp, 8.dp, 24.dp, 24.dp),
-                    listOf(Triple(FILTER_NONE, "未分類", colors.outline) to st.uncategorizedSec),
-                    st.filter, onPick,
-                )
+            if (open) androidx.compose.ui.window.Popup(
+                alignment = Alignment.BottomStart,
+                offset = androidx.compose.ui.unit.IntOffset(0, with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.roundToPx() }),
+                onDismissRequest = onToggle,
+                properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+            ) {
+                // 浮かぶメニュー（デザインの LogMenu）。下の内容は動かさない
+                Column(
+                    Modifier.width(232.dp).heightIn(max = 440.dp)
+                        .shadow(10.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x333B0900), spotColor = Color(0x333B0900)),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    MenuBlock(
+                        RoundedCornerShape(24.dp, 24.dp, 8.dp, 8.dp),
+                        st.totals.map { Triple(it.subject!!.id, it.subject.name, SubjectColors.color(it.subject.colorKey, dark)) to it.monthSec },
+                        st.filter, onPick, Modifier.weight(1f, fill = false),
+                    )
+                    MenuBlock(
+                        RoundedCornerShape(8.dp, 8.dp, 24.dp, 24.dp),
+                        listOf(Triple(FILTER_NONE, "未分類", colors.outline) to st.uncategorizedSec),
+                        st.filter, onPick,
+                    )
+                }
+            }
             }
         }
     }
 }
 
 @Composable
-private fun MenuBlock(shape: RoundedCornerShape, items: List<Pair<Triple<String, String, Color>, Long>>, selected: String?, onPick: (String?) -> Unit) {
+private fun MenuBlock(shape: RoundedCornerShape, items: List<Pair<Triple<String, String, Color>, Long>>, selected: String?, onPick: (String?) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     if (items.isEmpty()) return
-    Column(Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         items.forEach { (info, sec) ->
             val (key, name, color) = info
             val on = key == selected
