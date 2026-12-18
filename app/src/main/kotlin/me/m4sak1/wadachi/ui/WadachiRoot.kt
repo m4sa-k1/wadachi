@@ -48,6 +48,7 @@ import me.m4sak1.wadachi.domain.timer.TimerMode
 import me.m4sak1.wadachi.ui.celebrate.CelebrationScreen
 import me.m4sak1.wadachi.ui.home.HomeScreen
 import me.m4sak1.wadachi.ui.log.LogScreen
+import me.m4sak1.wadachi.ui.settings.BackupScreen
 import me.m4sak1.wadachi.ui.settings.GoalScreen
 import me.m4sak1.wadachi.ui.settings.PomodoroScreen
 import me.m4sak1.wadachi.ui.settings.RemindersScreen
@@ -58,7 +59,7 @@ import me.m4sak1.wadachi.ui.timer.TimerScreen
 import me.m4sak1.wadachi.ui.trail.TrailScreen
 import me.m4sak1.wadachi.ui.timer.TimerViewModel
 
-private enum class SubScreen { NONE, SETTINGS, SUBJECTS, GOAL, POMODORO, REMINDERS }
+private enum class SubScreen { NONE, SETTINGS, SUBJECTS, GOAL, POMODORO, REMINDERS, BACKUP }
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     HOME("ホーム", Icons.Rounded.Home),
@@ -107,10 +108,11 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                 when (screen) {
                     SubScreen.SETTINGS -> SettingsScreen(
                         onBack = { screen = SubScreen.NONE }, onSubjects = { screen = SubScreen.SUBJECTS },
-                        onGoal = { screen = SubScreen.GOAL }, onPomodoro = { screen = SubScreen.POMODORO }, onReminders = { screen = SubScreen.REMINDERS },
+                        onGoal = { screen = SubScreen.GOAL }, onPomodoro = { screen = SubScreen.POMODORO }, onReminders = { screen = SubScreen.REMINDERS }, onBackup = { screen = SubScreen.BACKUP },
                     )
                     SubScreen.GOAL -> GoalScreen(onBack = { screen = SubScreen.SETTINGS })
                     SubScreen.REMINDERS -> RemindersScreen(onBack = { screen = SubScreen.SETTINGS })
+                    SubScreen.BACKUP -> BackupScreen(onBack = { screen = SubScreen.SETTINGS })
                     SubScreen.POMODORO -> PomodoroScreen(onBack = { screen = SubScreen.SETTINGS })
                     else -> SubjectsScreen(onBack = { screen = SubScreen.SETTINGS })
                 }

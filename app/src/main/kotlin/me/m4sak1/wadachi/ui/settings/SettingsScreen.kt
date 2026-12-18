@@ -93,6 +93,7 @@ fun SettingsScreen(
     onGoal: () -> Unit,
     onPomodoro: () -> Unit,
     onReminders: () -> Unit,
+    onBackup: () -> Unit,
     modifier: Modifier = Modifier,
     vm: SettingsViewModel = hiltViewModel(),
 ) {
@@ -123,7 +124,7 @@ fun SettingsScreen(
             Item(Icons.Rounded.RadioButtonChecked, "FAB の色", "開始ボタンの色", swatches = true),
         ),
         "データ" to listOf(
-            Item(Icons.Rounded.Backup, "バックアップ", "書き出しと読み込み", "準備中"),
+            Item(Icons.Rounded.Backup, "バックアップ", "書き出しと読み込み", onClick = onBackup),
             Item(Icons.Rounded.SystemUpdate, "アップデートの確認", "GitHub に新しい版があれば知らせる", primary = false, switch = s.updateCheckEnabled, onSwitch = { v -> vm.update { it.copy(updateCheckEnabled = v) } }),
         ),
         "このアプリについて" to listOf(

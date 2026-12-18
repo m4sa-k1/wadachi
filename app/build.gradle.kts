@@ -94,4 +94,5 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
 
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20251224")
 }
