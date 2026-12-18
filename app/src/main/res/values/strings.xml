@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">wadachi</string>
+    <string name="widget_small_desc">今日の合計と目標の達成度</string>
+    <string name="widget_medium_desc">今日の合計と、科目ですぐに計測を始めるボタン</string>
+    <string name="widget_large_desc">中の内容に、轍と連続記録を足したもの</string>
 </resources>

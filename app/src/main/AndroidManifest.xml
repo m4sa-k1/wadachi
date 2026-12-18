@@ -53,6 +53,30 @@
         </receiver>
         <receiver android:name=".reminder.DismissReceiver" android:exported="false" />
 
+        <receiver android:name=".widget.WidgetSmallReceiver" android:exported="true" android:label="wadachi（小）">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_small_info" />
+        </receiver>
+        <receiver android:name=".widget.WidgetMediumReceiver" android:exported="true" android:label="wadachi（中）">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_medium_info" />
+        </receiver>
+        <receiver android:name=".widget.WidgetLargeReceiver" android:exported="true" android:label="wadachi（大）">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_large_info" />
+        </receiver>
+        <activity android:name=".widget.WidgetConfigActivity" android:exported="true" android:theme="@style/Theme.Wadachi">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".service.TimerService"
             android:exported="false"

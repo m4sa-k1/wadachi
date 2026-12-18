@@ -4,4 +4,11 @@ import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
-class WadachiApp : Application()
+class WadachiApp : Application() {
+    @javax.inject.Inject lateinit var widgetUpdater: me.m4sak1.wadachi.widget.WidgetUpdater
+
+    override fun onCreate() {
+        super.onCreate()
+        widgetUpdater.start()
+    }
+}
