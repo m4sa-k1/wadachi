@@ -45,6 +45,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.m4sak1.wadachi.domain.timer.TimerMode
+import me.m4sak1.wadachi.ui.celebrate.CelebrationScreen
 import me.m4sak1.wadachi.ui.home.HomeScreen
 import me.m4sak1.wadachi.ui.log.LogScreen
 import me.m4sak1.wadachi.ui.settings.GoalScreen
@@ -82,9 +83,17 @@ fun WadachiRoot(vm: TimerViewModel = hiltViewModel()) {
     // 計測が終わったら、計測画面を閉じる
     LaunchedEffect(timer == null) { if (timer == null) showTimer = false }
 
+    val celebrating by vm.celebration.pending.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val t = timer
-        if (screen != SubScreen.NONE && !(t != null && showTimer)) {
+        val cel = celebrating
+        if (cel != null) {
+            CelebrationScreen(
+                c = cel,
+                onHome = { vm.celebration.dismiss(); tab = Tab.HOME; screen = SubScreen.NONE },
+                onContinue = { vm.celebration.dismiss(); startSubject = null; showStart = true },
+            )
+        } else if (screen != SubScreen.NONE && !(t != null && showTimer)) {
             androidx.activity.compose.BackHandler {
                 screen = if (screen == SubScreen.SETTINGS) SubScreen.NONE else SubScreen.SETTINGS
             }

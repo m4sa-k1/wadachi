@@ -23,6 +23,7 @@ class TimerViewModel @Inject constructor(
     private val controller: TimerController,
     subjects: SubjectRepository,
     private val settingsRepo: SettingsRepository,
+    val celebration: me.m4sak1.wadachi.service.CelebrationManager,
 ) : ViewModel() {
     val timer: StateFlow<ActiveTimer?> = controller.state
     val subjects = subjects.active.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

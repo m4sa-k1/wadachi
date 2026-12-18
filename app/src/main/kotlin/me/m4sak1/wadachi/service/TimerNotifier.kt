@@ -21,6 +21,7 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
         const val ID_TIMER = 1001
         const val ID_ALERT = 1002
         const val ID_OVERRUN = 1003
+        const val ID_GOAL = 1004
         const val ACTION_PAUSE = "me.m4sak1.wadachi.PAUSE"
         const val ACTION_RESUME = "me.m4sak1.wadachi.RESUME"
         const val ACTION_FINISH = "me.m4sak1.wadachi.FINISH"
@@ -134,6 +135,16 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
         nm.notify(ID_OVERRUN, n)
+    }
+
+    /** 目標を達成した通知。押すとお祝いの画面が開く。 */
+    fun goalReached(daily: Boolean) {
+        val n = base(CH_ALERT).setAutoCancel(true)
+            .setContentTitle(if (daily) "今日の目標を達成しました" else "今週の目標を達成しました")
+            .setContentText("タップしてお祝いを見る")
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .build()
+        nm.notify(ID_GOAL, n)
     }
 
     fun cancelAlerts() {

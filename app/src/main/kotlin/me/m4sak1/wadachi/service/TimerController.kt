@@ -47,6 +47,7 @@ class TimerController @Inject constructor(
     private val store: DataStore<Preferences>,
     private val sessions: SessionRepository,
     private val settings: SettingsRepository,
+    private val celebration: CelebrationManager,
     private val clock: Clock,
 ) {
     private val key = stringPreferencesKey("active_timer")
@@ -123,6 +124,7 @@ class TimerController @Inject constructor(
             source = draft.source,
             memo = memo,
         )
+        celebration.check()
         return draft.durationSec
     }
 
@@ -131,6 +133,8 @@ class TimerController @Inject constructor(
         scope.launch {
             val t = _state.value ?: return@launch
             finish(save = t.focusMs(now()) >= 60_000L)
+            // アプリを閉じているときは、通知でお祝いを知らせる
+            celebration.pending.value?.let { TimerNotifier(context) { "" }.goalReached(it.kind == GoalKind.DAILY) }
         }
     }
 

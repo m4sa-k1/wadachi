@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- 共有用の画像（作った画像は、ここに一時的に置く） -->
+    <cache-path name="share" path="share/" />
+</paths>
