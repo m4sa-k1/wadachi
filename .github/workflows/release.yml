@@ -1,11 +1,22 @@
 name: Release
 
-# v1.0.0 のようなタグを付けると、署名した APK をリリースに添付する。
+# 始め方は2つ。どちらも、署名した APK をリリースに添付する。
+#  1. v1.0.0 のようなタグを付ける。
+#  2. Actions の画面で「Run workflow」を押し、バージョン（例: 0.1.0）を入れる。タグは自動で作る。
 # 必要な Secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "バージョン（例: 0.1.0。先頭の v は付けない）"
+        required: true
+      prerelease:
+        description: "試しのリリースにする（プレリリース）"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -29,11 +40,19 @@ jobs:
           WADACHI_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           WADACHI_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ inputs.version }}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           ./gradlew :app:testDebugUnitTest :app:assembleRelease -PappVersionName="$VERSION"
-          cp app/build/outputs/apk/release/app-release.apk "wadachi-${GITHUB_REF_NAME}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "wadachi-v${VERSION}.apk"
       - name: リリースに添付
         uses: softprops/action-gh-release@v2
         with:
           files: wadachi-*.apk
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease }}
           generate_release_notes: true
