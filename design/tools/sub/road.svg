@@ -1,0 +1,6 @@
+<svg width="__W__" height="__H__" viewBox="0 0 200 150" aria-hidden="true">
+  <rect x="0" y="0" width="200" height="150" rx="44" fill="#ffdbcf"/>
+  <path d="M30 150 L88 34" stroke="#e9805a" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 14" fill="none"/>
+  <path d="M170 150 L112 34" stroke="#e9805a" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 14" fill="none"/>
+  <path d="M100 12l4 2.8 4.9-.3 1.9 4.5 4.2 2.5-.7 4.9 2.3 4.4-3.3 3.7-.2 4.9-4.7 1.2-2.8 4-4.6-1.7-4.6 1.7-2.8-4-4.7-1.2-.2-4.9-3.3-3.7 2.3-4.4-.7-4.9 4.2-2.5 1.9-4.5 4.9.3z" fill="#a8330f"/>
+</svg>

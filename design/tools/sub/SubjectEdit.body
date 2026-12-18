@@ -1,0 +1,53 @@
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #fbf6ee; color: #1f1a16; font-family: 'Google Sans Flex', 'LINE Seed JP', sans-serif">
+  <div aria-hidden="true" style="position: absolute; inset: 0; filter: blur(6px); transform: scale(1.02)">
+    <dc-import name="Subjects" hint-size="390px,844px"></dc-import>
+  </div>
+  <a href="Subjects.dc.html" aria-label="閉じる" style="position: absolute; inset: 0; background: rgba(20, 12, 8, 0.32)"></a>
+
+  <section aria-label="科目の編集" style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 22px; padding: 12px 16px 28px; background: #f6efe6; border-radius: 28px 28px 0 0">
+    <div aria-hidden="true" style="align-self: center; width: 32px; height: 4px; border-radius: 999px; background: #85736a"></div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px">
+      <div style="display: flex; flex-direction: column">
+        <h1 style="margin: 0; font-size: 26px; line-height: 34px; font-weight: 800">科目の編集</h1>
+        <span aria-hidden="true" class="mono" style="font-size: 10px; line-height: 14px; letter-spacing: 1.4px; color: #54463d">EDIT SUBJECT</span>
+      </div>
+      <span aria-label="見え方" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 12px; border-radius: 999px; background: #ebe2d6; font-size: 14px; font-weight: 600"><span style="width: 10px; height: 10px; border-radius: 999px; background: {{color}}"></span>物理</span>
+    </div>
+
+    <label style="display: flex; flex-direction: column; gap: 2px; padding: 10px 16px 12px; border-radius: 16px 16px 4px 4px; background: #ebe2d6; box-shadow: inset 0 -2px 0 #a8330f">
+      <span style="font-size: 12px; line-height: 16px; font-weight: 600; color: #a8330f">名前</span>
+      <span style="font-size: 18px; line-height: 26px; font-weight: 600">物理<span style="display: inline-block; width: 2px; height: 22px; margin-left: 1px; vertical-align: -4px; background: #a8330f"></span></span>
+    </label>
+
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <h2 class="gh">色</h2>
+      <div role="radiogroup" aria-label="色" style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; justify-items: center">
+        <sc-for list="{{colors}}" as="c" hint-placeholder-count="18">
+          <button role="radio" aria-checked="{{c.on}}" aria-label="{{c.name}}" style="width: 48px; height: 48px; padding: 0; border: 0; border-radius: {{c.radius}}; background: {{c.hex}}; color: #fff; display: flex; align-items: center; justify-content: center"><span class="ms" aria-hidden="true" style="font-size: 24px; opacity: {{c.o}}">check</span></button>
+        </sc-for>
+      </div>
+      <span class="t2" style="padding: 0 4px">どの色も、ライトとダークの両方で見やすい色にそろえています。</span>
+    </div>
+
+    <div role="group" aria-label="そのほかの操作" style="display: flex; gap: 4px">
+      <button style="flex: 1; height: 48px; border: 0; border-radius: 24px 10px 10px 24px; background: #ebe2d6; color: #1f1a16; display: flex; align-items: center; justify-content: center; gap: 6px; font: 600 14px/20px 'Google Sans Flex', 'LINE Seed JP', sans-serif"><span class="ms" aria-hidden="true" style="font-size: 20px">archive</span>アーカイブ</button>
+      <button style="flex: 1; height: 48px; border: 0; border-radius: 10px 24px 24px 10px; background: #ebe2d6; color: #1f1a16; display: flex; align-items: center; justify-content: center; gap: 6px; font: 600 14px/20px 'Google Sans Flex', 'LINE Seed JP', sans-serif"><span class="ms" aria-hidden="true" style="font-size: 20px">delete</span>削除</button>
+    </div>
+
+    <a href="Subjects.dc.html" style="height: 56px; border-radius: 999px; background: #a8330f; color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-size: 16px; line-height: 24px; font-weight: 700">保存する</a>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var list = [['#a8330f', 'テラコッタ'], ['#c4541c', 'オレンジ'], ['#9a6a00', '黄土'], ['#7d7418', 'からし'], ['#5f6b2d', 'オリーブ'], ['#3f7a3a', '若竹'], ['#2e5e45', '深緑'], ['#2c6765', '青緑'], ['#2a7186', '水色'], ['#2f5d86', '藍'], ['#3d4f9a', '群青'], ['#5b4a9a', 'すみれ'], ['#7a4e8f', '紫'], ['#8f3f7f', '赤紫'], ['#a3365f', 'ローズ'], ['#8c2f3a', 'えんじ'], ['#7b5544', 'こげ茶'], ['#85736a', '灰']];
+    var sel = 12;
+    var colors = list.map(function (c, i) { var on = i === sel; return { hex: c[0], name: c[1], on: on ? 'true' : 'false', o: on ? 1 : 0, radius: on ? '16px' : '999px' }; });
+    return { colors: colors, color: list[sel][0] };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<div style="position: relative; width: 1300px; height: 860px; overflow: hidden; background: #ebe2d6; color: #1f1a16; font-family: 'Google Sans Flex', 'LINE Seed JP', sans-serif">
+  <div style="display: flex; flex-direction: column; gap: 28px; padding: 40px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <h1 style="margin: 0; font-size: 32px; line-height: 40px; font-weight: 800">計測中の通知</h1>
+      <span class="mono" style="font-size: 11px; letter-spacing: 1.4px; color: #54463d">NOTIFICATIONS</span>
+      <p style="margin: 6px 0 0; font-size: 14px; line-height: 20px; color: #54463d">Android 標準の通知の形に合わせ、色だけ wadachi のテラコッタにする。計測中の通知は消せない（計測を終えると消える）。</p>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 24px">
+      <sc-for list="{{cards}}" as="c" hint-placeholder-count="6">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; flex-direction: column; gap: 2px; padding: 0 4px">
+            <span style="font-size: 15px; line-height: 20px; font-weight: 800">{{c.label}}</span>
+            <span style="font-size: 12px; line-height: 16px; color: #54463d">{{c.note}}</span>
+          </div>
+@@CARD none@@
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1300,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() {
+@@NOTIFJS@@
+    var cards = [
+      card({ label: '1. ストップウォッチ', note: '経過時間は通知の中で進む（アプリは1秒ごとに書き換えない）。帯は今日の目標までの進み具合', state: '計測中', title: '数学 · ストップウォッチ', big: '1:12:05', bigSub: '経過', text: '今日の合計 2h 30m · 目標 3h まで あと 30m', bar: GOAL, barNote: '今日の目標 3h', actions: ['一時停止', '終了'] }),
+      card({ label: '2. ポモドーロ（集中）', note: '残り時間は減っていく。帯は1巡の流れで、集中・休憩・長い休憩を色で分ける', state: '集中 2 / 4', title: '数学 · ポモドーロ', big: '18:42', bigSub: 'のこり', text: '次は 5分 の休憩', bar: POMO, barNote: '集中 · 休憩 · 集中 · 休憩 · 集中 · 休憩 · 集中 · 長い休憩', actions: ['一時停止', '終了', '休憩へ'] }),
+      card({ label: '3. 一時停止中', note: '時間は止まったまま。消せない通知のまま残し、戻り忘れを防ぐ', state: '一時停止中', title: '数学 · 一時停止中', big: '1:12:05', bigSub: '止めています', text: '再開すると、続きから数えます', actions: ['再開', '終了'] }),
+      card({ label: '4. 集中と休憩の切り替え', note: '切り替わる瞬間だけ、画面の上に出す（ヘッズアップ）。音と振動は設定に従う', state: '集中おわり', title: '5分 休憩しましょう', text: 'おつかれさまです。次は 3 / 4 セット目です', actions: ['休憩を始める', '終了'], time: '· いま', chev: 'expand_more' }),
+      card({ label: '5. 止め忘れの確認', note: '3時間を超えたら1回だけ出す。答えなければ計測はそのまま続く', state: '確認', title: '3時間たちました', text: 'まだ数学を勉強していますか？終わっていたら、終えた時刻を直せます', actions: ['続ける', 'ここで終える', '時刻を直す'], time: '· いま', chev: 'expand_more' }),
+      card({ label: '6. 目標を達成（アプリの外にいるとき）', note: 'アプリを開いていれば、お祝いの画面を出す。閉じていればこの通知にし、押すとお祝いの画面', state: 'おめでとう', title: '今日の目標を達成しました', text: '3h 02m。轍は今日で 18日 続いています', actions: ['画像で共有', '閉じる'], time: '· いま', chev: 'expand_more' })
+    ];
+    return { cards: cards };
+  }
+}
+</script>
+</body>
+</html>

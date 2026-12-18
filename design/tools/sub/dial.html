@@ -1,0 +1,6 @@
+      <div role="slider" tabindex="0" aria-label="__L__" style="position: relative; height: 76px; border-radius: 20px; background: #e4dacd; overflow: hidden">
+        <sc-for list="{{ticks}}" as="t" hint-placeholder-count="25">
+          <span style="position: absolute; left: {{t.x}}px; top: {{t.top}}px; width: {{t.w}}px; height: {{t.h}}px; border-radius: 2px; background: {{t.c}}; opacity: {{t.o}}"></span>
+        </sc-for>
+      </div>
+      <div aria-hidden="true" style="align-self: center; width: 6px; height: 6px; border-radius: 999px; background: #a8330f; margin-top: -6px"></div>

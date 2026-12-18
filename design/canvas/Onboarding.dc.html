@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>はじめての説明</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400..600&amp;family=Google+Sans+Flex:wght@400..800&amp;family=LINE+Seed+JP:wght@400;700;800&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=block">
+<style>
+body{margin:0}
+a{color:#a8330f}a:hover{color:#3b0900}
+.ms{font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 1,'wght' 600,'GRAD' 0,'opsz' 24;font-weight:600;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;font-feature-settings:'liga'}
+.fill{}
+
+@keyframes ob-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes ob-spin{to{transform:rotate(360deg)}}
+@keyframes ob-pop{0%{transform:scale(.4) rotate(-30deg);opacity:0}60%{transform:scale(1.08) rotate(4deg);opacity:1}100%{transform:none;opacity:1}}
+@keyframes ob-rut{0%,12%{clip-path:inset(0 0 100% 0);transform:scale(1,1);opacity:1;animation-timing-function:cubic-bezier(.45,0,.85,.35)}36%{clip-path:inset(0 0 0 0);transform:scale(.86,1.16);animation-timing-function:cubic-bezier(.34,1.8,.64,1)}58%,88%{clip-path:inset(0 0 0 0);transform:scale(1,1);opacity:1}100%{clip-path:inset(0 0 0 0);transform:scale(1,1);opacity:0}}
+@keyframes ob-squish{0%,36%{transform:scale(1);animation-timing-function:cubic-bezier(.34,1.8,.64,1)}44%{transform:scale(1.06)}56%,100%{transform:scale(1)}}
+.rut{transform-box:fill-box;transform-origin:50% 0}
+@keyframes ob-morph{0%,18%{left:251px;top:342px;width:104px;height:104px;border-radius:32px;background:#ff6f61}42%,78%{left:0;top:150px;width:390px;height:320px;border-radius:28px 28px 0 0;background:#f6efe6}100%{left:251px;top:342px;width:104px;height:104px;border-radius:32px;background:#ff6f61}}
+@keyframes ob-sheet{0%,34%{opacity:0}46%,74%{opacity:1}80%,100%{opacity:0}}
+@keyframes ob-play{0%,20%{opacity:1}28%,86%{opacity:0}96%,100%{opacity:1}}
+@keyframes ob-scrim{0%,18%{opacity:0}42%,78%{opacity:1}100%{opacity:0}}
+@keyframes ob-nav{0%,20%{opacity:1}34%,80%{opacity:0}96%,100%{opacity:1}}
+@keyframes ob-tap{0%,8%{transform:scale(1)}12%{transform:scale(.9)}16%,100%{transform:scale(1)}}
+@keyframes ob-cell{0%{transform:scale(0);border-radius:999px}55%{transform:scale(1.15)}100%{transform:none}}
+@keyframes ob-bit{0%{transform:translate(0,0) scale(0) rotate(0)}30%{transform:translate(var(--dx),var(--dy)) scale(1) rotate(90deg)}100%{transform:translate(calc(var(--dx)*1.3),calc(var(--dy)*1.3 + 40px)) scale(.8) rotate(200deg);opacity:0}}
+@keyframes ob-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.ob-in{animation:ob-in .5s cubic-bezier(.34,1.56,.64,1) both}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #fbf6ee; color: #1f1a16; font-family: 'Google Sans Flex', 'LINE Seed JP', sans-serif">
+  <div style="position: absolute; left: 16px; right: 16px; top: 16px; height: 48px; display: flex; align-items: center; justify-content: space-between">
+    <sc-if value="{{hasBack}}" hint-placeholder-val="{{ false }}">
+      <button aria-label="戻る" onClick="{{back}}" style="width: 48px; height: 48px; padding: 0; border: 0; border-radius: 999px; background: #f1e9df; color: #1f1a16; display: flex; align-items: center; justify-content: center"><span class="ms" aria-hidden="true">arrow_back</span></button>
+    </sc-if>
+    <span style="flex-grow: 1"></span>
+    <sc-if value="{{hasSkip}}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{skip}}" style="height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: #54463d; font: 700 14px/20px 'Google Sans Flex', 'LINE Seed JP', sans-serif">スキップ</button>
+    </sc-if>
+  </div>
+
+  <div style="position: absolute; left: 16px; top: {{stageTop}}; width: 358px; height: {{stageH}}; overflow: hidden; background: {{stageBg}}; border-radius: {{stageRadius}}; transition: border-radius 500ms cubic-bezier(.34,1.56,.64,1), background 300ms">
+    <sc-if value="{{s0}}" hint-placeholder-val="{{ true }}">
+      <div style="position: absolute; left: 79px; top: 70px; width: 200px; height: 200px; animation: ob-pop .9s cubic-bezier(.34,1.56,.64,1) both">
+        <svg width="200" height="200" viewBox="0 0 108 108" aria-hidden="true" style="position: absolute; inset: 0"><circle cx="54" cy="54" r="54" fill="#a8330f"></circle></svg>
+        <div style="position: absolute; inset: 0; animation: ob-squish 3.6s infinite">
+          <svg width="200" height="200" viewBox="0 0 108 108" aria-hidden="true" style="position: absolute; inset: 0; animation: ob-spin 24s linear infinite"><path d="{{cookie}}" fill="#fbf6ee"></path></svg>
+        </div>
+        <svg width="200" height="200" viewBox="0 0 108 108" aria-hidden="true" style="position: absolute; inset: 0"><path class="rut" d="M35.4 78.6 L45.3 78.6 Q50.3 57.5 52.8 37.6 L51.2 37.6 Q45.9 57.5 35.4 78.6 Z" fill="#a8330f" style="animation: ob-rut 3.6s infinite"></path><path class="rut" d="M72.6 78.6 L62.7 78.6 Q57.7 57.5 55.2 37.6 L56.8 37.6 Q62.1 57.5 72.6 78.6 Z" fill="#a8330f" style="animation: ob-rut 3.6s .14s infinite"></path></svg>
+      </div>
+      <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 300px; text-align: center; font-size: 32px; line-height: 40px; font-weight: 800; color: #a8330f; animation: ob-in .6s .4s cubic-bezier(.34,1.56,.64,1) both">wadachi</span>
+    </sc-if>
+
+    <sc-if value="{{s1}}" hint-placeholder-val="{{ false }}">
+      <div aria-hidden="true" style="position: absolute; left: 23px; top: 24px; width: 390px; height: 470px; transform: scale(0.8); transform-origin: 0 0; overflow: hidden; border-radius: 36px 36px 0 0; background: #fbf6ee">
+        <div style="position: absolute; left: 20px; top: 24px; right: 16px; display: flex; flex-direction: column">
+          <span style="font-family: 'Google Sans Code', monospace; font-size: 11px; line-height: 16px; letter-spacing: 1.2px; color: #54463d">12/18 FRI</span>
+          <span style="font-size: 32px; line-height: 40px; font-weight: 800; letter-spacing: -0.5px">TODAY</span>
+          <span style="margin-top: 4px; font-size: 84px; line-height: 88px; font-weight: 800; letter-spacing: -2px">2<span style="font-size: 32px; letter-spacing: 0; color: #54463d">h</span> 30<span style="font-size: 32px; letter-spacing: 0; color: #54463d">m</span></span>
+          <svg width="358" height="16" viewBox="0 0 358 16" style="margin-top: 12px"><path d="M4 8 Q 11 2 18 8 T 32 8 T 46 8 T 60 8 T 74 8 T 88 8 T 102 8 T 116 8 T 130 8 T 144 8 T 158 8 T 172 8 T 186 8 T 200 8 T 214 8 T 228 8 T 242 8 T 256 8 T 270 8 T 284 8 T 298 8" fill="none" stroke="#a8330f" stroke-width="5" stroke-linecap="round"></path><path d="M310 8 L354 8" stroke="#e4dacd" stroke-width="5" stroke-linecap="round"></path></svg>
+          <span style="margin-top: 6px; display: flex; justify-content: space-between; font-size: 13px; line-height: 18px; color: #54463d"><span>目標 3h まで、あと 30m</span><span style="font-family: 'Google Sans Code', monospace">83%</span></span>
+        </div>
+        <div style="position: absolute; inset: 0; background: rgba(20,12,8,.32); animation: ob-scrim 4.4s cubic-bezier(.2,0,0,1) infinite"></div>
+        <div style="position: absolute; left: 35px; bottom: 24px; display: flex; gap: 4px; animation: ob-nav 4.4s linear infinite">
+          <span style="width: 64px; height: 64px; border-radius: 999px; background: #a8330f; color: #fff; display: flex; align-items: center; justify-content: center"><span class="ms">home</span></span>
+          <span style="width: 64px; height: 64px; border-radius: 12px; background: #ffdbcf; color: #3b0900; display: flex; align-items: center; justify-content: center"><span class="ms">history</span></span>
+          <span style="width: 64px; height: 64px; border-radius: 12px 32px 32px 12px; background: #ffdbcf; color: #3b0900; display: flex; align-items: center; justify-content: center"><span class="ms">footprint</span></span>
+        </div>
+        <div style="position: absolute; overflow: hidden; box-shadow: 0 4px 8px 3px rgba(31,26,22,0.10), 0 1px 3px rgba(31,26,22,0.20); animation: ob-morph 4.4s cubic-bezier(.34,1.25,.64,1) infinite">
+          <span class="ms" style="position: absolute; left: 26px; top: 26px; font-size: 52px; color: #1f1a16; animation: ob-play 4.4s linear infinite">play_arrow</span>
+          <div style="position: absolute; left: 0; top: 0; width: 390px; padding: 12px 16px 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; animation: ob-sheet 4.4s linear infinite">
+            <span style="align-self: center; width: 32px; height: 4px; border-radius: 999px; background: #85736a"></span>
+            <span style="display: flex; flex-direction: column; padding: 0 4px"><span style="font-size: 26px; line-height: 34px; font-weight: 800">勉強を始める</span><span style="font-family: 'Google Sans Code', monospace; font-size: 10px; line-height: 14px; letter-spacing: 1.4px; color: #54463d">START</span></span>
+            <span style="display: flex; gap: 8px">
+              <span style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 12px; border-radius: 12px; background: #ffdbcf; color: #3b0900; font-size: 14px; font-weight: 600"><span style="width: 10px; height: 10px; border-radius: 999px; background: #a8330f; box-shadow: 0 0 0 2px #fff"></span>数学</span>
+              <span style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 12px; border-radius: 999px; background: #ebe2d6; font-size: 14px; font-weight: 600"><span style="width: 10px; height: 10px; border-radius: 999px; background: #2c6765"></span>英語</span>
+              <span style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 12px; border-radius: 999px; background: #ebe2d6; font-size: 14px; font-weight: 600"><span style="width: 10px; height: 10px; border-radius: 999px; background: #7a4e8f"></span>物理</span>
+            </span>
+            <span style="display: flex; gap: 4px">
+              <span style="flex: 1; height: 48px; border-radius: 24px 10px 10px 24px; background: #ebe2d6; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600"><span class="ms" style="font-size: 20px">timer</span>ストップウォッチ</span>
+              <span style="flex: 1; height: 48px; border-radius: 999px; background: #a8330f; color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600">ポモドーロ</span>
+            </span>
+            <span style="height: 56px; border-radius: 999px; background: #a8330f; color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; font-weight: 700">数学を 25分 始める</span>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
+      <div aria-hidden="true" style="position: absolute; left: 33px; top: 24px; width: 390px; height: 500px; transform: scale(0.75); transform-origin: 0 0; overflow: hidden; border-radius: 40px 40px 0 0; background: #fbf6ee">
+        <div style="position: absolute; left: 16px; right: 16px; top: 16px; display: flex; flex-direction: column; gap: 12px">
+          <section style="display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 28px; background: #f6efe6">
+            <div style="display: flex; align-items: center; justify-content: space-between; height: 40px; color: #54463d"><span class="ms">chevron_left</span><span style="font-size: 16px; line-height: 24px; font-weight: 600; color: #1f1a16">2026年 12月</span><span class="ms" style="color: #85736a">chevron_right</span></div>
+            <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px">
+              <sc-for list="{{dow}}" as="w" hint-placeholder-count="7"><span style="text-align: center; font-family: 'Google Sans Code', monospace; font-size: 11px; line-height: 14px; font-weight: 500; color: #54463d">{{w}}</span></sc-for>
+              <sc-for list="{{cells}}" as="c" hint-placeholder-count="35">
+                <div style="aspect-ratio: 1; border-radius: {{c.radius}}; background: {{c.bg}}; outline: {{c.ring}}; outline-offset: -1px; display: flex; align-items: center; justify-content: center; font-size: {{c.size}}; font-weight: {{c.weight}}; color: {{c.fg}}; animation: ob-cell .5s {{c.delay}} cubic-bezier(.34,1.56,.64,1) both">{{c.mark}}</div>
+              </sc-for>
+            </div>
+          </section>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; animation: ob-in .5s 1.4s cubic-bezier(.34,1.56,.64,1) both">
+            <div style="display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 16px; background: #ebe2d6">
+              <span style="display: flex; flex-direction: column"><span style="font-size: 17px; line-height: 24px; font-weight: 800">今月の合計</span><span style="font-family: 'Google Sans Code', monospace; font-size: 10px; line-height: 14px; letter-spacing: 1.4px; color: #54463d">TOTAL</span></span>
+              <span style="font-size: 28px; line-height: 32px; font-weight: 700">38<span style="font-size: 16px; color: #54463d">h </span>20<span style="font-size: 16px; color: #54463d">m</span></span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 16px; background: #ebe2d6">
+              <span style="display: flex; flex-direction: column"><span style="font-size: 17px; line-height: 24px; font-weight: 800">連続記録</span><span style="font-family: 'Google Sans Code', monospace; font-size: 10px; line-height: 14px; letter-spacing: 1.4px; color: #54463d">STREAK</span></span>
+              <span style="font-size: 28px; line-height: 32px; font-weight: 700">18<span style="font-size: 16px; color: #54463d"> 日</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{s3}}" hint-placeholder-val="{{ false }}">
+      <div aria-hidden="true" style="position: absolute; left: 33px; top: 24px; width: 390px; height: 500px; transform: scale(0.75); transform-origin: 0 0; overflow: hidden; border-radius: 40px 40px 0 0; background: #fbf6ee">
+        <sc-for list="{{bits}}" as="b" hint-placeholder-count="10">
+          <svg width="{{b.size}}" height="{{b.size}}" viewBox="0 0 40 40" style="position: absolute; left: 180px; top: 170px; --dx: {{b.dx}}; --dy: {{b.dy}}; animation: ob-bit 2.6s {{b.delay}} cubic-bezier(.2,0,0,1) infinite"><path d="{{b.d}}" fill="{{b.color}}"></path></svg>
+        </sc-for>
+        <div style="position: absolute; left: 45px; top: 24px; width: 300px; height: 300px; animation: ob-pop .9s cubic-bezier(.34,1.56,.64,1) both">
+          <svg width="300" height="300" viewBox="0 0 320 320" style="position: absolute; inset: 0; animation: ob-spin 40s linear infinite"><path d="{{burst}}" fill="#a8330f"></path></svg>
+          <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff">
+            <span class="ms" style="font-size: 40px; color: #e6ff3d">flag</span>
+            <span style="font-size: 68px; line-height: 72px; font-weight: 800; letter-spacing: -1.5px">3<span style="font-size: 28px; letter-spacing: 0">h</span> 02<span style="font-size: 28px; letter-spacing: 0">m</span></span>
+          </div>
+        </div>
+        <div style="position: absolute; left: 16px; right: 16px; top: 336px; display: flex; flex-direction: column; align-items: center; gap: 18px">
+          <span style="display: flex; flex-direction: column; align-items: center"><span style="font-size: 30px; line-height: 38px; font-weight: 800">今日の目標を達成</span><span style="font-family: 'Google Sans Code', monospace; font-size: 10px; line-height: 14px; letter-spacing: 1.4px; color: #54463d">GOAL REACHED</span></span>
+          <span style="align-self: stretch; display: flex; gap: 4px; animation: ob-in .5s .9s cubic-bezier(.34,1.56,.64,1) both">
+            <span style="flex: 1 1 0; height: 60px; border-radius: 30px 10px 10px 30px; background: #ffdbcf; color: #3b0900; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 700"><span class="ms">add_circle</span>Instagram</span>
+            <span style="flex: 1 1 0; height: 60px; border-radius: 10px 30px 30px 10px; background: #ffdbcf; color: #3b0900; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 700"><span class="ms">edit_square</span>X</span>
+          </span>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{s4}}" hint-placeholder-val="{{ false }}">
+      <div style="position: absolute; inset: 0; padding: 4px 0; display: flex; flex-direction: column; gap: 10px; background: #fbf6ee">
+        <h2 style="margin: 0; padding: 0 4px; font-size: 14px; line-height: 20px; font-weight: 700; color: #54463d">勉強</h2>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <div style="display: flex; align-items: center; gap: 14px; min-height: 64px; box-sizing: border-box; padding: 10px 16px 10px 12px; background: #f6efe6; border-radius: 20px 20px 0 0">
+            <span style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 14px; background: #ffdbcf; color: #3b0900; display: flex; align-items: center; justify-content: center"><span class="ms" aria-hidden="true" style="font-size: 22px">book_2</span></span>
+            <span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><span style="font-size: 16px; line-height: 22px; font-weight: 700">科目</span><span style="font-size: 12px; line-height: 16px; color: #54463d">勉強する科目を選ぶ</span></span>
+            <span style="display: flex; align-items: center; gap: 2px; color: #54463d"><span style="font-size: 14px; line-height: 20px; font-weight: 700; color: #1f1a16; white-space: nowrap">{{subjectCount}}件</span><span class="ms" aria-hidden="true" style="font-size: 20px">chevron_right</span></span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 16px 16px 66px; margin-top: -2px; background: #f6efe6; border-radius: 0 0 4px 4px">
+            <sc-for list="{{subjects}}" as="c" hint-placeholder-count="5">
+              <button aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: {{c.radius}}; background: {{c.bg}}; color: {{c.fg}}; font: 600 14px/20px 'Google Sans Flex', 'LINE Seed JP', sans-serif; transition: border-radius 300ms cubic-bezier(.34,1.56,.64,1)"><sc-if value="{{c.isAdd}}" hint-placeholder-val="{{ false }}"><span class="ms" aria-hidden="true" style="font-size: 18px; margin-left: -2px">add</span></sc-if><sc-if value="{{c.isSubject}}" hint-placeholder-val="{{ true }}"><span style="width: 10px; height: 10px; border-radius: 999px; background: {{c.color}}; box-shadow: 0 0 0 2px {{c.dotRing}}"></span></sc-if>{{c.name}}</button>
+            </sc-for>
+          </div>
+          <div style="display: flex; align-items: center; gap: 14px; min-height: 64px; box-sizing: border-box; padding: 10px 16px 10px 12px; background: #f6efe6; border-radius: 4px 4px 20px 20px">
+            <span style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 14px; background: #ffdbcf; color: #3b0900; display: flex; align-items: center; justify-content: center"><span class="ms" aria-hidden="true" style="font-size: 22px">flag</span></span>
+            <span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><span style="font-size: 16px; line-height: 22px; font-weight: 700">目標</span><span style="font-size: 12px; line-height: 16px; color: #54463d">1日と1週間の目標時間</span></span>
+            <span style="display: flex; align-items: center; gap: 2px; color: #54463d"><span style="font-size: 14px; line-height: 20px; font-weight: 700; color: #1f1a16; white-space: nowrap">3h / 20h</span><span class="ms" aria-hidden="true" style="font-size: 20px">chevron_right</span></span>
+          </div>
+        </div>
+        <h2 style="margin: 14px 0 0; padding: 0 4px; font-size: 14px; line-height: 20px; font-weight: 700; color: #54463d">通知</h2>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <div style="display: flex; align-items: center; gap: 14px; min-height: 64px; box-sizing: border-box; padding: 10px 16px 10px 12px; background: #f6efe6; border-radius: 20px 20px 20px 20px">
+            <span style="flex-shrink: 0; width: 40px; height: 40px; border-radius: 14px; background: #ffdbcf; color: #3b0900; display: flex; align-items: center; justify-content: center"><span class="ms" aria-hidden="true" style="font-size: 22px">notifications</span></span>
+            <span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><span style="font-size: 16px; line-height: 22px; font-weight: 700">リマインダー</span><span style="font-size: 12px; line-height: 16px; color: #54463d">目標を達成した日は通知しない</span></span>
+            <span style="display: flex; align-items: center; gap: 2px; color: #54463d"><span style="font-size: 14px; line-height: 20px; font-weight: 700; color: #1f1a16; white-space: nowrap">19:00</span><span class="ms" aria-hidden="true" style="font-size: 20px">chevron_right</span></span>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="position: absolute; left: 20px; right: 20px; top: {{textTop}}; display: flex; flex-direction: column; gap: 10px">
+    <div class="ob-in" style="display: flex; flex-direction: column">
+      <h1 style="margin: 0; font-size: 26px; line-height: 34px; font-weight: 800">{{title}}</h1>
+      <span aria-hidden="true" style="font-family: 'Google Sans Code', monospace; font-size: 10px; line-height: 14px; letter-spacing: 1.4px; color: #54463d">{{label}}</span>
+    </div>
+    <p style="margin: 0; font-size: 15px; line-height: 23px; color: #54463d">{{body}}</p>
+  </div>
+
+  <div style="position: absolute; left: 20px; right: 20px; bottom: 32px; display: flex; flex-direction: column; gap: 24px">
+    <div role="img" aria-label="{{progressLabel}}" style="align-self: center; display: flex; gap: 6px">
+      <sc-for list="{{dots}}" as="d" hint-placeholder-count="5">
+        <span style="width: {{d.w}}; height: 8px; border-radius: 999px; background: {{d.bg}}; transition: width 400ms cubic-bezier(.34,1.56,.64,1)"></span>
+      </sc-for>
+    </div>
+    <button onClick="{{next}}" style="height: 60px; border: 0; border-radius: 999px; background: #a8330f; color: #ffffff; display: flex; align-items: center; justify-content: center; gap: 8px; font: 700 17px/22px 'Google Sans Flex', 'LINE Seed JP', sans-serif">{{nextLabel}}</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844},"step":{"editor":"number","default":0,"min":0,"max":4}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var self = this, st = this.state || {};
+    var step = st.step !== undefined ? st.step : (this.props.step ?? 0);
+    var picked = st.picked || { '数学': true, '英語': true };
+    var goal = st.goal !== undefined ? st.goal : 6;
+    function shape(cx, cy, R, A, n, steps) {
+      var p = [];
+      for (var i = 0; i <= steps; i++) { var t = (i / steps) * Math.PI * 2; var r = R + A * Math.cos(n * t); p.push((i === 0 ? 'M' : 'L') + (cx + r * Math.cos(t)).toFixed(1) + ' ' + (cy + r * Math.sin(t)).toFixed(1)); }
+      return p.join(' ') + 'Z';
+    }
+    var pages = [
+      ['wadachi へようこそ', 'WELCOME', '毎日の勉強が、轍（わだち）のように積み重なっていくアプリです。まずは使い方を見てみましょう。', '#ffdbcf', '200px 200px 48px 48px'],
+      ['▶ で勉強を始める', 'START', '右下の ▶ を押して、科目を選ぶだけ。ストップウォッチとポモドーロのどちらでも計れます。', '#f1e9df', '48px'],
+      ['勉強が轍になる', 'TRAIL', '勉強した日はマスが濃くなります。続けた日々が、ひと目で分かる轍になります。週に1日はお休みしても大丈夫です。', '#ffdbcf', '48px 48px 120px 120px'],
+      ['目標を達成しよう', 'GOAL', '1日の目標に届いたらお祝いします。画像にして、Instagram のストーリーや X に共有できます。', '#f1e9df', '48px 48px 160px 160px'],
+      ['はじめの設定', 'SETUP', 'あとから設定でいつでも変えられます。', '#fbf6ee', '0px']
+    ];
+    var pg = pages[step];
+    var lv = ['#e4dacd', '#ffb59c', '#e9805a', '#c9522a', '#a8330f'];
+    var levels = [2, 3, 1, 4, 3, 0, 2, 3, 3, 2, 4, 0, 1, 3, 4, 2, 0, 3];
+    var blank = { bg: 'transparent', fg: 'transparent', ring: 'none', mark: '', radius: '10px', size: '11px', weight: 600, delay: '0s' };
+    var cells = [blank];
+    for (var d = 1; d <= 34; d++) {
+      if (d > 31) { cells.push(blank); continue; }
+      var past = d <= 18, l = past ? levels[d - 1] : -1, rest = past && l === 0;
+      cells.push({ bg: past ? lv[l] : '#f6efe6', fg: l >= 3 ? '#fff' : '#54463d', ring: past ? 'none' : '1px dashed #d9c7bc', radius: d === 18 ? '999px' : '10px', size: d === 18 ? '16px' : '11px', weight: d === 18 ? 800 : 600, mark: d === 18 ? '18' : (rest ? '休' : ''), delay: (past ? d * 0.06 : 0) + 's' });
+    }
+    var forms = [shape(20, 20, 16, 0, 1, 60), shape(20, 20, 15, 3, 5, 120), shape(20, 20, 15, 4, 4, 120), shape(20, 20, 14, 5, 3, 120)];
+    var cols = ['#e9805a', '#ffb59c', '#e6ff3d', '#7a4e8f', '#c9522a', '#2c6765'];
+    var bits = [];
+    for (var k = 0; k < 10; k++) { var a = k / 10 * Math.PI * 2; bits.push({ d: forms[k % 4], color: cols[k % 6], size: (14 + (k * 7) % 12) + 'px', dx: Math.round(Math.cos(a) * 150) + 'px', dy: Math.round(Math.sin(a) * 140) + 'px', delay: (k * 0.08).toFixed(2) + 's' }); }
+    var subjects = [['数学', '#a8330f'], ['英語', '#2c6765'], ['物理', '#7a4e8f'], ['国語', '#9a6a00']].map(function (x) {
+      var on = !!picked[x[0]];
+      return { name: x[0], color: x[1], on: on, isSubject: true, isAdd: false, bg: on ? '#ffdbcf' : '#ebe2d6', fg: on ? '#3b0900' : '#1f1a16', radius: on ? '12px' : '999px', dotRing: on ? '#fff' : 'transparent', pick: function () { var p = Object.assign({}, picked); p[x[0]] = !on; self.setState({ picked: p }); } };
+    });
+    subjects.push({ name: '追加', on: false, isSubject: false, isAdd: true, bg: 'transparent', fg: '#a8330f', radius: '999px', color: 'transparent', dotRing: 'transparent', pick: function () {} });
+    var remind = st.remind !== undefined ? st.remind : true;
+    var dots = pages.map(function (_, i) { return { w: i === step ? '28px' : '8px', bg: i === step ? '#a8330f' : (i < step ? '#e9805a' : '#e4dacd') }; });
+    var last = step === 4;
+    function go(n) { self.setState({ step: Math.max(0, Math.min(4, n)) }); }
+    return {
+      s0: step === 0, s1: step === 1, s2: step === 2, s3: step === 3, s4: step === 4,
+      stageTop: step === 4 ? '186px' : '76px', stageH: step === 4 ? '500px' : '400px', subjectCount: subjects.filter(function (c) { return c.on; }).length, textTop: step === 4 ? '80px' : '504px',
+      title: pg[0], label: pg[1], body: pg[2], stageBg: pg[3], stageRadius: pg[4],
+      cookie: shape(54, 54, 34, 3.2, 9, 240),
+      ruts: 'M35.4 78.6 L45.3 78.6 Q50.3 57.5 52.8 37.6 L51.2 37.6 Q45.9 57.5 35.4 78.6 Z M72.6 78.6 L62.7 78.6 Q57.7 57.5 55.2 37.6 L56.8 37.6 Q62.1 57.5 72.6 78.6 Z',
+      dow: ['月', '火', '水', '木', '金', '土', '日'], cells: cells, bits: bits, burst: shape(160, 160, 136, 14, 12, 360),
+      subjects: subjects, goalH: Math.floor(goal / 2), goalHalf: goal % 2 === 1,
+      minus: function () { self.setState({ goal: Math.max(1, goal - 1) }); },
+      plus: function () { self.setState({ goal: Math.min(24, goal + 1) }); },
+      remind: remind, toggleRemind: function () { self.setState({ remind: !remind }); },
+      rTrack: remind ? '#a8330f' : '#e4dacd', rOutline: remind ? '#a8330f' : '#85736a', rThumb: remind ? '24px' : '16px', rX: remind ? '36px' : '16px', rThumbBg: remind ? '#ffffff' : '#85736a', rCheck: remind ? 1 : 0,
+      dots: dots, progressLabel: (step + 1) + ' / 5',
+      hasBack: step > 0, hasSkip: !last,
+      back: function () { go(step - 1); }, skip: function () { go(4); }, next: function () { go(last ? 0 : step + 1); },
+      nextLabel: last ? 'はじめる' : '次へ', nextIcon: last ? 'check' : 'arrow_forward'
+    };
+  }
+}
+</script>
+</body>
+</html>

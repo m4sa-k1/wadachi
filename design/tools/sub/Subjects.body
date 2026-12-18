@@ -1,0 +1,68 @@
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #fbf6ee; color: #1f1a16; font-family: 'Google Sans Flex', 'LINE Seed JP', sans-serif">
+  <div style="display: flex; flex-direction: column; gap: 24px; padding: 16px 16px 120px">
+@@HEADER 科目|SUBJECTS@@
+    <p style="margin: -8px 4px 0; font-size: 14px; line-height: 20px; color: #54463d">ハンドルを長押しして動かすと、並べ替えられます。この順で、計測開始シートとウィジェットに並びます。</p>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 class="gh">使っている科目</h2>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <sc-for list="{{active}}" as="s" hint-placeholder-count="4">
+          <a href="SubjectEdit.dc.html" class="row" style="border-radius: {{s.radius}}; color: inherit; text-decoration: none; padding-left: 4px; box-shadow: {{s.shadow}}; transform: {{s.lift}}; background: {{s.bg}}">
+            <span class="ms" aria-label="並べ替え" style="font-size: 22px; color: #85736a; width: 28px; text-align: center">drag_indicator</span>
+            <span class="ic" style="background: {{s.color}}; color: #fff; font-size: 17px; font-weight: 800">{{s.initial}}</span>
+            <span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+              <span class="t1">{{s.name}}</span>
+              <span class="t2">今月 {{s.month}} · 全体 {{s.total}}</span>
+            </span>
+            <span class="ms" aria-hidden="true" style="font-size: 20px; color: #54463d">chevron_right</span>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 class="gh">アーカイブ</h2>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <div class="row" style="border-radius: 20px 20px 4px 4px">
+          <span class="ic" style="background: #e4dacd; color: #54463d; font-size: 17px; font-weight: 800">化</span>
+          <span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+            <span class="t1" style="color: #54463d">化学</span>
+            <span class="t2">記録は残っています · 全体 12h 40m</span>
+          </span>
+          <button aria-label="化学を元に戻す" style="height: 36px; padding: 0 14px 0 10px; border: 0; border-radius: 999px; background: #ebe2d6; color: #1f1a16; display: flex; align-items: center; gap: 4px; font: 700 13px/18px 'Google Sans Flex', 'LINE Seed JP', sans-serif"><span class="ms" aria-hidden="true" style="font-size: 18px">unarchive</span>戻す</button>
+        </div>
+        <div class="row" style="border-radius: 4px 4px 20px 20px">
+          <span class="ic" style="background: #e4dacd; color: #54463d"><span class="ms" aria-hidden="true" style="font-size: 22px">help</span></span>
+          <span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0">
+            <span class="t1" style="color: #54463d">未分類</span>
+            <span class="t2">科目を選ばなかった記録。消したり名前を変えたりはできません</span>
+          </span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div style="position: absolute; left: 16px; right: 16px; bottom: 28px">
+    <a href="SubjectEdit.dc.html" style="height: 56px; border-radius: 999px; background: #a8330f; color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-size: 16px; line-height: 24px; font-weight: 700; box-shadow: 0 4px 8px 3px rgba(31,26,22,0.10), 0 1px 3px rgba(31,26,22,0.20)"><span class="ms" aria-hidden="true">add</span>科目を追加</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var list = [['数学', '#a8330f', '17h 15m', '86h 20m'], ['英語', '#2c6765', '11h 30m', '64h 05m'], ['物理', '#7a4e8f', '6h 30m', '31h 50m'], ['国語', '#9a6a00', '2h 10m', '18h 40m']];
+    var n = list.length;
+    var active = list.map(function (s, i) {
+      var drag = i === 2;
+      var top = i === 0 ? '20px 20px' : '4px 4px', bottom = i === n - 1 ? '20px 20px' : '4px 4px';
+      return { name: s[0], initial: s[0].charAt(0), color: s[1], month: s[2], total: s[3],
+        radius: drag ? '16px' : top + ' ' + bottom,
+        shadow: drag ? '0 6px 14px rgba(31,26,22,0.16), 0 1px 3px rgba(31,26,22,0.14)' : 'none',
+        lift: drag ? 'scale(1.02)' : 'none', bg: drag ? '#ffdbcf' : '#f6efe6' };
+    });
+    return { active: active };
+  }
+}
+</script>
+</body>
+</html>

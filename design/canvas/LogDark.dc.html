@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400..600&amp;family=Google+Sans+Flex:wght@400..800&amp;family=LINE+Seed+JP:wght@400;700;800&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=block">
+<style>
+body{margin:0}
+a{color:#ffb59c}a:hover{color:#ffdbcf}
+.ms{font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 1,'wght' 600,'GRAD' 0,'opsz' 24;font-weight:600;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;font-feature-settings:'liga'}
+.fill{}
+.pb i{position:absolute;inset:0}
+.pb i:nth-child(1){backdrop-filter:blur(1px);mask:linear-gradient(to bottom,transparent 0%,#000 17%,transparent 33%)}
+.pb i:nth-child(2){backdrop-filter:blur(2px);mask:linear-gradient(to bottom,transparent 0%,#000 17%,#000 33%,transparent 50%)}
+.pb i:nth-child(3){backdrop-filter:blur(4px);mask:linear-gradient(to bottom,transparent 17%,#000 33%,#000 50%,transparent 67%)}
+.pb i:nth-child(4){backdrop-filter:blur(8px);mask:linear-gradient(to bottom,transparent 33%,#000 50%,#000 67%,transparent 83%)}
+.pb i:nth-child(5){backdrop-filter:blur(16px);mask:linear-gradient(to bottom,transparent 50%,#000 67%,#000 83%,transparent 100%)}
+.pb i:nth-child(6){backdrop-filter:blur(32px);mask:linear-gradient(to bottom,transparent 67%,#000 83%)}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #1a1310; color: #efe0d7; font-family: 'Google Sans Flex', 'LINE Seed JP', sans-serif">
+
+  <div style="display: flex; flex-direction: column; gap: 20px; padding: 20px 16px 140px">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between">
+      <div style="display: flex; flex-direction: column; gap: 2px; padding: 0 4px">
+        <h1 style="margin: 0; font-size: 32px; line-height: 40px; font-weight: 800; letter-spacing: -0.5px">LOG</h1>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button aria-label="日付へ移動" style="width: 48px; height: 48px; border: 0; border-radius: 999px; background: #271f1a; color: #d8c2b7; display: flex; align-items: center; justify-content: center"><span class="ms" aria-hidden="true">calendar_month</span></button>
+        <button aria-label="記録を手動で追加" style="width: 48px; height: 48px; border: 0; border-radius: 16px; background: #73290f; color: #ffdbcf; display: flex; align-items: center; justify-content: center"><span class="ms" aria-hidden="true">add</span></button>
+      </div>
+    </div>
+
+    <div style="position: relative; z-index: 2">
+      <div role="group" aria-label="科目で絞り込む" style="display: flex; gap: 4px">
+        <button aria-pressed="{{allOn}}" onClick="{{pickAll}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 20px 10px 10px 20px; background: {{allBg}}; color: {{allFg}}; display: flex; align-items: center; gap: 6px; font: 600 14px/20px 'Google Sans Flex', 'LINE Seed JP', sans-serif">すべて</button>
+        <button aria-haspopup="menu" aria-expanded="{{menuOpen}}" onClick="{{toggle}}" style="height: 40px; padding: 0 10px 0 16px; border: 0; border-radius: {{subRadius}}; background: {{subBg}}; color: {{subFg}}; display: flex; align-items: center; gap: 8px; font: 600 14px/20px 'Google Sans Flex', 'LINE Seed JP', sans-serif">{{subLabel}}<span class="ms" aria-hidden="true" style="font-size: 20px; transition: transform 200ms; transform: rotate({{chevron}})">expand_more</span></button>
+      </div>
+      <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+        <div role="menu" aria-label="科目" style="position: absolute; top: 48px; left: {{menuLeft}}; width: 232px; display: flex; flex-direction: column; gap: 4px; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.16)) drop-shadow(0 1px 3px rgba(0,0,0,0.12))">
+          <div style="display: flex; flex-direction: column; gap: 2px; padding: 6px; background: #221a16; border-radius: 24px 24px 8px 8px">
+            <sc-for list="{{menuMain}}" as="m" hint-placeholder-count="4">
+              <button role="menuitemradio" aria-checked="{{m.on}}" onClick="{{m.pick}}" style="height: 48px; padding: 0 14px; border: 0; border-radius: {{m.radius}}; background: {{m.bg}}; color: {{m.fg}}; display: flex; align-items: center; gap: 12px; text-align: left; font: {{m.weight}} 15px/20px 'Google Sans Flex', 'LINE Seed JP', sans-serif">
+                <span style="width: 12px; height: 12px; border-radius: 999px; background: {{m.color}}"></span>
+                <span style="flex-grow: 1">{{m.name}}</span>
+                <span style="font-size: 13px; font-weight: 600; color: {{m.sub}}; font-variant-numeric: tabular-nums">{{m.total}}</span>
+                <span class="ms" aria-hidden="true" style="font-size: 20px; width: 20px; opacity: {{m.check}}">check</span>
+              </button>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px; padding: 6px; background: #221a16; border-radius: 8px 8px 24px 24px">
+            <sc-for list="{{menuSub}}" as="m" hint-placeholder-count="1">
+              <button role="menuitemradio" aria-checked="{{m.on}}" onClick="{{m.pick}}" style="height: 48px; padding: 0 14px; border: 0; border-radius: {{m.radius}}; background: {{m.bg}}; color: {{m.fg}}; display: flex; align-items: center; gap: 12px; text-align: left; font: {{m.weight}} 15px/20px 'Google Sans Flex', 'LINE Seed JP', sans-serif">
+                <span style="width: 12px; height: 12px; border-radius: 999px; background: {{m.color}}"></span>
+                <span style="flex-grow: 1">{{m.name}}</span>
+                <span style="font-size: 13px; font-weight: 600; color: {{m.sub}}; font-variant-numeric: tabular-nums">{{m.total}}</span>
+                <span class="ms" aria-hidden="true" style="font-size: 20px; width: 20px; opacity: {{m.check}}">check</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+      <section style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px">
+          <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600">{{g.title}} <span style="font-family: 'Google Sans Code', monospace; font-size: 12px; font-weight: 500; color: #d8c2b7">{{g.date}}</span></h2>
+          <span style="font-size: 14px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums">{{g.total}}</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+            <button style="display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 0; text-align: left; background: #221a16; color: #efe0d7; border-radius: {{r.radius}}; font-family: 'Google Sans Flex', 'LINE Seed JP', sans-serif">
+              <span style="width: 4px; height: 36px; border-radius: 999px; background: {{r.color}}"></span>
+              <span style="display: flex; flex-direction: column; flex-grow: 1">
+                <span style="font-size: 16px; line-height: 22px; font-weight: 600">{{r.name}}</span>
+                <span style="font-size: 12px; line-height: 16px; color: #d8c2b7">{{r.meta}}</span>
+              </span>
+              <span style="font-size: 16px; line-height: 22px; font-weight: 700; font-variant-numeric: tabular-nums">{{r.time}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+    </sc-for>
+  </div>
+
+  <div class="pb" aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 190px; pointer-events: none">
+    <i></i><i></i><i></i><i></i><i></i><i></i>
+    <div style="position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(26,19,16,0) 20%, rgba(26,19,16,0.5) 70%, rgba(26,19,16,0.7))"></div>
+  </div>
+
+  <nav aria-label="メイン" style="position: absolute; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; align-items: flex-end; gap: 16px">
+    <div style="display: flex; gap: 4px; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.14))">
+      <a href="MainDark.dc.html" aria-label="ホーム" style="width: 64px; height: 64px; border-radius: 32px 12px 12px 32px; background: #73290f; color: #ffdbcf; display: flex; align-items: center; justify-content: center; text-decoration: none"><span class="ms" aria-hidden="true">home</span></a>
+      <a href="LogDark.dc.html" aria-label="記録" aria-current="page" style="width: 64px; height: 64px; border-radius: 999px; background: #ffb59c; color: #561f0b; display: flex; align-items: center; justify-content: center; text-decoration: none"><span class="ms fill" aria-hidden="true">history</span></a>
+      <a href="TrailDark.dc.html" aria-label="統計" style="width: 64px; height: 64px; border-radius: 12px 32px 32px 12px; background: #73290f; color: #ffdbcf; display: flex; align-items: center; justify-content: center; text-decoration: none"><span class="ms" aria-hidden="true">footprint</span></a>
+    </div>
+    <a href="TimerDark.dc.html" aria-label="一時停止（計測中）" style="width: 104px; height: 104px; border-radius: 32px; background: {{fab}}; color: {{fabOn}}; display: flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 4px 8px 3px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.20)"><span class="ms" aria-hidden="true" style="font-size: 52px">pause</span></a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"fab":{"editor":"color","default":"#ff6f61","options":["#ff6f61","#ff5a1f","#8c1d40"]},"subject":{"editor":"enum","default":"","options":["","数学","英語","物理","国語","未分類"]},"menuOpen":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var fab = this.props.fab ?? '#ff6f61';
+    var h = fab.replace('#', ''); var lum = (0.299 * parseInt(h.substr(0, 2), 16) + 0.587 * parseInt(h.substr(2, 2), 16) + 0.114 * parseInt(h.substr(4, 2), 16)) / 255;
+    var on = lum > 0.55 ? '#1f1a16' : '#ffffff';
+    var C = { m: '#ffb59c', e: '#8fd0cc', p: '#dcb7ee', j: '#f0c048', u: '#a08d83' };
+    function rows(list) {
+      return list.map(function (r, i) {
+        var n = list.length;
+        var radius = n === 1 ? '20px' : (i === 0 ? '20px 20px 4px 4px' : (i === n - 1 ? '4px 4px 20px 20px' : '4px'));
+        return { name: r[0], color: r[1], meta: r[2], time: r[3], radius: radius };
+      });
+    }
+    var groups = [
+      { title: '今日', date: '12/18', total: '2h 30m', rows: rows([['数学', C.m, 'ポモドーロ · 9:10〜10:55', '1h 40m'], ['英語', C.e, 'ストップウォッチ · 13:20〜13:50', '30m'], ['物理', C.p, '手動入力', '20m']]) },
+      { title: '昨日', date: '12/17', total: '0m', rows: rows([['お休み', C.u, '週1日のお休み · 連続記録は続いています', '—']]) },
+      { title: '火曜日', date: '12/16', total: '2h 05m', rows: rows([['英語', C.e, 'ポモドーロ · 19:00〜20:10', '1h 15m'], ['未分類', C.u, 'ストップウォッチ · 21:30〜22:20 · 科目を付けてください', '50m']]) }
+    ];
+    var self = this;
+    var st = this.state || {};
+    var subject = st.subject !== undefined ? st.subject : (this.props.subject ?? '');
+    var menuOpen = st.menu !== undefined ? st.menu : (this.props.menuOpen ?? false);
+    var list = [['数学', C.m, '17h 15m'], ['英語', C.e, '11h 30m'], ['物理', C.p, '6h 30m'], ['国語', C.j, '2h 10m'], ['未分類', C.u, '50m']];
+    function item(x) {
+      var sel = x[0] === subject;
+      return { name: x[0], color: x[1], total: x[2], on: sel, bg: sel ? '#73290f' : 'transparent', fg: sel ? '#ffdbcf' : '#efe0d7', sub: sel ? '#ffb59c' : '#d8c2b7', weight: sel ? 700 : 500, check: sel ? 1 : 0, radius: sel ? '999px' : '14px', pick: function () { self.setState({ subject: x[0], menu: false }); } };
+    }
+    var colorOf = {}; list.forEach(function (x) { colorOf[x[0]] = x[1]; });
+    if (subject) {
+      groups = groups.map(function (g) {
+        var keep = g.rows.filter(function (r) { return r.name === subject; });
+        return { title: g.title, date: g.date, total: g.total, rows: rows(keep.map(function (r) { return [r.name, r.color, r.meta, r.time]; })) };
+      }).filter(function (g) { return g.rows.length > 0; });
+    }
+    var allOn = !subject;
+    var subOn = !!subject;
+    return {
+      groups: groups, fab: fab, fabOn: on,
+      allOn: allOn, allBg: allOn ? '#ffb59c' : '#322924', allFg: allOn ? '#561f0b' : '#efe0d7',
+      subOn: subOn, subLabel: subject || '科目', subDot: colorOf[subject] || '#a08d83',
+      subBg: subOn ? '#ffb59c' : (menuOpen ? '#73290f' : '#322924'), subFg: subOn ? '#561f0b' : (menuOpen ? '#ffdbcf' : '#efe0d7'),
+      subRadius: menuOpen ? '20px' : '10px 20px 20px 10px', chevron: menuOpen ? '180deg' : '0deg',
+      menuOpen: menuOpen, menuLeft: '80px',
+      menuMain: list.slice(0, 4).map(item), menuSub: list.slice(4).map(item),
+      pickAll: function () { self.setState({ subject: '', menu: false }); },
+      toggle: function () { self.setState({ menu: !menuOpen }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

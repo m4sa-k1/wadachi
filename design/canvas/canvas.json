@@ -1,0 +1,496 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Edit.dc.html": {
+      "h": 844,
+      "title": "記録の編集",
+      "w": 390,
+      "x": 2820,
+      "y": 0
+    },
+    "EditTime.dc.html": {
+      "h": 844,
+      "title": "記録の編集（時刻の指定）",
+      "w": 390,
+      "x": 4230,
+      "y": 0
+    },
+    "FabColors.dc.html": {
+      "h": 640,
+      "title": "FAB の色の候補",
+      "w": 920,
+      "x": 0,
+      "y": 1700
+    },
+    "Goal.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "目標達成",
+      "w": 390,
+      "x": 3290,
+      "y": 0
+    },
+    "GoalSet.dc.html": {
+      "h": 844,
+      "title": "目標の設定",
+      "w": 390,
+      "x": 940,
+      "y": 7670
+    },
+    "IconIdeas.dc.html": {
+      "h": 640,
+      "title": "アプリアイコンの候補",
+      "w": 1040,
+      "x": 1000,
+      "y": 1700
+    },
+    "Licenses.dc.html": {
+      "h": 1320,
+      "title": "オープンソースライセンス",
+      "w": 390,
+      "x": 6290,
+      "y": 0
+    },
+    "Log.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Log",
+      "w": 390,
+      "x": 1410,
+      "y": 0
+    },
+    "LogDark.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "Log（ダーク）",
+      "w": 390,
+      "x": 1410,
+      "y": 5620
+    },
+    "LogMenu.dc.html": {
+      "h": 844,
+      "title": "Log（科目メニュー）",
+      "w": 390,
+      "x": 2350,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "h": 844,
+      "title": "Home",
+      "w": 390,
+      "x": 0,
+      "y": 0
+    },
+    "MainDark.dc.html": {
+      "h": 844,
+      "title": "Home（ダーク）",
+      "w": 390,
+      "x": 0,
+      "y": 5620
+    },
+    "Onboarding.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "title": "はじめての説明（1枚目・操作できる）",
+      "w": 390,
+      "x": 0,
+      "y": 2600
+    },
+    "OnboardingFlow.dc.html": {
+      "h": 844,
+      "title": "はじめての説明（2〜5枚目）",
+      "w": 1632,
+      "x": 470,
+      "y": 2600
+    },
+    "PomodoroSet.dc.html": {
+      "h": 900,
+      "title": "ポモドーロの設定",
+      "w": 390,
+      "x": 1410,
+      "y": 7670
+    },
+    "Reminders.dc.html": {
+      "h": 844,
+      "title": "リマインダー",
+      "w": 390,
+      "x": 1880,
+      "y": 7670
+    },
+    "Settings.dc.html": {
+      "h": 1730,
+      "title": "設定",
+      "w": 390,
+      "x": 3760,
+      "y": 0
+    },
+    "SettingsDark.dc.html": {
+      "h": 1730,
+      "title": "設定（ダーク）",
+      "w": 390,
+      "x": 2350,
+      "y": 5620
+    },
+    "SharePost.dc.html": {
+      "h": 360,
+      "title": "共有画像（X ポスト 16:9）",
+      "w": 640,
+      "x": 5610,
+      "y": 0
+    },
+    "ShareSheet.dc.html": {
+      "h": 844,
+      "title": "画像で共有",
+      "w": 390,
+      "x": 4700,
+      "y": 0
+    },
+    "ShareStory.dc.html": {
+      "h": 640,
+      "title": "共有画像（ストーリー 9:16）",
+      "w": 360,
+      "x": 5170,
+      "y": 0
+    },
+    "Splash.dc.html": {
+      "h": 844,
+      "title": "起動画面（2回目以降・設定でオフにできる）",
+      "w": 390,
+      "x": 2182,
+      "y": 2600
+    },
+    "Start.dc.html": {
+      "h": 844,
+      "title": "計測開始シート",
+      "w": 390,
+      "x": 470,
+      "y": 0
+    },
+    "StartDark.dc.html": {
+      "h": 844,
+      "title": "計測開始シート（ダーク）",
+      "w": 390,
+      "x": 470,
+      "y": 5620
+    },
+    "SubjectEdit.dc.html": {
+      "h": 844,
+      "title": "科目の編集",
+      "w": 390,
+      "x": 470,
+      "y": 7670
+    },
+    "Subjects.dc.html": {
+      "h": 844,
+      "title": "科目",
+      "w": 390,
+      "x": 0,
+      "y": 7670
+    },
+    "Timer.dc.html": {
+      "h": 844,
+      "title": "計測中（ポモドーロ）",
+      "w": 390,
+      "x": 940,
+      "y": 0
+    },
+    "TimerDark.dc.html": {
+      "h": 844,
+      "title": "計測中（ポモドーロ）（ダーク）",
+      "w": 390,
+      "x": 940,
+      "y": 5620
+    },
+    "Trail.dc.html": {
+      "h": 844,
+      "title": "Trail",
+      "w": 390,
+      "x": 1880,
+      "y": 0
+    },
+    "TrailDark.dc.html": {
+      "h": 844,
+      "title": "Trail（ダーク）",
+      "w": 390,
+      "x": 1880,
+      "y": 5620
+    },
+    "TrailFull.dc.html": {
+      "h": 2200,
+      "title": "Trail（全体・スクロールした分も表示）",
+      "w": 390,
+      "x": 3290,
+      "y": 1000
+    },
+    "WidgetCard.dc.html": {
+      "h": 170,
+      "w": 358,
+      "x": 6760,
+      "y": 0
+    },
+    "WidgetConfig.dc.html": {
+      "h": 1660,
+      "is_interactive": true,
+      "title": "ウィジェットの設定（操作できる）",
+      "w": 390,
+      "x": 1340,
+      "y": 3700
+    },
+    "Widgets.dc.html": {
+      "h": 960,
+      "title": "ホーム画面ウィジェット",
+      "w": 1260,
+      "x": 0,
+      "y": 3700
+    },
+    "NotifyKinds.dc.html": {
+      "h": 800,
+      "title": "計測中の通知（種類）",
+      "w": 1300,
+      "x": 0,
+      "y": 8890
+    },
+    "NotifyShade.dc.html": {
+      "h": 844,
+      "title": "通知シェード（ポモドーロ）",
+      "w": 390,
+      "x": 1360,
+      "y": 8890
+    },
+    "NotifyLock.dc.html": {
+      "h": 844,
+      "title": "ロック画面（ストップウォッチ）",
+      "w": 390,
+      "x": 1830,
+      "y": 8890
+    },
+    "NotifyHeadsUp.dc.html": {
+      "h": 844,
+      "title": "切り替えの通知とステータスバーのチップ",
+      "w": 390,
+      "x": 2300,
+      "y": 8890
+    },
+    "MainEmpty.dc.html": {
+      "h": 844,
+      "title": "Home（記録なし）",
+      "w": 390,
+      "x": 0,
+      "y": 10060
+    },
+    "LogEmpty.dc.html": {
+      "h": 844,
+      "title": "Log（記録なし）",
+      "w": 390,
+      "x": 470,
+      "y": 10060
+    },
+    "TrailEmpty.dc.html": {
+      "h": 844,
+      "title": "Trail（記録なし）",
+      "w": 390,
+      "x": 940,
+      "y": 10060
+    },
+    "TrailWeek.dc.html": {
+      "h": 844,
+      "title": "Trail（週）",
+      "w": 390,
+      "x": 1410,
+      "y": 10060
+    },
+    "TrailYear.dc.html": {
+      "h": 844,
+      "title": "Trail（年）",
+      "w": 390,
+      "x": 1880,
+      "y": 10060
+    },
+    "TabletHome.dc.html": {
+      "h": 800,
+      "title": "タブレット横向き Home",
+      "w": 1280,
+      "x": 0,
+      "y": 11300
+    },
+    "TabletLog.dc.html": {
+      "h": 800,
+      "title": "タブレット横向き Log（一覧と編集の2ペイン）",
+      "w": 1280,
+      "x": 1360,
+      "y": 11300
+    },
+    "TabletTrail.dc.html": {
+      "h": 800,
+      "title": "タブレット横向き Trail",
+      "w": 1280,
+      "x": 2720,
+      "y": 11300
+    },
+    "TabletTimer.dc.html": {
+      "h": 800,
+      "title": "タブレット横向き 計測中",
+      "w": 1280,
+      "x": 4080,
+      "y": 11300
+    },
+    "SubjectAdd.dc.html": {
+      "h": 844,
+      "title": "科目を追加",
+      "w": 390,
+      "x": 2350,
+      "y": 7670
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-18T15:41:41Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "title",
+    "review",
+    "onboard",
+    "widgets",
+    "dark",
+    "subsettings",
+    "notify",
+    "empty",
+    "trailperiod",
+    "tablet"
+  ],
+  "notes": {
+    "dark": {
+      "kind": "title1",
+      "maxW": 2740,
+      "text": "ダークテーマ — 暖かい焦げ茶の面に、明るいテラコッタ",
+      "w": 240,
+      "x": 0,
+      "y": 5460
+    },
+    "onboard": {
+      "kind": "title1",
+      "maxW": 2572,
+      "text": "はじめての起動と起動画面 — 動きで使い方を説明",
+      "w": 240,
+      "x": 0,
+      "y": 2440
+    },
+    "review": {
+      "kind": "title1",
+      "maxW": 2040,
+      "text": "検討した案 — FAB は B コーラル（既定）、アイコンは C に決定",
+      "w": 240,
+      "x": 0,
+      "y": 1440
+    },
+    "subsettings": {
+      "kind": "title1",
+      "maxW": 2740,
+      "text": "設定の下の画面 — 科目・目標・ポモドーロ・リマインダー",
+      "w": 240,
+      "x": 0,
+      "y": 7510
+    },
+    "title": {
+      "kind": "title1",
+      "maxW": 6680,
+      "text": "wadachi — 主要画面",
+      "w": 240,
+      "x": 0,
+      "y": -260
+    },
+    "widgets": {
+      "kind": "title1",
+      "maxW": 1730,
+      "text": "ウィジェット — 小・中・大と、自由に変えられる設定画面",
+      "w": 240,
+      "x": 0,
+      "y": 3540
+    },
+    "notify": {
+      "kind": "title1",
+      "maxW": 2690,
+      "text": "計測中の通知 — 通知シェード・ロック画面・切り替え",
+      "x": 0,
+      "y": 8730
+    },
+    "empty": {
+      "kind": "title1",
+      "maxW": 1330,
+      "text": "記録がないとき — はじめの日の Home・Log・Trail",
+      "x": 0,
+      "y": 9900
+    },
+    "trailperiod": {
+      "kind": "title1",
+      "maxW": 860,
+      "text": "Trail の週と年",
+      "x": 1410,
+      "y": 9900
+    },
+    "tablet": {
+      "kind": "title1",
+      "maxW": 5360,
+      "text": "タブレット横向き — 左にナビゲーションレール、広い画面は2列",
+      "x": 0,
+      "y": 11140
+    }
+  },
+  "order": [
+    "SubjectAdd.dc.html",
+    "TabletHome.dc.html",
+    "TabletLog.dc.html",
+    "TabletTrail.dc.html",
+    "TabletTimer.dc.html",
+    "TrailWeek.dc.html",
+    "TrailYear.dc.html",
+    "MainEmpty.dc.html",
+    "LogEmpty.dc.html",
+    "TrailEmpty.dc.html",
+    "NotifyShade.dc.html",
+    "NotifyLock.dc.html",
+    "NotifyHeadsUp.dc.html",
+    "NotifyKinds.dc.html",
+    "Main.dc.html",
+    "Start.dc.html",
+    "Timer.dc.html",
+    "Log.dc.html",
+    "Trail.dc.html",
+    "LogMenu.dc.html",
+    "Edit.dc.html",
+    "Goal.dc.html",
+    "Settings.dc.html",
+    "EditTime.dc.html",
+    "ShareSheet.dc.html",
+    "ShareStory.dc.html",
+    "SharePost.dc.html",
+    "Licenses.dc.html",
+    "FabColors.dc.html",
+    "IconIdeas.dc.html",
+    "Onboarding.dc.html",
+    "OnboardingFlow.dc.html",
+    "Splash.dc.html",
+    "TrailFull.dc.html",
+    "Widgets.dc.html",
+    "WidgetConfig.dc.html",
+    "MainDark.dc.html",
+    "StartDark.dc.html",
+    "TimerDark.dc.html",
+    "LogDark.dc.html",
+    "TrailDark.dc.html",
+    "SettingsDark.dc.html",
+    "Subjects.dc.html",
+    "SubjectEdit.dc.html",
+    "GoalSet.dc.html",
+    "PomodoroSet.dc.html",
+    "Reminders.dc.html",
+    "WidgetCard.dc.html"
+  ],
+  "pages": [],
+  "title": "wadachi 画面デザイン"
+}

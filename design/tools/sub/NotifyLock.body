@@ -1,0 +1,32 @@
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; color: #fbf6ee; font-family: 'Google Sans Flex', 'LINE Seed JP', sans-serif; background: radial-gradient(120% 70% at 70% 15%, #8a3b1e 0%, #4a2214 45%, #1b1310 100%)">
+  <div style="display: flex; justify-content: space-between; padding: 16px 22px; font-size: 14px; font-weight: 600">
+    <span>ドコモ</span>
+    <span style="display: flex; gap: 6px"><span class="ms" style="font-size: 18px">wifi</span><span class="ms" style="font-size: 18px">battery_5_bar</span></span>
+  </div>
+  <div style="display: flex; flex-direction: column; align-items: center; margin-top: 40px">
+    <span class="ms" style="font-size: 22px; opacity: .9">lock</span>
+    <span style="margin-top: 14px; font-size: 96px; line-height: 96px; font-weight: 400; letter-spacing: -2px">21:42</span>
+    <span style="margin-top: 8px; font-size: 16px; font-weight: 600">12月18日（金）</span>
+  </div>
+  <div style="position: absolute; left: 12px; right: 12px; top: 330px">
+    <sc-for list="{{main}}" as="c" hint-placeholder-count="1">
+@@CARD 0 8px 24px rgba(0,0,0,0.25)@@
+    </sc-for>
+    <p style="margin: 14px 8px 0; font-size: 12px; line-height: 16px; color: rgba(251,246,238,0.8)">ロックを解除しなくても、一時停止と終了ができます。科目名と時間だけなので、内容は隠しません。</p>
+  </div>
+  <div style="position: absolute; left: 28px; right: 28px; bottom: 36px; display: flex; justify-content: space-between">
+    <span style="width: 52px; height: 52px; border-radius: 999px; background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center"><span class="ms">flashlight_on</span></span>
+    <span style="width: 52px; height: 52px; border-radius: 999px; background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center"><span class="ms">photo_camera</span></span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+@@NOTIFJS@@
+    return { main: [card({ state: '計測中', title: '数学 · ストップウォッチ', big: '1:12:05', bigSub: '経過', text: '今日の合計 2h 30m · 目標 3h まで あと 30m', bar: GOAL, barNote: '今日の目標 3h', actions: ['一時停止', '終了'] })] };
+  }
+}
+</script>
+</body>
+</html>

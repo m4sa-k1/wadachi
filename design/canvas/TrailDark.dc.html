@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Trail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400..600&amp;family=Google+Sans+Flex:wght@400..800&amp;family=LINE+Seed+JP:wght@400;700;800&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=block">
+<style>
+body{margin:0}
+a{color:#ffb59c}a:hover{color:#ffdbcf}
+.ms{font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 1,'wght' 600,'GRAD' 0,'opsz' 24;font-weight:600;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;font-feature-settings:'liga'}
+.fill{}
+.pb i{position:absolute;inset:0}
+.pb i:nth-child(1){backdrop-filter:blur(1px);mask:linear-gradient(to bottom,transparent 0%,#000 17%,transparent 33%)}
+.pb i:nth-child(2){backdrop-filter:blur(2px);mask:linear-gradient(to bottom,transparent 0%,#000 17%,#000 33%,transparent 50%)}
+.pb i:nth-child(3){backdrop-filter:blur(4px);mask:linear-gradient(to bottom,transparent 17%,#000 33%,#000 50%,transparent 67%)}
+.pb i:nth-child(4){backdrop-filter:blur(8px);mask:linear-gradient(to bottom,transparent 33%,#000 50%,#000 67%,transparent 83%)}
+.pb i:nth-child(5){backdrop-filter:blur(16px);mask:linear-gradient(to bottom,transparent 50%,#000 67%,#000 83%,transparent 100%)}
+.pb i:nth-child(6){backdrop-filter:blur(32px);mask:linear-gradient(to bottom,transparent 67%,#000 83%)}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: {{h}}; overflow: hidden; background: #1a1310; color: #efe0d7; font-family: 'Google Sans Flex', 'LINE Seed JP', sans-serif">
+
+  <div style="display: flex; flex-direction: column; gap: 20px; padding: 20px 16px 140px">
+    <div style="display: flex; flex-direction: column; gap: 2px; padding: 0 4px">
+      <h1 style="margin: 0; font-size: 32px; line-height: 40px; font-weight: 800; letter-spacing: -0.5px">TRAIL</h1>
+    </div>
+
+    <div role="group" aria-label="期間" style="display: flex; gap: 4px">
+      <button style="flex: 1; height: 44px; border: 0; border-radius: 22px 10px 10px 22px; background: #322924; color: #efe0d7; font: 600 14px/20px 'Google Sans Flex', 'LINE Seed JP', sans-serif">週</button>
+      <button aria-pressed="true" style="flex: 1; height: 44px; border: 0; border-radius: 999px; background: #ffb59c; color: #561f0b; font: 600 14px/20px 'Google Sans Flex', 'LINE Seed JP', sans-serif">月</button>
+      <button style="flex: 1; height: 44px; border: 0; border-radius: 10px 22px 22px 10px; background: #322924; color: #efe0d7; font: 600 14px/20px 'Google Sans Flex', 'LINE Seed JP', sans-serif">年</button>
+    </div>
+
+    <section style="display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 28px; background: #221a16">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <button aria-label="前の月" style="width: 40px; height: 40px; border: 0; border-radius: 999px; background: transparent; color: #d8c2b7; display: flex; align-items: center; justify-content: center"><span class="ms" aria-hidden="true">chevron_left</span></button>
+        <h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600">2026年 12月</h2>
+        <button aria-label="次の月" style="width: 40px; height: 40px; border: 0; border-radius: 999px; background: transparent; color: #a08d83; display: flex; align-items: center; justify-content: center"><span class="ms" aria-hidden="true">chevron_right</span></button>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{dow}}" as="w" hint-placeholder-count="7">
+          <span style="text-align: center; font-family: 'Google Sans Code', monospace; font-size: 11px; line-height: 14px; font-weight: 500; color: #d8c2b7">{{w}}</span>
+        </sc-for>
+        <sc-for list="{{cells}}" as="c" hint-placeholder-count="35">
+          <div aria-label="{{c.label}}" style="aspect-ratio: 1; border-radius: {{c.radius}}; background: {{c.bg}}; outline: {{c.ring}}; outline-offset: -1px; display: flex; align-items: center; justify-content: center; font-size: {{c.size}}; font-weight: {{c.weight}}; letter-spacing: -0.3px; color: {{c.fg}}">{{c.mark}}</div>
+        </sc-for>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 11px; line-height: 14px; color: #d8c2b7">
+        <span style="margin-right: 4px">少ない</span>
+        <span style="width: 12px; height: 12px; border-radius: 4px; background: #3d332d"></span>
+        <span style="width: 12px; height: 12px; border-radius: 4px; background: #6a2a14"></span>
+        <span style="width: 12px; height: 12px; border-radius: 4px; background: #97401f"></span>
+        <span style="width: 12px; height: 12px; border-radius: 4px; background: #d9663f"></span>
+        <span style="width: 12px; height: 12px; border-radius: 4px; background: #ffb59c"></span>
+        <span style="margin-left: 4px">多い</span>
+      </div>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <div style="display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 16px; background: #322924">
+        <div style="display: flex; flex-direction: column">
+          <span style="font-size: 17px; line-height: 24px; font-weight: 800">今月の合計</span>
+          <span aria-hidden="true" style="font-family: 'Google Sans Code', monospace; font-size: 10px; line-height: 14px; letter-spacing: 1.4px; color: #d8c2b7">TOTAL</span>
+        </div>
+        <span style="font-size: 28px; line-height: 32px; font-weight: 700; letter-spacing: -0.5px; font-variant-numeric: tabular-nums">38<span style="font-size: 16px; color: #d8c2b7">h </span>20<span style="font-size: 16px; color: #d8c2b7">m</span></span>
+        <span style="display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 600; color: #8fd8a2"><span class="ms" aria-hidden="true" style="font-size: 16px">arrow_upward</span>先月より 12% 多い</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 16px; background: #322924">
+        <div style="display: flex; flex-direction: column">
+          <span style="font-size: 17px; line-height: 24px; font-weight: 800">連続記録</span>
+          <span aria-hidden="true" style="font-family: 'Google Sans Code', monospace; font-size: 10px; line-height: 14px; letter-spacing: 1.4px; color: #d8c2b7">STREAK</span>
+        </div>
+        <span style="font-size: 28px; line-height: 32px; font-weight: 700; letter-spacing: -0.5px">18<span style="font-size: 16px; color: #d8c2b7"> 日</span></span>
+        <span style="font-size: 12px; line-height: 16px; color: #d8c2b7">最長 41日 · おまもり 2</span>
+      </div>
+    </div>
+
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; padding: 0 4px; font-size: 16px; line-height: 24px; font-weight: 600">科目ごとの内訳</h2>
+      <div role="img" aria-label="数学 45%、英語 30%、物理 17%、その他 8%" style="display: flex; gap: 3px; height: 16px">
+        <sc-for list="{{parts}}" as="p" hint-placeholder-count="4">
+          <span style="flex: {{p.pct}} 1 0; border-radius: 999px; background: {{p.color}}"></span>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <sc-for list="{{parts}}" as="p" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #221a16; border-radius: {{p.radius}}">
+            <span style="width: 12px; height: 12px; border-radius: 999px; background: {{p.color}}"></span>
+            <span style="flex-grow: 1; font-size: 15px; line-height: 22px; font-weight: 600">{{p.name}}</span>
+            <span style="font-family: 'Google Sans Code', monospace; font-size: 12px; color: #d8c2b7">{{p.pct}}%</span>
+            <span style="min-width: 64px; text-align: right; white-space: nowrap; font-size: 15px; line-height: 22px; font-weight: 700; font-variant-numeric: tabular-nums">{{p.time}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; padding: 0 4px; font-size: 16px; line-height: 24px; font-weight: 600">目標の達成</h2>
+      <div style="display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 28px; background: #221a16">
+        <div style="display: flex; align-items: flex-end; justify-content: space-between">
+          <span style="display: flex; flex-direction: column"><span style="font-size: 28px; line-height: 32px; font-weight: 700">13<span style="font-size: 16px; color: #d8c2b7"> / 15日</span></span><span style="font-size: 12px; line-height: 16px; color: #d8c2b7">勉強した日のうち、目標に届いた日</span></span>
+          <span style="padding: 4px 10px; border-radius: 999px; background: #73290f; color: #ffdbcf; font-family: 'Google Sans Code', monospace; font-size: 12px; line-height: 16px; font-weight: 600">87%</span>
+        </div>
+        <div role="img" aria-label="12月1日から18日までの目標の達成" style="display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{goalDays}}" as="g" hint-placeholder-count="18">
+            <span style="aspect-ratio: 1; border-radius: {{g.radius}}; background: {{g.bg}}; color: {{g.fg}}; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700">{{g.mark}}</span>
+          </sc-for>
+        </div>
+        <span style="display: flex; gap: 14px; font-size: 11px; line-height: 14px; color: #d8c2b7"><span style="display: flex; align-items: center; gap: 4px"><span style="width: 10px; height: 10px; border-radius: 999px; background: #ffb59c"></span>達成</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #6a2a14"></span>届かず</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 10px; height: 10px; border-radius: 3px; background: #3d332d"></span>お休み</span></span>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; padding: 0 4px; font-size: 16px; line-height: 24px; font-weight: 600">よく勉強する時間帯</h2>
+      <div style="display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 28px; background: #221a16">
+        <span style="font-size: 14px; line-height: 20px; color: #d8c2b7"><b style="color: #efe0d7">21時台</b>がいちばん多く、夜に集中しています。</span>
+        <div role="img" aria-label="時間帯ごとの勉強時間。21時台が最も多い" style="display: flex; align-items: flex-end; gap: 3px; height: 96px">
+          <sc-for list="{{hours}}" as="b" hint-placeholder-count="18">
+            <span style="flex: 1 1 0; height: {{b.h}}; border-radius: 6px 6px 3px 3px; background: {{b.bg}}"></span>
+          </sc-for>
+        </div>
+        <div aria-hidden="true" style="display: flex; justify-content: space-between; font-family: 'Google Sans Code', monospace; font-size: 10px; line-height: 12px; color: #d8c2b7"><span>6時</span><span>12時</span><span>18時</span><span>24時</span></div>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; padding: 0 4px; font-size: 16px; line-height: 24px; font-weight: 600">曜日ごとの平均</h2>
+      <div role="img" aria-label="曜日ごとの平均。金曜が最も長い" style="display: flex; align-items: flex-end; gap: 8px; height: 160px; padding: 20px 20px 16px; border-radius: 28px; background: #221a16">
+        <sc-for list="{{week}}" as="w" hint-placeholder-count="7">
+          <span style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 6px">
+            <span style="font-family: 'Google Sans Code', monospace; font-size: 10px; line-height: 12px; font-weight: 600; color: {{w.labelColor}}; white-space: nowrap">{{w.value}}</span>
+            <span style="align-self: stretch; height: {{w.h}}; border-radius: 10px 10px 4px 4px; background: {{w.bg}}"></span>
+            <span style="font-size: 12px; line-height: 16px; font-weight: 600; color: #d8c2b7">{{w.day}}</span>
+          </span>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; padding: 0 4px; font-size: 16px; line-height: 24px; font-weight: 600">集中のようす</h2>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{focus}}" as="f" hint-placeholder-count="4">
+          <div style="display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 16px; background: #322924">
+            <span style="display: flex; flex-direction: column"><span style="font-size: 15px; line-height: 22px; font-weight: 800">{{f.title}}</span><span aria-hidden="true" style="font-family: 'Google Sans Code', monospace; font-size: 10px; line-height: 14px; letter-spacing: 1.4px; color: #d8c2b7">{{f.label}}</span></span>
+            <span style="font-size: 24px; line-height: 30px; font-weight: 700">{{f.big}}<span style="font-size: 14px; color: #d8c2b7">{{f.unit}}</span></span>
+            <span style="font-size: 12px; line-height: 16px; color: #d8c2b7">{{f.note}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+
+  <div class="pb" aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 190px; pointer-events: none">
+    <i></i><i></i><i></i><i></i><i></i><i></i>
+    <div style="position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(26,19,16,0) 20%, rgba(26,19,16,0.5) 70%, rgba(26,19,16,0.7))"></div>
+  </div>
+
+  <nav aria-label="メイン" style="position: absolute; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; align-items: flex-end; gap: 16px">
+    <div style="display: flex; gap: 4px; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.14))">
+      <a href="MainDark.dc.html" aria-label="ホーム" style="width: 64px; height: 64px; border-radius: 32px 12px 12px 32px; background: #73290f; color: #ffdbcf; display: flex; align-items: center; justify-content: center; text-decoration: none"><span class="ms" aria-hidden="true">home</span></a>
+      <a href="LogDark.dc.html" aria-label="記録" style="width: 64px; height: 64px; border-radius: 12px; background: #73290f; color: #ffdbcf; display: flex; align-items: center; justify-content: center; text-decoration: none"><span class="ms" aria-hidden="true">history</span></a>
+      <a href="TrailDark.dc.html" aria-label="統計" aria-current="page" style="width: 64px; height: 64px; border-radius: 999px; background: #ffb59c; color: #561f0b; display: flex; align-items: center; justify-content: center; text-decoration: none"><span class="ms fill" aria-hidden="true">footprint</span></a>
+    </div>
+    <a href="StartDark.dc.html" aria-label="勉強を始める" style="width: 104px; height: 104px; border-radius: 32px; background: {{fab}}; color: {{fabOn}}; display: flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 4px 8px 3px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.20)"><span class="ms fill" aria-hidden="true" style="font-size: 52px">play_arrow</span></a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"fab":{"editor":"color","default":"#ff6f61","options":["#ff6f61","#ff5a1f","#8c1d40"]},"height":{"editor":"number","default":844},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var fab = this.props.fab ?? '#ff6f61';
+    var boardH = (this.props.height ?? 844) + 'px';
+    var h = fab.replace('#', ''); var lum = (0.299 * parseInt(h.substr(0, 2), 16) + 0.587 * parseInt(h.substr(2, 2), 16) + 0.114 * parseInt(h.substr(4, 2), 16)) / 255;
+    var on = lum > 0.55 ? '#1f1a16' : '#ffffff';
+    var lv = ['#3d332d', '#6a2a14', '#97401f', '#d9663f', '#ffb59c'];
+    var levels = [2, 3, 1, 4, 3, 0, 2, 3, 3, 2, 4, 0, 1, 3, 4, 2, 0, 3];
+    var blank = { bg: 'transparent', fg: 'transparent', ring: 'none', mark: '', label: '', radius: '10px', size: '11px', weight: 600 };
+    var cells = [blank];
+    for (var d = 1; d <= 34; d++) {
+      if (d > 31) { cells.push(blank); continue; }
+      var past = d <= 18;
+      var l = past ? levels[d - 1] : -1;
+      var restDay = past && l === 0;
+      cells.push({
+        bg: past ? lv[l] : '#221a16',
+        fg: l >= 3 ? '#561f0b' : '#d8c2b7',
+        ring: past ? 'none' : '1px dashed #53433a',
+        radius: d === 18 ? '999px' : '10px',
+        size: d === 18 ? '16px' : '11px',
+        weight: d === 18 ? 800 : 600,
+        mark: d === 18 ? '18' : (restDay ? '休' : ''),
+        label: '12月' + d + '日' + (d === 18 ? '（今日）' : '') + (restDay ? ' お休み' : '')
+      });
+    }
+    var raw = [['数学', '#ffb59c', 45, '17h 15m'], ['英語', '#8fd0cc', 30, '11h 30m'], ['物理', '#dcb7ee', 17, '6h 30m'], ['その他', '#a08d83', 8, '3h 05m']];
+    var parts = raw.map(function (p, i) {
+      return { name: p[0], color: p[1], pct: p[2], time: p[3], radius: i === 0 ? '20px 20px 4px 4px' : (i === raw.length - 1 ? '4px 4px 20px 20px' : '4px') };
+    });
+    var goalPattern = [1, 1, 2, 1, 1, 0, 1, 1, 1, 1, 1, 0, 2, 1, 1, 1, 0, 1];
+    var goalDays = goalPattern.map(function (g, i) {
+      var today = i === 17;
+      return { bg: g === 1 ? '#ffb59c' : (g === 2 ? '#6a2a14' : '#3d332d'), fg: g === 1 ? '#561f0b' : '#d8c2b7', radius: g === 1 ? '999px' : '6px', mark: today ? '18' : (g === 0 ? '休' : '') };
+    });
+    var hv = [1, 2, 3, 2, 1, 1, 2, 3, 2, 2, 3, 4, 6, 8, 9, 12, 7, 3];
+    var hours = hv.map(function (v) { return { h: Math.round(v / 12 * 96) + 'px', bg: v >= 9 ? '#ffb59c' : (v >= 6 ? '#97401f' : '#6a2a14') }; });
+    var wk = [['月', 118, '1h 58m'], ['火', 104, '1h 44m'], ['水', 125, '2h 05m'], ['木', 96, '1h 36m'], ['金', 142, '2h 22m'], ['土', 88, '1h 28m'], ['日', 30, '30m']];
+    var week = wk.map(function (w) { var top = w[1] === 142; return { day: w[0], value: w[2], h: Math.round(w[1] / 142 * 90) + 'px', bg: top ? '#ffb59c' : '#6a2a14', labelColor: top ? '#ffb59c' : '#d8c2b7' }; });
+    var focus = [
+      { title: '1回の平均', label: 'SESSION', big: '38', unit: 'm', note: '先月より 4分 長い' },
+      { title: 'いちばん長い', label: 'LONGEST', big: '1h 52', unit: 'm', note: '12/11 数学' },
+      { title: 'ポモドーロ', label: 'POMODORO', big: '46', unit: ' セット', note: '最後まで続けた率 91%' },
+      { title: 'いちばんの日', label: 'BEST DAY', big: '4h 20', unit: 'm', note: '12/11（金）' }
+    ];
+    return { goalDays: goalDays, hours: hours, week: week, focus: focus, h: boardH, dow: ['月', '火', '水', '木', '金', '土', '日'], cells: cells, parts: parts, fab: fab, fabOn: on };
+  }
+}
+</script>
+</body>
+</html>

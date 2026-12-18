@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ホーム画面ウィジェット</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400..600&amp;family=Google+Sans+Flex:wght@400..800&amp;family=LINE+Seed+JP:wght@400;700;800&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=block">
+<style>
+body{margin:0}
+a{color:#a8330f}a:hover{color:#3b0900}
+.ms{font-family:'Material Symbols Rounded';font-variation-settings:'FILL' 1,'wght' 600,'GRAD' 0,'opsz' 24;font-weight:600;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;font-feature-settings:'liga'}
+.fill{}
+</style>
+</helmet>
+<div style="position: relative; width: 1260px; height: 960px; overflow: hidden; font-family: 'Google Sans Flex', 'LINE Seed JP', sans-serif; background: radial-gradient(120% 90% at 15% 10%, #e7a27f 0%, #b9623f 38%, #6d3b3a 75%, #3d2530 100%)">
+  <div aria-hidden="true" style="position: absolute; right: -120px; top: -160px; width: 520px; height: 520px; border-radius: 999px; background: rgba(255, 219, 207, 0.16)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 520px; bottom: -220px; width: 600px; height: 600px; border-radius: 999px; background: rgba(46, 26, 30, 0.25)"></div>
+  <div style="position: absolute; left: 40px; top: 32px; display: flex; flex-direction: column; color: #ffffff">
+    <h1 style="margin: 0; font-size: 26px; line-height: 34px; font-weight: 800">ホーム画面ウィジェット</h1>
+    <span style="font-family: 'Google Sans Code', monospace; font-size: 10px; line-height: 14px; letter-spacing: 1.4px; opacity: 0.85">WIDGETS · 小 2×2 / 中 4×2 / 大 4×4</span>
+  </div>
+  <div style="position: absolute; left: 40px; top: 110px; width: 170px; display: flex; flex-direction: column; gap: 8px">
+    <dc-import name="WidgetCard" size="{{ 's' }}" hint-size="170px,170px"></dc-import>
+    <span style="font-size: 12px; line-height: 16px; font-weight: 700; color: rgba(255,255,255,0.92); text-align: center">小 · アプリの色</span>
+  </div>
+  <div style="position: absolute; left: 234px; top: 110px; width: 170px; display: flex; flex-direction: column; gap: 8px">
+    <dc-import name="WidgetCard" size="{{ 's' }}" shape="{{ 'cookie' }}" hint-size="170px,170px"></dc-import>
+    <span style="font-size: 12px; line-height: 16px; font-weight: 700; color: rgba(255,255,255,0.92); text-align: center">小 · クッキー形</span>
+  </div>
+  <div style="position: absolute; left: 428px; top: 110px; width: 170px; display: flex; flex-direction: column; gap: 8px">
+    <dc-import name="WidgetCard" size="{{ 's' }}" bg="{{ 'dark' }}" shape="{{ 'soft' }}" hint-size="170px,170px"></dc-import>
+    <span style="font-size: 12px; line-height: 16px; font-weight: 700; color: rgba(255,255,255,0.92); text-align: center">小 · ダーク・丸</span>
+  </div>
+  <div style="position: absolute; left: 622px; top: 110px; width: 170px; display: flex; flex-direction: column; gap: 8px">
+    <dc-import name="WidgetCard" size="{{ 's' }}" bg="{{ 'clear' }}" hint-size="170px,170px"></dc-import>
+    <span style="font-size: 12px; line-height: 16px; font-weight: 700; color: rgba(255,255,255,0.92); text-align: center">小 · 透明</span>
+  </div>
+  <div style="position: absolute; left: 40px; top: 340px; width: 358px; display: flex; flex-direction: column; gap: 8px">
+    <dc-import name="WidgetCard" size="{{ 'm' }}" hint-size="358px,170px"></dc-import>
+    <span style="font-size: 12px; line-height: 16px; font-weight: 700; color: rgba(255,255,255,0.92); text-align: center">中 · 待機中（科目ですぐ始める）</span>
+  </div>
+  <div style="position: absolute; left: 434px; top: 340px; width: 358px; display: flex; flex-direction: column; gap: 8px">
+    <dc-import name="WidgetCard" size="{{ 'm' }}" state="{{ 'running' }}" hint-size="358px,170px"></dc-import>
+    <span style="font-size: 12px; line-height: 16px; font-weight: 700; color: rgba(255,255,255,0.92); text-align: center">中 · 計測中</span>
+  </div>
+  <div style="position: absolute; left: 40px; top: 570px; width: 358px; display: flex; flex-direction: column; gap: 8px">
+    <dc-import name="WidgetCard" size="{{ 'm' }}" bg="{{ 'peach' }}" hint-size="358px,170px"></dc-import>
+    <span style="font-size: 12px; line-height: 16px; font-weight: 700; color: rgba(255,255,255,0.92); text-align: center">中 · ピーチ</span>
+  </div>
+  <div style="position: absolute; left: 434px; top: 570px; width: 358px; display: flex; flex-direction: column; gap: 8px">
+    <dc-import name="WidgetCard" size="{{ 'm' }}" bg="{{ 'clear' }}" big="{{ true }}" hint-size="358px,170px"></dc-import>
+    <span style="font-size: 12px; line-height: 16px; font-weight: 700; color: rgba(255,255,255,0.92); text-align: center">中 · 透明 · 文字大きめ</span>
+  </div>
+  <div style="position: absolute; left: 860px; top: 110px; width: 358px; display: flex; flex-direction: column; gap: 8px">
+    <dc-import name="WidgetCard" size="{{ 'l' }}" hint-size="358px,358px"></dc-import>
+    <span style="font-size: 12px; line-height: 16px; font-weight: 700; color: rgba(255,255,255,0.92); text-align: center">大 · 轍と連続記録</span>
+  </div>
+  <div style="position: absolute; left: 860px; top: 530px; width: 358px; display: flex; flex-direction: column; gap: 8px">
+    <dc-import name="WidgetCard" size="{{ 'l' }}" bg="{{ 'dark' }}" state="{{ 'running' }}" hint-size="358px,358px"></dc-import>
+    <span style="font-size: 12px; line-height: 16px; font-weight: 700; color: rgba(255,255,255,0.92); text-align: center">大 · 計測中 · ダーク</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1260,"height":960}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

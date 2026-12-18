@@ -1,0 +1,28 @@
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 14px; border-radius: 24px; background: #f4efec; color: #1f1a16; box-shadow: __SH__">
+  <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; color: #54463d">
+    <span style="width: 22px; height: 22px; border-radius: 999px; background: #a8330f; display: flex; align-items: center; justify-content: center" html="{{ICON}}"></span>
+    <span style="font-weight: 600; color: #1f1a16">wadachi</span><span>· {{c.state}}</span><span>{{c.time}}</span>
+    <span class="ms" aria-hidden="true" style="margin-left: auto; font-size: 18px">{{c.chev}}</span>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 2px">
+    <span style="font-size: 15px; line-height: 20px; font-weight: 700">{{c.title}}</span>
+    <sc-if value="{{c.hasBig}}" hint-placeholder-val="{{ true }}">
+      <span style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 34px; line-height: 40px; font-weight: 750; letter-spacing: -1px; font-variant-numeric: tabular-nums">{{c.big}}</span><span style="font-size: 13px; color: #54463d">{{c.bigSub}}</span></span>
+    </sc-if>
+    <span style="font-size: 13px; line-height: 18px; color: #54463d">{{c.text}}</span>
+  </div>
+  <sc-if value="{{c.hasBar}}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div style="position: relative; display: flex; gap: 3px; height: 8px; margin: 4px 0">
+        <sc-for list="{{c.segs}}" as="s" hint-placeholder-count="8"><span style="flex: {{s.flex}}; border-radius: 4px; background: {{s.bg}}"></span></sc-for>
+        <span style="position: absolute; top: 50%; left: {{c.at}}; width: 16px; height: 16px; transform: translate(-50%, -50%); border-radius: 999px; background: #a8330f; box-shadow: 0 0 0 3px #f4efec"></span>
+      </div>
+      <span style="font-size: 11px; line-height: 14px; color: #54463d">{{c.barNote}}</span>
+    </div>
+  </sc-if>
+  <div style="display: flex; gap: 6px; flex-wrap: wrap">
+    <sc-for list="{{c.actions}}" as="a" hint-placeholder-count="3">
+      <span style="height: 34px; padding: 0 14px; border-radius: 999px; background: {{a.bg}}; color: {{a.fg}}; display: flex; align-items: center; font-size: 13px; font-weight: 700">{{a.t}}</span>
+    </sc-for>
+  </div>
+</div>

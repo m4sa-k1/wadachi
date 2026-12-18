@@ -1,0 +1,61 @@
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #fbf6ee; color: #1f1a16; font-family: 'Google Sans Flex', 'LINE Seed JP', sans-serif">
+  <div style="display: flex; flex-direction: column; gap: 24px; padding: 16px 16px 40px">
+@@HEADER 目標|GOAL@@
+
+    <div role="group" aria-label="目標の種類" style="display: flex; gap: 4px">
+      <button aria-pressed="true" style="flex: 1; height: 48px; border: 0; border-radius: 999px; background: #a8330f; color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 14px/20px 'Google Sans Flex', 'LINE Seed JP', sans-serif">1日</button>
+      <button style="flex: 1; height: 48px; border: 0; border-radius: 10px 24px 24px 10px; background: #ebe2d6; color: #1f1a16; display: flex; align-items: center; justify-content: center; gap: 8px; font: 600 14px/20px 'Google Sans Flex', 'LINE Seed JP', sans-serif">1週間 · 20h</button>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 14px; padding: 20px 16px 18px; border-radius: 28px; background: #f6efe6">
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px">
+        <div style="display: flex; flex-direction: column">
+          <span style="font-size: 20px; line-height: 28px; font-weight: 800">1日の目標</span>
+          <span aria-hidden="true" class="mono" style="font-size: 10px; line-height: 14px; letter-spacing: 1.4px; color: #54463d">DAILY</span>
+        </div>
+        <button aria-label="1日の目標 3時間。タップして直接入力" style="border: 0; background: none; padding: 0; color: #1f1a16; font: 700 40px/44px 'Google Sans Flex', sans-serif; letter-spacing: -1px; font-variant-numeric: tabular-nums">3<span style="font-size: 20px; letter-spacing: 0; color: #54463d">h </span>00<span style="font-size: 20px; letter-spacing: 0; color: #54463d">m</span></button>
+      </div>
+@@DIAL 1日の目標@@
+      <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #ffdbcf; color: #3b0900">
+        <span class="ms" aria-hidden="true" style="font-size: 20px">insights</span>
+        <span style="font-size: 13px; line-height: 18px">この1か月の平均は <b>2h 34m</b>。目標に届いた日は 15日中 13日です。</span>
+      </div>
+    </div>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 class="gh">達成したとき</h2>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <div class="row" style="border-radius: 20px 20px 4px 4px">
+          <span class="ic" style="background: #ffdbcf; color: #3b0900"><span class="ms" aria-hidden="true" style="font-size: 22px">celebration</span></span>
+          <span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><span class="t1">お祝いを見せる</span><span class="t2">1日の目標と1週間の目標。それぞれ1回まで</span></span>
+          <button role="switch" aria-checked="true" aria-label="お祝いを見せる" class="sw on"><span><span class="ms" aria-hidden="true" style="font-size: 16px">check</span></span></button>
+        </div>
+        <div class="row" style="border-radius: 4px 4px 20px 20px">
+          <span class="ic" style="background: #ebe2d6; color: #54463d"><span class="ms" aria-hidden="true" style="font-size: 22px">notifications_off</span></span>
+          <span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><span class="t1">リマインダーを止める</span><span class="t2">目標に届いた日は通知しない</span></span>
+          <button role="switch" aria-checked="true" aria-label="リマインダーを止める" class="sw on"><span><span class="ms" aria-hidden="true" style="font-size: 16px">check</span></span></button>
+        </div>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 class="gh">1週間の区切り</h2>
+      <div class="row" style="border-radius: 20px">
+        <span class="ic" style="background: #ebe2d6; color: #54463d"><span class="ms" aria-hidden="true" style="font-size: 22px">date_range</span></span>
+        <span style="display: flex; flex-direction: column; flex-grow: 1; min-width: 0"><span class="t1">週の始まり</span><span class="t2">1週間の目標と、週1日のお休みの数え方</span></span>
+        <span style="display: flex; align-items: center; gap: 2px; color: #54463d"><span style="font-size: 14px; font-weight: 700; color: #1f1a16; white-space: nowrap">月曜日</span><span class="ms" aria-hidden="true" style="font-size: 20px">chevron_right</span></span>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+@@DIALJS@@
+    return { ticks: dial(12, 0, 24, 4, 326, 76) };
+  }
+}
+</script>
+</body>
+</html>

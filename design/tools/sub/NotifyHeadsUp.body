@@ -1,0 +1,30 @@
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #fbf6ee; color: #1f1a16; font-family: 'Google Sans Flex', 'LINE Seed JP', sans-serif">
+  <div aria-hidden="true" style="position: absolute; inset: 0">
+    <dc-import name="Main" hint-size="390px,844px"></dc-import>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; top: 0; height: 36px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; background: #fbf6ee; font-size: 14px; font-weight: 600">
+    <span style="display: flex; align-items: center; gap: 8px">21:42
+      <span aria-label="計測中 18:42" style="display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px 0 6px; border-radius: 999px; background: #a8330f; color: #fff; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums"><span class="ms" style="font-size: 16px">timer</span>18:42</span>
+    </span>
+    <span style="display: flex; gap: 6px"><span class="ms" style="font-size: 18px">wifi</span><span class="ms" style="font-size: 18px">battery_5_bar</span></span>
+  </div>
+  <div style="position: absolute; left: 10px; right: 10px; top: 44px">
+    <sc-for list="{{main}}" as="c" hint-placeholder-count="1">
+@@CARD 0 10px 28px rgba(31,26,22,0.22), 0 2px 6px rgba(31,26,22,0.14)@@
+    </sc-for>
+  </div>
+  <div style="position: absolute; left: 16px; right: 16px; top: 260px; padding: 12px 14px; border-radius: 16px; background: #ffdbcf; color: #3b0900; font-size: 12px; line-height: 17px">
+    <b>ステータスバーのチップ</b>（Android 16 以上）: 計測中は左上に残り時間を出し、押すと計測中の画面に戻る。Android 15 以下では、ふつうの消せない通知だけにする。
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+@@NOTIFJS@@
+    return { main: [card({ state: '集中おわり', title: '5分 休憩しましょう', text: 'おつかれさまです。次は 3 / 4 セット目です', actions: ['休憩を始める', '終了'], time: '· いま', chev: 'expand_more' })] };
+  }
+}
+</script>
+</body>
+</html>
