@@ -1,41 +1,179 @@
 package me.m4sak1.wadachi.ui
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DirectionsWalk
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import me.m4sak1.wadachi.ui.theme.WadachiTheme
+import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import me.m4sak1.wadachi.domain.timer.TimerMode
+import me.m4sak1.wadachi.ui.home.HomeScreen
+import me.m4sak1.wadachi.ui.start.StartSheet
+import me.m4sak1.wadachi.ui.timer.TimerScreen
+import me.m4sak1.wadachi.ui.timer.TimerViewModel
 
-/**
- * 画面の入り口。ナビゲーションと各画面はここから足していく（docs/progress.md の「4. 画面」）。
- * いまは、フォントとテーマの確認用に文字の見本を出している。
- */
+private enum class Tab(val label: String, val icon: ImageVector) {
+    HOME("ホーム", Icons.Rounded.Home),
+    LOG("記録", Icons.Rounded.History),
+    TRAIL("統計", Icons.Rounded.DirectionsWalk), // 足跡のアイコンは、Material Symbols を入れたときに差し替える
+}
+
+/** 画面の入り口。下部のナビと FAB、計測開始シート、計測画面をつなぐ。 */
 @Composable
-fun WadachiRoot() {
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier.safeDrawingPadding().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text("12/18 FRI", style = WadachiTheme.text.eyebrow, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("TODAY", style = WadachiTheme.text.screenTitle)
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text("2", style = WadachiTheme.text.hero)
-                Text("h", style = WadachiTheme.text.heroUnit, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("30", style = WadachiTheme.text.hero)
-                Text("m", style = WadachiTheme.text.heroUnit, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun WadachiRoot(vm: TimerViewModel = hiltViewModel()) {
+    val timer by vm.timer.collectAsStateWithLifecycle()
+    val subjects by vm.subjects.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    var tab by remember { mutableStateOf(Tab.HOME) }
+    var showStart by remember { mutableStateOf(false) }
+    var startSubject by remember { mutableStateOf<String?>(null) }
+    var showTimer by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    // 計測が終わったら、計測画面を閉じる
+    LaunchedEffect(timer == null) { if (timer == null) showTimer = false }
+
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        val t = timer
+        if (t != null && showTimer) {
+            Box(Modifier.safeDrawingPadding()) {
+                TimerScreen(
+                    timer = t, subjects = subjects, nowProvider = vm::now,
+                    onBack = { showTimer = false },
+                    onTogglePause = vm::togglePause, onNextPhase = vm::nextPhase,
+                    onFinish = { save, sid, memo -> vm.finish(save, sid, memo) },
+                )
             }
-            Text("今週の轍", style = MaterialTheme.typography.titleLarge)
-            Text("毎日の勉強が、轍のように積み重なっていきます。", style = MaterialTheme.typography.bodyMedium)
+        } else {
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.safeDrawingPadding().fillMaxSize()) {
+                    when (tab) {
+                        Tab.HOME -> HomeScreen(
+                            onStartWithSubject = { id ->
+                                if (timer == null) { startSubject = id; showStart = true }
+                            },
+                            onOpenTimer = if (t != null) ({ showTimer = true }) else null,
+                            onOpenSettings = { /* 設定画面は、このあと作る */ },
+                        )
+                        Tab.LOG -> Placeholder("LOG")
+                        Tab.TRAIL -> Placeholder("TRAIL")
+                    }
+                }
+                BottomBar(
+                    tab = tab, onTab = { tab = it },
+                    fabColor = Color(settings.fabColor),
+                    running = t != null, paused = t?.isPaused == true,
+                    onFab = {
+                        if (t != null) vm.togglePause() else { startSubject = null; showStart = true }
+                    },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
+
+        if (showStart && timer == null) {
+            StartSheet(
+                subjects = subjects, pomodoro = settings.pomodoro, initialSubjectId = startSubject,
+                onDismiss = { showStart = false },
+                onStart = { mode: TimerMode, sid, plan ->
+                    showStart = false
+                    if (Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED
+                    ) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    vm.start(mode, sid, plan)
+                    showTimer = true
+                },
+            )
         }
     }
 }
+
+@Composable
+private fun Placeholder(title: String) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun BottomBar(
+    tab: Tab, onTab: (Tab) -> Unit, fabColor: Color, running: Boolean, paused: Boolean,
+    onFab: () -> Unit, modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val fabOn = if (fabColor.luminance() > 0.55f) Color(0xFF1F1A16) else Color.White
+    Row(
+        modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Tab.entries.forEachIndexed { i, t ->
+                val on = t == tab
+                val shape = when {
+                    on -> RoundedCornerShape(999.dp)
+                    i == Tab.entries.lastIndex -> RoundedCornerShape(12.dp, 32.dp, 32.dp, 12.dp)
+                    else -> RoundedCornerShape(12.dp)
+                }
+                Box(
+                    Modifier.size(64.dp).shadow(2.dp, shape).clip(shape)
+                        .background(if (on) colors.primary else colors.primaryContainer)
+                        .clickable { onTab(t) }
+                        .semantics { contentDescription = t.label },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(t.icon, null, tint = if (on) colors.onPrimary else colors.onPrimaryContainer) }
+            }
+        }
+        val fabShape = RoundedCornerShape(32.dp)
+        Box(
+            Modifier.size(104.dp).shadow(6.dp, fabShape).clip(fabShape).background(fabColor).clickable(onClick = onFab)
+                .semantics { contentDescription = if (!running) "勉強を始める" else if (paused) "再開" else "一時停止" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(if (running && !paused) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, Modifier.size(52.dp), tint = fabOn)
+        }
+    }
+}
+
+private fun Color.luminance(): Float = 0.299f * red + 0.587f * green + 0.114f * blue

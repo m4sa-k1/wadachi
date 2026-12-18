@@ -1,0 +1,248 @@
+package me.m4sak1.wadachi.ui.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
+import me.m4sak1.wadachi.ui.common.eyebrowDate
+import me.m4sak1.wadachi.ui.common.hm
+import me.m4sak1.wadachi.ui.common.hmText
+import me.m4sak1.wadachi.ui.theme.SubjectColors
+import me.m4sak1.wadachi.ui.theme.WadachiTheme
+
+/** Home（docs/spec.md §4.2、デザインキャンバスの Main）。 */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@Composable
+fun HomeScreen(
+    onStartWithSubject: (String) -> Unit,
+    onOpenTimer: (() -> Unit)?,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: HomeViewModel = hiltViewModel(),
+) {
+    val st by viewModel.state.collectAsStateWithLifecycle()
+    val dark = isSystemInDarkTheme()
+    val colors = MaterialTheme.colorScheme
+    val (h, m) = hm(st.todaySec)
+    val goalSec = st.goalMinutes * 60L
+    val remainMin = ((goalSec - st.todaySec).coerceAtLeast(0) / 60)
+    val progress = if (goalSec > 0) (st.todaySec.toFloat() / goalSec).coerceIn(0f, 1f) else 0f
+
+    LazyColumn(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            start = 16.dp, end = 16.dp, top = 20.dp, bottom = 180.dp,
+        ),
+    ) {
+        item {
+            Row(
+                Modifier.fillMaxWidth().height(48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("wadachi", style = MaterialTheme.typography.titleLarge)
+                IconButton(
+                    onClick = onOpenSettings,
+                    modifier = Modifier.size(48.dp),
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = colors.surfaceContainer, contentColor = colors.onSurfaceVariant,
+                    ),
+                ) { Icon(Icons.Rounded.Settings, contentDescription = "設定") }
+            }
+        }
+        item {
+            Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(eyebrowDate(st.today), style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
+                Text("TODAY", style = WadachiTheme.text.screenTitle, modifier = Modifier.semantics { contentDescription = "今日の勉強" })
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    modifier = Modifier
+                        .then(if (onOpenTimer != null) Modifier.clickable(onClick = onOpenTimer) else Modifier)
+                        .semantics { contentDescription = "${h}時間${m}分" },
+                ) {
+                    if (h > 0) {
+                        Text("$h", style = WadachiTheme.text.hero)
+                        Text("h", style = WadachiTheme.text.heroUnit, color = colors.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, end = 10.dp, bottom = 12.dp))
+                    }
+                    Text("%02d".format(m).let { if (h > 0) it else "$m" }, style = WadachiTheme.text.hero)
+                    Text("m", style = WadachiTheme.text.heroUnit, color = colors.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+                }
+                LinearWavyProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp).semantics {
+                        contentDescription = "1日の目標の${(progress * 100).toInt()}%"
+                    },
+                    color = colors.primary,
+                    trackColor = colors.surfaceContainerHighest,
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(
+                        if (st.todaySec >= goalSec && goalSec > 0) "目標 ${hmText(goalSec)} を達成しました"
+                        else "目標 ${hmText(goalSec)} まで、あと ${hmText(remainMin * 60)}",
+                        style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+                    )
+                    Text("${(progress * 100).toInt()}%", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
+                }
+            }
+        }
+        item { WeekCard(st) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionTitle("すぐに始める")
+                if (st.subjects.isEmpty()) {
+                    Text("設定で科目を追加すると、ここから始められます", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                } else {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        st.subjects.forEach { s ->
+                            Row(
+                                Modifier.height(48.dp).clip(CircleShape).background(colors.surfaceContainerHigh)
+                                    .clickable { onStartWithSubject(s.id) }.padding(start = 16.dp, end = 20.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Box(Modifier.size(12.dp).clip(CircleShape).background(SubjectColors.color(s.colorKey, dark)))
+                                Text(s.name, style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item { SectionTitle("今日の記録") }
+        if (st.todaySessions.isEmpty()) {
+            item {
+                Text("まだ記録がありません", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+            }
+        } else {
+            val names = st.subjects.associate { it.id to it }
+            items(st.todaySessions.size) { i ->
+                val s = st.todaySessions[i]
+                val last = st.todaySessions.lastIndex
+                val shape = RoundedCornerShape(
+                    topStart = if (i == 0) 20.dp else 4.dp, topEnd = if (i == 0) 20.dp else 4.dp,
+                    bottomStart = if (i == last) 20.dp else 4.dp, bottomEnd = if (i == last) 20.dp else 4.dp,
+                )
+                val subject = names[s.subjectId]
+                Row(
+                    Modifier.fillMaxWidth().padding(top = if (i == 0) 0.dp else 2.dp)
+                        .clip(shape).background(colors.surfaceContainerLow).padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(SubjectColors.color(subject?.colorKey, dark)))
+                    Column(Modifier.weight(1f)) {
+                        Text(subject?.name ?: "未分類", style = MaterialTheme.typography.titleMedium)
+                        Text(sessionMeta(s), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                    Text(hmText(s.durationSec), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) =
+    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp))
+
+private fun sessionMeta(s: me.m4sak1.wadachi.data.db.SessionEntity): String {
+    val src = when (s.source) {
+        me.m4sak1.wadachi.data.db.SessionSource.STOPWATCH -> "ストップウォッチ"
+        me.m4sak1.wadachi.data.db.SessionSource.POMODORO -> "ポモドーロ"
+        me.m4sak1.wadachi.data.db.SessionSource.MANUAL -> return "手動入力"
+    }
+    val zone = ZoneId.systemDefault()
+    fun t(ms: Long): String = LocalTime.ofInstant(Instant.ofEpochMilli(ms), zone).let { "%d:%02d".format(it.hour, it.minute) }
+    return "$src · ${t(s.startedAt)}〜${t(s.endedAt)}"
+}
+
+@Composable
+private fun WeekCard(st: HomeState) {
+    val colors = MaterialTheme.colorScheme
+    val levels = listOf(
+        colors.surfaceContainerHighest, Color(0xFFFFB59C), Color(0xFFE9805A), Color(0xFFC9522A), Color(0xFFA8330F),
+    )
+    val days = listOf("M", "T", "W", "T", "F", "S", "S")
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.primaryContainer).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column {
+                Text("今週の轍", style = MaterialTheme.typography.titleLarge, color = colors.onPrimaryContainer)
+                Text("THIS WEEK", style = WadachiTheme.text.eyebrow, color = colors.onPrimaryContainer)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text("${st.streak}", style = WadachiTheme.text.statNumber, color = colors.onPrimaryContainer)
+                    Text(" 日連続", style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer, modifier = Modifier.padding(bottom = 4.dp))
+                }
+                Text("おまもり ${st.omamori}", style = MaterialTheme.typography.labelMedium, color = colors.onPrimaryContainer)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            st.week.forEachIndexed { i, c ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        Modifier.fillMaxWidth().aspectRatio(1f)
+                            .clip(if (c.isToday) CircleShape else RoundedCornerShape(12.dp))
+                            .background(if (c.isFuture) colors.surfaceContainerLow else levels[c.level])
+                            .semantics {
+                                contentDescription = when {
+                                    c.isToday -> "今日（${c.date.dayOfMonth}日）"
+                                    c.isFuture -> "これから"
+                                    c.level == 0 -> "お休み"
+                                    else -> "勉強した日"
+                                }
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (c.isToday) Text("${c.date.dayOfMonth}", color = Color.White, style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text(days[c.date.dayOfWeek.value - 1], style = WadachiTheme.text.eyebrow, color = colors.onPrimaryContainer)
+                }
+            }
+        }
+    }
+}
