@@ -17,11 +17,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -48,10 +53,75 @@ private enum class Dial(val label: String, val range: IntRange) {
     FOCUS("集中", 5..180), SHORT("休憩", 1..30), LONG("長い休憩", 1..30)
 }
 
-/** 計測開始シート（docs/spec.md §4.3、デザインキャンバスの Start）。 */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/**
+ * 計測開始シート（docs/spec.md §4.3、デザインキャンバスの Start）。
+ * FAB の形がそのまま広がってシートになり、閉じるときは FAB へ縮む。シートの中身は、広がるのに合わせて現れる。
+ */
 @Composable
 fun StartSheet(
+    visible: Boolean,
+    fabBounds: androidx.compose.ui.geometry.Rect?,
+    fabColor: Color,
+    subjects: List<SubjectEntity>,
+    pomodoro: PomodoroSettings,
+    initialSubjectId: String?,
+    onDismiss: () -> Unit,
+    onStart: (TimerMode, String?, PomodoroPlan?) -> Unit,
+) {
+    val p by androidx.compose.animation.core.animateFloatAsState(
+        if (visible) 1f else 0f,
+        androidx.compose.animation.core.tween(380, easing = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)),
+        label = "startSheet",
+    )
+    if (!visible && p <= 0.001f) return
+    androidx.activity.compose.BackHandler(enabled = visible, onBack = onDismiss)
+    val colors = MaterialTheme.colorScheme
+    val to = colors.surfaceContainerLow
+    var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    Box(Modifier.fillMaxSize()) {
+        // 背後を暗くする。押すと閉じる
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f * p))
+                .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, onClick = onDismiss),
+        )
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().widthIn(max = 640.dp)
+                .onGloballyPositioned { origin = it.positionInRoot() }
+                .drawBehind {
+                    val fb = fabBounds ?: androidx.compose.ui.geometry.Rect(size.width / 2 - 52.dp.toPx(), size.height - 24.dp.toPx() - 104.dp.toPx(), size.width / 2 + 52.dp.toPx(), size.height - 24.dp.toPx())
+                    fun lerp(a: Float, b: Float) = a + (b - a) * p
+                    val l = lerp(fb.left - origin.x, 0f); val t = lerp(fb.top - origin.y, 0f)
+                    val r = lerp(fb.right - origin.x, size.width); val b = lerp(fb.bottom - origin.y, size.height)
+                    val top = lerp(32.dp.toPx(), 28.dp.toPx()); val bottom = lerp(32.dp.toPx(), 0f)
+                    val path = androidx.compose.ui.graphics.Path().apply {
+                        addRoundRect(androidx.compose.ui.geometry.RoundRect(
+                            l, t, r, b,
+                            androidx.compose.ui.geometry.CornerRadius(top), androidx.compose.ui.geometry.CornerRadius(top),
+                            androidx.compose.ui.geometry.CornerRadius(bottom), androidx.compose.ui.geometry.CornerRadius(bottom),
+                        ))
+                    }
+                    drawPath(path, androidx.compose.ui.graphics.lerp(fabColor, to, p))
+                }
+                .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, onClick = {}),
+        ) {
+            Column(Modifier.graphicsLayer { alpha = ((p - 0.35f) / 0.65f).coerceIn(0f, 1f) }) {
+                // つまみ。下へ引くと閉じる
+                Box(
+                    Modifier.fillMaxWidth().height(32.dp).pointerInput(Unit) {
+                        var drag = 0f
+                        detectVerticalDragGestures(onDragStart = { drag = 0f }, onDragEnd = { if (drag > 60.dp.toPx()) onDismiss() }) { _, dy -> drag += dy }
+                    },
+                    contentAlignment = Alignment.Center,
+                ) { Box(Modifier.size(width = 32.dp, height = 4.dp).clip(CircleShape).background(colors.onSurfaceVariant.copy(alpha = 0.4f))) }
+                StartSheetContent(subjects, pomodoro, initialSubjectId, onDismiss, onStart)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StartSheetContent(
     subjects: List<SubjectEntity>,
     pomodoro: PomodoroSettings,
     initialSubjectId: String?,
@@ -68,11 +138,7 @@ fun StartSheet(
     var long by remember { mutableIntStateOf(pomodoro.longBreakMinutes) }
     val subject = subjects.firstOrNull { it.id == subjectId }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = colors.surfaceContainerLow,
-    ) {
+    run {
         Column(
             Modifier.navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -105,14 +171,19 @@ fun StartSheet(
                 }
             }
 
+            Column {
             Row(Modifier.fillMaxWidth().semantics { contentDescription = "計測方法" }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 ModeButton("ストップウォッチ", mode == TimerMode.STOPWATCH, RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 8.dp, bottomEnd = 8.dp), Modifier.weight(1f)) { mode = TimerMode.STOPWATCH }
                 ModeButton("ポモドーロ", mode == TimerMode.POMODORO, RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 28.dp, bottomEnd = 28.dp), Modifier.weight(1f)) { mode = TimerMode.POMODORO }
             }
 
-            if (mode == TimerMode.POMODORO) {
+            androidx.compose.animation.AnimatedVisibility(
+                mode == TimerMode.POMODORO,
+                enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
+            ) {
                 val value = when (dial) { Dial.FOCUS -> focus; Dial.SHORT -> short; Dial.LONG -> long }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text("$value", style = WadachiTheme.text.hero.copy(fontSize = 56.sp, lineHeight = 60.sp))
                         Text(" min", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
@@ -135,6 +206,7 @@ fun StartSheet(
                         }
                     }
                 }
+            }
             }
 
             Button(

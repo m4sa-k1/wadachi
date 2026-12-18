@@ -28,11 +28,13 @@ class MainActivity : ComponentActivity() {
 
     private var openStart by mutableStateOf(false)
     private var adjustSignal by mutableStateOf(0)
+    private var openTimerSignal by mutableStateOf(0)
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(me.m4sak1.wadachi.reminder.ReminderReceiver.EXTRA_OPEN_START, false)) openStart = true
         if (intent.getBooleanExtra(me.m4sak1.wadachi.service.TimerNotifier.EXTRA_ADJUST_END, false)) adjustSignal++
+        if (intent.getBooleanExtra(me.m4sak1.wadachi.service.TimerNotifier.EXTRA_OPEN_TIMER, false)) openTimerSignal++
     }
 
     private val settingsLoaded = MutableStateFlow(false)
@@ -45,6 +47,7 @@ class MainActivity : ComponentActivity() {
         timer.resumeServiceIfNeeded()
         if (intent?.getBooleanExtra(me.m4sak1.wadachi.reminder.ReminderReceiver.EXTRA_OPEN_START, false) == true) openStart = true
         if (intent?.getBooleanExtra(me.m4sak1.wadachi.service.TimerNotifier.EXTRA_ADJUST_END, false) == true) adjustSignal++
+        if (intent?.getBooleanExtra(me.m4sak1.wadachi.service.TimerNotifier.EXTRA_OPEN_TIMER, false) == true) openTimerSignal++
         setContent {
             val settings by settingsRepo.settings.collectAsState(initial = AppSettings())
             val loaded by settingsRepo.settings.let { f -> androidx.compose.runtime.produceState(false) { f.collect { value = true; settingsLoaded.value = true } } }
@@ -55,7 +58,7 @@ class MainActivity : ComponentActivity() {
                 DarkMode.DARK -> true
             }
             WadachiTheme(darkTheme = dark) {
-                WadachiRoot(openStart = openStart, onOpenStartHandled = { openStart = false }, adjustSignal = adjustSignal)
+                WadachiRoot(openStart = openStart, onOpenStartHandled = { openStart = false }, adjustSignal = adjustSignal, openTimerSignal = openTimerSignal)
                 if (loaded && !splashDone) {
                     if (settings.splash) me.m4sak1.wadachi.ui.splash.SplashOverlay(onFinished = { splashDone = true })
                     else androidx.compose.runtime.LaunchedEffect(Unit) { splashDone = true }

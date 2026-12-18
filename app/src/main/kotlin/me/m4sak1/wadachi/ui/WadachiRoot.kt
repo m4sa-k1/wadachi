@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.togetherWith
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -101,7 +102,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 
 /** 画面の入り口。下部のナビと FAB、計測開始シート、計測画面をつなぐ。 */
 @Composable
-fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {}, adjustSignal: Int = 0, vm: TimerViewModel = hiltViewModel()) {
+fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {}, adjustSignal: Int = 0, openTimerSignal: Int = 0, vm: TimerViewModel = hiltViewModel()) {
     val timer by vm.timer.collectAsStateWithLifecycle()
     val subjects by vm.subjects.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
@@ -125,6 +126,10 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
 
     // 止め忘れの通知の「時刻を直す」から開いたとき、計測画面を出す
     LaunchedEffect(adjustSignal, timer != null) { if (adjustSignal > 0 && timer != null) showTimer = true }
+    // 通知を押したときは、計測画面を開く
+    LaunchedEffect(openTimerSignal, timer != null) { if (openTimerSignal > 0 && timer != null) showTimer = true }
+    val rootSnackbar = remember { androidx.compose.material3.SnackbarHostState() }
+    val rootScope = androidx.compose.runtime.rememberCoroutineScope()
 
     // 計測が終わったら、計測画面を閉じる
     LaunchedEffect(timer == null) { if (timer == null) showTimer = false }
@@ -188,13 +193,16 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                     timer = (t ?: lastTimer)!!, subjects = subjects, nowProvider = vm::now,
                     onBack = { showTimer = false },
                     onTogglePause = vm::togglePause, onNextPhase = vm::nextPhase,
-                    onFinish = { save, sid, memo, endAt -> vm.finish(save, sid, memo, endAt) },
+                    onFinish = { save, sid, memo, endAt ->
+                        vm.finish(save, sid, memo, endAt)
+                        rootScope.launch { rootSnackbar.showSnackbar(if (save) "記録しました" else "記録を捨てました", duration = androidx.compose.material3.SnackbarDuration.Short) }
+                    },
                     adjustSignal = adjustSignal,
                 )
             }
         } else {
             val rail = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
-            val fabClick = { if (t != null) vm.togglePause() else { startSubject = null; showStart = true } }
+            val fabClick = { if (t != null) showTimer = true else { startSubject = null; showStart = true } }
             Row(Modifier.fillMaxSize()) {
               if (rail) NavRail(
                 tab = tab, onTab = { tab = it }, fabColor = Color(settings.fabColor),
@@ -236,26 +244,12 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
         }
         }
 
-        // FAB の形が、計測開始シートの形へ広がる（閉じるときは逆に、FAB へ縮む）
-        val morph by androidx.compose.animation.core.animateFloatAsState(
-            if (showStart && timer == null) 1f else 0f,
-            androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)),
-            label = "fabMorph",
-        )
-        val fb = fabBounds
-        if (morph > 0.001f && fb != null) {
-            val from = Color(settings.fabColor); val to = MaterialTheme.colorScheme.surfaceContainerLow
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val top = size.height * 0.38f
-                val l = androidx.compose.ui.util.lerp(fb.left, 0f, morph); val t = androidx.compose.ui.util.lerp(fb.top, top, morph)
-                val r = androidx.compose.ui.util.lerp(fb.right, size.width, morph); val b = androidx.compose.ui.util.lerp(fb.bottom, size.height, morph)
-                val rad = androidx.compose.ui.util.lerp(32.dp.toPx(), 28.dp.toPx(), morph)
-                drawRoundRect(androidx.compose.ui.graphics.lerp(from, to, morph), androidx.compose.ui.geometry.Offset(l, t), androidx.compose.ui.geometry.Size(r - l, b - t), androidx.compose.ui.geometry.CornerRadius(rad))
-            }
+        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
+            androidx.compose.material3.SnackbarHost(rootSnackbar, Modifier.padding(bottom = 96.dp, start = 16.dp, end = 16.dp))
         }
-
-        if (showStart && timer == null) {
+        run {
             StartSheet(
+                visible = showStart && timer == null, fabBounds = fabBounds, fabColor = Color(settings.fabColor),
                 subjects = subjects, pomodoro = settings.pomodoro, initialSubjectId = startSubject,
                 onDismiss = { showStart = false },
                 onStart = { mode: TimerMode, sid, plan ->
@@ -295,9 +289,9 @@ private fun NavRail(
         val fabShape = RoundedCornerShape(28.dp)
         Box(
             Modifier.size(80.dp).onGloballyPositioned { onFabBounds(it.boundsInRoot()) }.shadow(6.dp, fabShape).clip(fabShape).background(fabColor).clickable(onClick = onFab)
-                .semantics { contentDescription = if (!running) "勉強を始める" else if (paused) "再開" else "一時停止" },
+                .semantics { contentDescription = if (!running) "勉強を始める" else "計測画面を開く" },
             contentAlignment = Alignment.Center,
-        ) { Icon(if (running && !paused) Sym.Pause else Sym.PlayArrow, null, Modifier.size(44.dp), tint = fabOn) }
+        ) { Icon(if (running) Sym.Timer else Sym.PlayArrow, null, Modifier.size(44.dp), tint = fabOn) }
         androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Tab.entries.forEachIndexed { i, t -> NavTabButton(t, i, Tab.entries.size, t == tab, vertical = true) { onTab(t) } }
         }
@@ -322,10 +316,10 @@ private fun BottomBar(
         val fabShape = RoundedCornerShape(32.dp)
         Box(
             Modifier.size(104.dp).onGloballyPositioned { onFabBounds(it.boundsInRoot()) }.shadow(6.dp, fabShape).clip(fabShape).background(fabColor).clickable(onClick = onFab)
-                .semantics { contentDescription = if (!running) "勉強を始める" else if (paused) "再開" else "一時停止" },
+                .semantics { contentDescription = if (!running) "勉強を始める" else "計測画面を開く" },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (running && !paused) Sym.Pause else Sym.PlayArrow, null, Modifier.size(52.dp), tint = fabOn)
+            Icon(if (running) Sym.Timer else Sym.PlayArrow, null, Modifier.size(52.dp), tint = fabOn)
         }
     }
 }

@@ -168,8 +168,10 @@ fun LogScreen(
                         existing = if (adding) null else r, subjects = st.subjects, defaultDate = st.today, inline = true,
                         onDismiss = { adding = false; editing = null },
                         onSave = { sid, s, e, d, memo ->
+                            val wasAdding = adding
                             if (adding) vm.addManual(sid, s, e, memo) else if (r != null) vm.saveEdit(r.id, sid, s, e, d, memo)
                             adding = false; editing = null
+                            scope.launch { snackbar.showSnackbar(if (wasAdding) "記録しました" else "保存しました", duration = SnackbarDuration.Short) }
                         },
                         onDelete = if (adding || r == null) null else ({
                             vm.delete(r.id); editing = null
@@ -190,13 +192,13 @@ fun LogScreen(
     if (adding && !wide) EditSheet(
         existing = null, subjects = st.subjects, defaultDate = st.today,
         onDismiss = { adding = false },
-        onSave = { sid, s, e, _, memo -> vm.addManual(sid, s, e, memo); adding = false },
+        onSave = { sid, s, e, _, memo -> vm.addManual(sid, s, e, memo); adding = false; scope.launch { snackbar.showSnackbar("記録しました", duration = SnackbarDuration.Short) } },
     )
     editing?.takeIf { !wide }?.let { r ->
         EditSheet(
             existing = r, subjects = st.subjects, defaultDate = st.today,
             onDismiss = { editing = null },
-            onSave = { sid, s, e, d, memo -> vm.saveEdit(r.id, sid, s, e, d, memo); editing = null },
+            onSave = { sid, s, e, d, memo -> vm.saveEdit(r.id, sid, s, e, d, memo); editing = null; scope.launch { snackbar.showSnackbar("保存しました", duration = SnackbarDuration.Short) } },
             onDelete = {
                 vm.delete(r.id); editing = null
                 scope.launch {

@@ -32,6 +32,7 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
         const val ACTION_NEXT = "me.m4sak1.wadachi.NEXT"
         const val ACTION_KEEP = "me.m4sak1.wadachi.KEEP"
         const val EXTRA_ADJUST_END = "adjust_end"
+        const val EXTRA_OPEN_TIMER = "open_timer"
         const val ACTION_GOAL_CLOSE = "me.m4sak1.wadachi.GOAL_CLOSE"
         private const val TERRACOTTA = 0xFFA8330F.toInt()
     }
@@ -62,7 +63,7 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
     }
 
     private fun openApp(): PendingIntent = PendingIntent.getActivity(
-        context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        context, 0, Intent(context, MainActivity::class.java).putExtra(EXTRA_OPEN_TIMER, true).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
