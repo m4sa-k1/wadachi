@@ -231,7 +231,7 @@ private fun TimeButton(label: String, minute: Int, shape: RoundedCornerShape, mo
 
 /** 時刻の選択。時と分（5分刻み）をダイヤルで回す。 */
 @Composable
-private fun TimeDialog(title: String, initial: Int, onDismiss: () -> Unit, onOk: (Int) -> Unit) {
+fun TimeDialog(title: String, initial: Int, onDismiss: () -> Unit, onOk: (Int) -> Unit) {
     var hour by remember { mutableStateOf(initial / 60) }
     var minute by remember { mutableStateOf((initial % 60) / 5) } // 5分刻み
     AlertDialog(

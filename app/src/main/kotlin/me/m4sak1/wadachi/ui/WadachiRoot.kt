@@ -50,6 +50,7 @@ import me.m4sak1.wadachi.ui.home.HomeScreen
 import me.m4sak1.wadachi.ui.log.LogScreen
 import me.m4sak1.wadachi.ui.settings.GoalScreen
 import me.m4sak1.wadachi.ui.settings.PomodoroScreen
+import me.m4sak1.wadachi.ui.settings.RemindersScreen
 import me.m4sak1.wadachi.ui.settings.SettingsScreen
 import me.m4sak1.wadachi.ui.start.StartSheet
 import me.m4sak1.wadachi.ui.subjects.SubjectsScreen
@@ -57,7 +58,7 @@ import me.m4sak1.wadachi.ui.timer.TimerScreen
 import me.m4sak1.wadachi.ui.trail.TrailScreen
 import me.m4sak1.wadachi.ui.timer.TimerViewModel
 
-private enum class SubScreen { NONE, SETTINGS, SUBJECTS, GOAL, POMODORO }
+private enum class SubScreen { NONE, SETTINGS, SUBJECTS, GOAL, POMODORO, REMINDERS }
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     HOME("ホーム", Icons.Rounded.Home),
@@ -67,7 +68,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 
 /** 画面の入り口。下部のナビと FAB、計測開始シート、計測画面をつなぐ。 */
 @Composable
-fun WadachiRoot(vm: TimerViewModel = hiltViewModel()) {
+fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {}, vm: TimerViewModel = hiltViewModel()) {
     val timer by vm.timer.collectAsStateWithLifecycle()
     val subjects by vm.subjects.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
@@ -79,6 +80,11 @@ fun WadachiRoot(vm: TimerViewModel = hiltViewModel()) {
     val context = androidx.compose.ui.platform.LocalContext.current
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    // リマインダーの「始める」から開いたとき
+    LaunchedEffect(openStart) {
+        if (openStart) { if (timer == null) { startSubject = null; showStart = true }; onOpenStartHandled() }
+    }
 
     // 計測が終わったら、計測画面を閉じる
     LaunchedEffect(timer == null) { if (timer == null) showTimer = false }
@@ -101,9 +107,10 @@ fun WadachiRoot(vm: TimerViewModel = hiltViewModel()) {
                 when (screen) {
                     SubScreen.SETTINGS -> SettingsScreen(
                         onBack = { screen = SubScreen.NONE }, onSubjects = { screen = SubScreen.SUBJECTS },
-                        onGoal = { screen = SubScreen.GOAL }, onPomodoro = { screen = SubScreen.POMODORO },
+                        onGoal = { screen = SubScreen.GOAL }, onPomodoro = { screen = SubScreen.POMODORO }, onReminders = { screen = SubScreen.REMINDERS },
                     )
                     SubScreen.GOAL -> GoalScreen(onBack = { screen = SubScreen.SETTINGS })
+                    SubScreen.REMINDERS -> RemindersScreen(onBack = { screen = SubScreen.SETTINGS })
                     SubScreen.POMODORO -> PomodoroScreen(onBack = { screen = SubScreen.SETTINGS })
                     else -> SubjectsScreen(onBack = { screen = SubScreen.SETTINGS })
                 }

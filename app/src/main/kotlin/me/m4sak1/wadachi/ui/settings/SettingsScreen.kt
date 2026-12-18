@@ -92,6 +92,7 @@ fun SettingsScreen(
     onSubjects: () -> Unit,
     onGoal: () -> Unit,
     onPomodoro: () -> Unit,
+    onReminders: () -> Unit,
     modifier: Modifier = Modifier,
     vm: SettingsViewModel = hiltViewModel(),
 ) {
@@ -109,7 +110,7 @@ fun SettingsScreen(
             Item(Icons.Rounded.Timer, "ポモドーロ", "集中・休憩・セット数", "${s.pomodoro.focusMinutes} / ${s.pomodoro.shortBreakMinutes} / ${s.pomodoro.longBreakMinutes}", onClick = onPomodoro),
         ),
         "通知" to listOf(
-            Item(Icons.Rounded.Notifications, "リマインダー", "目標を達成した日は通知しない", "準備中"),
+            Item(Icons.Rounded.Notifications, "リマインダー", "目標を達成した日は通知しない", "", onClick = onReminders),
             Item(Icons.Rounded.HourglassBottom, "止め忘れの確認", "長く計測が続いたら通知で確かめる", "${s.overrunCheckHours}時間", onClick = { picker = Picker.OVERRUN }),
             Item(Icons.Rounded.Vibration, "振動", "ポモドーロの切り替えで振動する", primary = false, switch = s.vibration, onSwitch = { v -> vm.update { it.copy(vibration = v) } }),
         ),

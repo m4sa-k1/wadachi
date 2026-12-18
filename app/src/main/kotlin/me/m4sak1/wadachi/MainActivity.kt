@@ -7,6 +7,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import me.m4sak1.wadachi.data.settings.AppSettings
 import me.m4sak1.wadachi.data.settings.DarkMode
 import me.m4sak1.wadachi.data.settings.SettingsRepository
@@ -21,10 +23,18 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var timer: TimerController
     @Inject lateinit var settingsRepo: SettingsRepository
 
+    private var openStart by mutableStateOf(false)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(me.m4sak1.wadachi.reminder.ReminderReceiver.EXTRA_OPEN_START, false)) openStart = true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         timer.resumeServiceIfNeeded()
+        if (intent?.getBooleanExtra(me.m4sak1.wadachi.reminder.ReminderReceiver.EXTRA_OPEN_START, false) == true) openStart = true
         setContent {
             val settings by settingsRepo.settings.collectAsState(initial = AppSettings())
             val dark = when (settings.darkMode) {
@@ -33,7 +43,7 @@ class MainActivity : ComponentActivity() {
                 DarkMode.DARK -> true
             }
             WadachiTheme(darkTheme = dark) {
-                WadachiRoot()
+                WadachiRoot(openStart = openStart, onOpenStartHandled = { openStart = false })
             }
         }
     }
