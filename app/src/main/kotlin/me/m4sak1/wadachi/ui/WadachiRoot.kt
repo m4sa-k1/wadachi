@@ -1,6 +1,7 @@
 package me.m4sak1.wadachi.ui
 
 import me.m4sak1.wadachi.ui.common.Sym
+import me.m4sak1.wadachi.ui.common.notice
 
 import android.Manifest
 import android.os.Build
@@ -203,7 +204,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                     onTogglePause = vm::togglePause, onNextPhase = vm::nextPhase,
                     onFinish = { save, sid, memo, endAt ->
                         vm.finish(save, sid, memo, endAt)
-                        rootScope.launch { rootSnackbar.showSnackbar(if (save) "記録しました" else "記録を捨てました", duration = androidx.compose.material3.SnackbarDuration.Short) }
+                        rootScope.launch { rootSnackbar.notice(if (save) "記録しました" else "記録を捨てました", if (save) Sym.Check else Sym.Delete) }
                     },
                     adjustSignal = adjustSignal,
                 )
@@ -255,7 +256,9 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
         }
 
         Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-            androidx.compose.material3.SnackbarHost(rootSnackbar, Modifier.padding(bottom = 96.dp, start = 16.dp, end = 16.dp))
+            // 下のナビ（FAB）に重ならない高さに出す
+            val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
+            me.m4sak1.wadachi.ui.common.NoticeHost(rootSnackbar, Modifier.padding(bottom = if (narrow) 140.dp else 24.dp, start = 16.dp, end = 16.dp))
         }
         run {
             StartSheet(

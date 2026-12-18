@@ -32,10 +32,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import me.m4sak1.wadachi.ui.common.notice
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -159,7 +158,7 @@ fun LogScreen(
                 }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = (if (widthDp >= 600) 24.dp else 140.dp) + bottomBar, start = 16.dp, end = 16.dp))
+        me.m4sak1.wadachi.ui.common.NoticeHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = (if (widthDp >= 600) 24.dp else 140.dp) + bottomBar, start = 16.dp, end = 16.dp))
     }
     if (wide) Box(
         Modifier.weight(1f).fillMaxSize().padding(top = 12.dp + me.m4sak1.wadachi.ui.common.topInset(), end = 16.dp, bottom = 24.dp + me.m4sak1.wadachi.ui.common.bottomInset())
@@ -176,12 +175,12 @@ fun LogScreen(
                             val wasAdding = adding
                             if (adding) vm.addManual(sid, s, e, memo) else if (r != null) vm.saveEdit(r.id, sid, s, e, d, memo)
                             adding = false; editing = null
-                            scope.launch { snackbar.showSnackbar(if (wasAdding) "記録しました" else "保存しました", duration = SnackbarDuration.Short) }
+                            scope.launch { snackbar.notice(if (wasAdding) "記録しました" else "保存しました") }
                         },
                         onDelete = if (adding || r == null) null else ({
                             vm.delete(r.id); editing = null
                             scope.launch {
-                                val res = snackbar.showSnackbar("記録を削除しました", "元に戻す", duration = SnackbarDuration.Short)
+                                val res = snackbar.notice("記録を削除しました", Sym.Delete, "元に戻す")
                                 if (res == SnackbarResult.ActionPerformed) vm.undoDelete(r.id)
                             }
                         }),
@@ -197,17 +196,17 @@ fun LogScreen(
     if (adding && !wide) EditSheet(
         existing = null, subjects = st.subjects, defaultDate = st.today,
         onDismiss = { adding = false },
-        onSave = { sid, s, e, _, memo -> vm.addManual(sid, s, e, memo); adding = false; scope.launch { snackbar.showSnackbar("記録しました", duration = SnackbarDuration.Short) } },
+        onSave = { sid, s, e, _, memo -> vm.addManual(sid, s, e, memo); adding = false; scope.launch { snackbar.notice("記録しました") } },
     )
     editing?.takeIf { !wide }?.let { r ->
         EditSheet(
             existing = r, subjects = st.subjects, defaultDate = st.today,
             onDismiss = { editing = null },
-            onSave = { sid, s, e, d, memo -> vm.saveEdit(r.id, sid, s, e, d, memo); editing = null; scope.launch { snackbar.showSnackbar("保存しました", duration = SnackbarDuration.Short) } },
+            onSave = { sid, s, e, d, memo -> vm.saveEdit(r.id, sid, s, e, d, memo); editing = null; scope.launch { snackbar.notice("保存しました") } },
             onDelete = {
                 vm.delete(r.id); editing = null
                 scope.launch {
-                    val res = snackbar.showSnackbar("記録を削除しました", "元に戻す", duration = SnackbarDuration.Short)
+                    val res = snackbar.notice("記録を削除しました", Sym.Delete, "元に戻す")
                     if (res == SnackbarResult.ActionPerformed) vm.undoDelete(r.id)
                 }
             },
