@@ -65,8 +65,10 @@ fun TimerScreen(
     onBack: () -> Unit,
     onTogglePause: () -> Unit,
     onNextPhase: () -> Unit,
-    onFinish: (save: Boolean, subjectId: String?, memo: String?) -> Unit,
+    onFinish: (save: Boolean, subjectId: String?, memo: String?, endAt: Long?) -> Unit,
     modifier: Modifier = Modifier,
+    /** 止め忘れの通知の「時刻を直す」から開いたとき、終了時刻の選択を最初から開く。 */
+    adjustSignal: Int = 0,
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = isSystemInDarkTheme()
@@ -75,6 +77,10 @@ fun TimerScreen(
         while (true) { value = nowProvider(); delay(250) }
     }
     var showFinish by remember { mutableStateOf(false) }
+    var endAt by remember { mutableStateOf<Long?>(null) }
+    var pickEnd by remember { mutableStateOf(false) }
+    var endError by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(adjustSignal) { if (adjustSignal > 0) { showFinish = true; pickEnd = true } }
     val subject = subjects.firstOrNull { it.id == timer.subjectId }
     val pomodoro = timer.mode == TimerMode.POMODORO
     val remaining = timer.remainingMs(now)
@@ -205,12 +211,29 @@ fun TimerScreen(
     }
 
     if (showFinish) FinishDialog(
-        focusSec = timer.focusMs(now) / 1000,
+        focusSec = timer.focusMs(endAt ?: now) / 1000,
         subjects = subjects, initialSubjectId = timer.subjectId,
-        onDismiss = { showFinish = false },
-        onSave = { sid, memo -> showFinish = false; onFinish(true, sid, memo) },
-        onDiscard = { showFinish = false; onFinish(false, null, null) },
+        endAt = endAt, endError = endError,
+        onPickEnd = { pickEnd = true },
+        onDismiss = { showFinish = false; endAt = null; endError = false },
+        onSave = { sid, memo -> showFinish = false; onFinish(true, sid, memo, endAt) },
+        onDiscard = { showFinish = false; onFinish(false, null, null, null) },
     )
+    if (pickEnd) {
+        val zone = java.time.ZoneId.systemDefault()
+        val cur = java.time.Instant.ofEpochMilli(endAt ?: now).atZone(zone).toLocalTime()
+        me.m4sak1.wadachi.ui.log.TimeDialog(
+            title = "終了時刻", initial = cur.hour * 60 + cur.minute,
+            onDismiss = { pickEnd = false },
+            onOk = { minute ->
+                pickEnd = false
+                // いちばん近い過去の、その時刻にする
+                var c = java.time.LocalDate.now(zone).atTime(minute / 60, minute % 60).atZone(zone).toInstant().toEpochMilli()
+                if (c > now) c -= 24 * 3_600_000L
+                if (c <= timer.startedAt) endError = true else { endAt = c; endError = false }
+            },
+        )
+    }
 }
 
 private fun nextText(t: ActiveTimer): String = when {
@@ -225,6 +248,9 @@ private fun FinishDialog(
     focusSec: Long,
     subjects: List<SubjectEntity>,
     initialSubjectId: String?,
+    endAt: Long?,
+    endError: Boolean,
+    onPickEnd: () -> Unit,
     onDismiss: () -> Unit,
     onSave: (String?, String?) -> Unit,
     onDiscard: () -> Unit,
@@ -239,6 +265,14 @@ private fun FinishDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(hmText(focusSec).let { if (focusSec < 60) "${focusSec}秒" else it }, style = MaterialTheme.typography.headlineSmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        endAt?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalTime().let { t -> "終了 %d:%02d".format(t.hour, t.minute) } } ?: "いま終える",
+                        style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onPickEnd) { Text("終了時刻を直す") }
+                }
+                if (endError) Text("開始より前の時刻は選べません", style = MaterialTheme.typography.bodySmall, color = colors.error)
                 if (initialSubjectId == null && subjects.isNotEmpty()) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         subjects.forEach { s ->

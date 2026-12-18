@@ -49,9 +49,9 @@ class TimerViewModel @Inject constructor(
     fun nextPhase() { viewModelScope.launch { controller.nextPhase() } }
 
     /** 終えて保存する。[onDone] には保存した秒数（捨てたときは null）を渡す。 */
-    fun finish(save: Boolean, subjectId: String?, memo: String?, onDone: (Long?) -> Unit = {}) {
+    fun finish(save: Boolean, subjectId: String?, memo: String?, endAt: Long? = null, onDone: (Long?) -> Unit = {}) {
         viewModelScope.launch {
-            onDone(controller.finish(save, subjectId, memo, useSubject = true))
+            onDone(controller.finish(save, subjectId, memo, useSubject = true, endAt = endAt))
         }
     }
 }

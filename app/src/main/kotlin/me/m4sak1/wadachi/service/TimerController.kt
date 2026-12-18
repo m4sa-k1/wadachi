@@ -111,9 +111,9 @@ class TimerController @Inject constructor(
      * 終える。[save] が false なら捨てる。保存するときは、科目と一言を渡せる。
      * 保存した記録の長さ（秒）を返す。捨てた・計測がなかったときは null。
      */
-    suspend fun finish(save: Boolean, subjectId: String? = null, memo: String? = null, useSubject: Boolean = false): Long? {
+    suspend fun finish(save: Boolean, subjectId: String? = null, memo: String? = null, useSubject: Boolean = false, endAt: Long? = null): Long? {
         val t = _state.value ?: return null
-        val draft = t.finish(now())
+        val draft = t.finish(endAt ?: now())
         mutate { null }
         if (!save || draft.durationSec <= 0) return null
         sessions.add(

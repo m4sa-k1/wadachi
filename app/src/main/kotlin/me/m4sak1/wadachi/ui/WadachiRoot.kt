@@ -67,7 +67,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
 
 /** 画面の入り口。下部のナビと FAB、計測開始シート、計測画面をつなぐ。 */
 @Composable
-fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {}, vm: TimerViewModel = hiltViewModel()) {
+fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {}, adjustSignal: Int = 0, vm: TimerViewModel = hiltViewModel()) {
     val timer by vm.timer.collectAsStateWithLifecycle()
     val subjects by vm.subjects.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
@@ -87,6 +87,9 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
     LaunchedEffect(openStart) {
         if (openStart) { if (timer == null) { startSubject = null; showStart = true }; onOpenStartHandled() }
     }
+
+    // 止め忘れの通知の「時刻を直す」から開いたとき、計測画面を出す
+    LaunchedEffect(adjustSignal, timer != null) { if (adjustSignal > 0 && timer != null) showTimer = true }
 
     // 計測が終わったら、計測画面を閉じる
     LaunchedEffect(timer == null) { if (timer == null) showTimer = false }
@@ -131,7 +134,8 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                     timer = t, subjects = subjects, nowProvider = vm::now,
                     onBack = { showTimer = false },
                     onTogglePause = vm::togglePause, onNextPhase = vm::nextPhase,
-                    onFinish = { save, sid, memo -> vm.finish(save, sid, memo) },
+                    onFinish = { save, sid, memo, endAt -> vm.finish(save, sid, memo, endAt) },
+                    adjustSignal = adjustSignal,
                 )
             }
         } else {

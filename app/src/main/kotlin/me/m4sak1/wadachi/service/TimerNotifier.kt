@@ -31,6 +31,7 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
         const val ACTION_FINISH = "me.m4sak1.wadachi.FINISH"
         const val ACTION_NEXT = "me.m4sak1.wadachi.NEXT"
         const val ACTION_KEEP = "me.m4sak1.wadachi.KEEP"
+        const val EXTRA_ADJUST_END = "adjust_end"
         const val ACTION_GOAL_CLOSE = "me.m4sak1.wadachi.GOAL_CLOSE"
         private const val TERRACOTTA = 0xFFA8330F.toInt()
     }
@@ -171,6 +172,16 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
             .setContentText("${hours}時間たちました。続けますか？")
             .addAction(action(ACTION_KEEP, "続ける"))
             .addAction(action(ACTION_FINISH, "ここで終える"))
+            .addAction(
+                NotificationCompat.Action.Builder(
+                    0, "時刻を直す",
+                    PendingIntent.getActivity(
+                        context, 7, Intent(context, MainActivity::class.java).putExtra(EXTRA_ADJUST_END, true)
+                            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    ),
+                ).build(),
+            )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
         nm.notify(ID_OVERRUN, n)
