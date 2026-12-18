@@ -72,6 +72,8 @@ fun EditSheet(
     onDismiss: () -> Unit,
     onSave: (subjectId: String?, startedAt: Long, endedAt: Long, durationSec: Long, memo: String?) -> Unit,
     onDelete: (() -> Unit)? = null,
+    /** true なら、シートにせず、置かれた場所にそのまま出す（タブレットの右のペイン）。 */
+    inline: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = isSystemInDarkTheme()
@@ -103,13 +105,9 @@ fun EditSheet(
     val shownSec = if (timesChanged) spanSec else existing!!.durationSec
     val (h, m) = hm(shownSec)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = colors.surfaceContainerLow,
-    ) {
+    val body: @Composable () -> Unit = {
         Column(
-            Modifier.navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp),
+            Modifier.then(if (inline) Modifier.padding(top = 20.dp) else Modifier.navigationBarsPadding()).padding(horizontal = 20.dp).padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -187,6 +185,11 @@ fun EditSheet(
             ) { Text("保存する") }
         }
     }
+    if (inline) body() else ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.surfaceContainerLow,
+    ) { body() }
 
     pickTime?.let { isStart ->
         TimeDialog(

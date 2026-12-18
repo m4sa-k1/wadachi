@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -85,7 +86,10 @@ fun LogScreen(
     var adding by remember { mutableStateOf(false) }
     var jump by remember { mutableStateOf(false) }
 
-    Box(modifier.fillMaxSize()) {
+    val widthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val wide = widthDp >= 840
+    Row(modifier.fillMaxSize()) {
+    Box(Modifier.weight(1f).fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             Row(
                 Modifier.fillMaxWidth().height(64.dp).padding(top = 12.dp),
@@ -95,7 +99,7 @@ fun LogScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val tint = IconButtonDefaults.iconButtonColors(containerColor = colors.surfaceContainer, contentColor = colors.onSurfaceVariant)
                     IconButton({ jump = true }, enabled = st.groups.isNotEmpty(), colors = tint) { Icon(Sym.CalendarMonth, "日付へ移動") }
-                    IconButton({ adding = true }, colors = tint) { Icon(Sym.Add, "記録を手動で追加") }
+                    IconButton({ editing = null; adding = true }, colors = tint) { Icon(Sym.Add, "記録を手動で追加") }
                 }
             }
 
@@ -105,7 +109,7 @@ fun LogScreen(
                 FilterRow(st, menuOpen, { menuOpen = !menuOpen }, { vm.setFilter(it); menuOpen = false })
                 LazyColumn(
                     state = listState,
-                    contentPadding = PaddingValues(top = 12.dp, bottom = 200.dp),
+                    contentPadding = PaddingValues(top = 12.dp, bottom = if (widthDp >= 600) 32.dp else 200.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
                     if (st.groups.isEmpty()) item {
@@ -141,7 +145,7 @@ fun LogScreen(
                                         shape, SubjectColors.color(subject?.colorKey, dark),
                                         subject?.name ?: "未分類",
                                         sessionMeta(r) + if (subject == null) " · 科目を付けてください" else "",
-                                        hmText(r.durationSec), { editing = r },
+                                        hmText(r.durationSec), { adding = false; editing = r },
                                     )
                                 }
                             }
@@ -150,15 +154,45 @@ fun LogScreen(
                 }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 140.dp, start = 16.dp, end = 16.dp))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (widthDp >= 600) 24.dp else 140.dp, start = 16.dp, end = 16.dp))
+    }
+    if (wide) Box(
+        Modifier.weight(1f).fillMaxSize().padding(top = 12.dp, end = 16.dp, bottom = 24.dp)
+            .clip(RoundedCornerShape(28.dp)).background(colors.surfaceContainerLow),
+    ) {
+        val r = editing
+        if (adding || r != null) {
+            androidx.compose.runtime.key(if (adding) "add" else r?.id) {
+                Box(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    EditSheet(
+                        existing = if (adding) null else r, subjects = st.subjects, defaultDate = st.today, inline = true,
+                        onDismiss = { adding = false; editing = null },
+                        onSave = { sid, s, e, d, memo ->
+                            if (adding) vm.addManual(sid, s, e, memo) else if (r != null) vm.saveEdit(r.id, sid, s, e, d, memo)
+                            adding = false; editing = null
+                        },
+                        onDelete = if (adding || r == null) null else ({
+                            vm.delete(r.id); editing = null
+                            scope.launch {
+                                val res = snackbar.showSnackbar("記録を削除しました", "元に戻す", duration = SnackbarDuration.Short)
+                                if (res == SnackbarResult.ActionPerformed) vm.undoDelete(r.id)
+                            }
+                        }),
+                    )
+                }
+            }
+        } else {
+            Text("記録を選ぶと、ここで編集できます", Modifier.align(Alignment.Center), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        }
+    }
     }
 
-    if (adding) EditSheet(
+    if (adding && !wide) EditSheet(
         existing = null, subjects = st.subjects, defaultDate = st.today,
         onDismiss = { adding = false },
         onSave = { sid, s, e, _, memo -> vm.addManual(sid, s, e, memo); adding = false },
     )
-    editing?.let { r ->
+    editing?.takeIf { !wide }?.let { r ->
         EditSheet(
             existing = r, subjects = st.subjects, defaultDate = st.today,
             onDismiss = { editing = null },

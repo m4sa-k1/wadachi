@@ -54,7 +54,7 @@
 - [x] リマインダー（AlarmManager）
 - [x] バックアップ（`data/backup/`、`ui/settings/BackupScreen.kt`。JSON の書き出し・読み込み（同じ ID は上書き、ほかは残す）と CSV。変換はテスト済み。実機未確認。自動バックアップは allowBackup のまま）
 - [x] アップデートの確認（`data/update/UpdateChecker.kt`。起動時に最大1日1回、GitHub の最新リリースを確認。新しければ Home の上に案内を出し、タップでリリースページを開く。設定でオフにできる。バージョン比較はテスト済み。案内の見た目はキャンバスに無いので仮。実機未確認）
-- [x] タブレット（幅600dp以上で左のナビゲーションレール、840dp以上で Home と Trail を2列。`ui/WadachiRoot.kt` の `NavRail`、`HomeScreen`、`TrailScreen`）。未実装: Log の2ペイン（編集は今までどおり下から出るシート）、計測中の画面の2列。実機未確認
+- [x] タブレット（幅600dp以上で左のナビゲーションレール、840dp以上で Home と Trail を2列。`ui/WadachiRoot.kt` の `NavRail`、`HomeScreen`、`TrailScreen`）。Log は840dp以上で左に一覧、右に編集の2ペイン（`EditSheet` の `inline`）。未実装: 計測中の画面の2列。実機未確認
 - [ ] 最初のリリース v1.0.0
 
 ## メモ
