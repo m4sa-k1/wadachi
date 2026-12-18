@@ -46,9 +46,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.m4sak1.wadachi.domain.timer.TimerMode
 import me.m4sak1.wadachi.ui.home.HomeScreen
+import me.m4sak1.wadachi.ui.settings.SettingsScreen
 import me.m4sak1.wadachi.ui.start.StartSheet
+import me.m4sak1.wadachi.ui.subjects.SubjectsScreen
 import me.m4sak1.wadachi.ui.timer.TimerScreen
 import me.m4sak1.wadachi.ui.timer.TimerViewModel
+
+private enum class SubScreen { NONE, SETTINGS, SUBJECTS }
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     HOME("ホーム", Icons.Rounded.Home),
@@ -66,6 +70,7 @@ fun WadachiRoot(vm: TimerViewModel = hiltViewModel()) {
     var showStart by remember { mutableStateOf(false) }
     var startSubject by remember { mutableStateOf<String?>(null) }
     var showTimer by remember { mutableStateOf(false) }
+    var screen by remember { mutableStateOf(SubScreen.NONE) }
     val context = androidx.compose.ui.platform.LocalContext.current
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -75,7 +80,19 @@ fun WadachiRoot(vm: TimerViewModel = hiltViewModel()) {
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val t = timer
-        if (t != null && showTimer) {
+        if (screen != SubScreen.NONE && !(t != null && showTimer)) {
+            androidx.activity.compose.BackHandler {
+                screen = if (screen == SubScreen.SUBJECTS) SubScreen.SETTINGS else SubScreen.NONE
+            }
+            Box(Modifier.safeDrawingPadding()) {
+                when (screen) {
+                    SubScreen.SETTINGS -> SettingsScreen(
+                        onBack = { screen = SubScreen.NONE }, onSubjects = { screen = SubScreen.SUBJECTS },
+                    )
+                    else -> SubjectsScreen(onBack = { screen = SubScreen.SETTINGS })
+                }
+            }
+        } else if (t != null && showTimer) {
             Box(Modifier.safeDrawingPadding()) {
                 TimerScreen(
                     timer = t, subjects = subjects, nowProvider = vm::now,
@@ -93,7 +110,7 @@ fun WadachiRoot(vm: TimerViewModel = hiltViewModel()) {
                                 if (timer == null) { startSubject = id; showStart = true }
                             },
                             onOpenTimer = if (t != null) ({ showTimer = true }) else null,
-                            onOpenSettings = { /* 設定画面は、このあと作る */ },
+                            onOpenSettings = { screen = SubScreen.SETTINGS },
                         )
                         Tab.LOG -> Placeholder("LOG")
                         Tab.TRAIL -> Placeholder("TRAIL")
