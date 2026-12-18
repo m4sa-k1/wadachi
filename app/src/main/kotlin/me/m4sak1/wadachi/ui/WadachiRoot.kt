@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -135,6 +138,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
     LaunchedEffect(timer == null) { if (timer == null) showTimer = false }
 
     val celebrating by vm.celebration.pending.collectAsStateWithLifecycle()
+    val sideInsets = androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val t = timer
         val cel = celebrating
@@ -173,7 +177,8 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
             androidx.activity.compose.BackHandler(enabled = r == route) {
                 screen = if (screen == SubScreen.SETTINGS) SubScreen.NONE else SubScreen.SETTINGS
             }
-            Box(Modifier.safeDrawingPadding()) {
+            // 上下はバーの下まで内容を流す（各画面の一覧の contentPadding で避ける）。横だけ root で避ける
+            Box(Modifier.windowInsetsPadding(sideInsets)) {
                 when (r) {
                     Route.SETTINGS -> SettingsScreen(
                         onBack = { screen = SubScreen.NONE }, onSubjects = { screen = SubScreen.SUBJECTS },
@@ -210,7 +215,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                 modifier = Modifier.safeDrawingPadding(), onFabBounds = { fabBounds = it },
               )
               Box(Modifier.weight(1f).fillMaxSize()) {
-                Box(Modifier.safeDrawingPadding().fillMaxSize()) {
+                Box(Modifier.windowInsetsPadding(sideInsets).fillMaxSize()) {
                     androidx.compose.animation.AnimatedContent(
                         targetState = tab,
                         transitionSpec = { tabTransition(initialState, targetState) },

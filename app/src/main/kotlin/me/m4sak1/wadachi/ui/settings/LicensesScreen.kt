@@ -1,5 +1,6 @@
 package me.m4sak1.wadachi.ui.settings
 
+import me.m4sak1.wadachi.ui.common.barsPadding
 import me.m4sak1.wadachi.ui.common.Sym
 
 import androidx.activity.compose.BackHandler
@@ -7,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -73,7 +73,7 @@ fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
         LazyColumn(
             modifier,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 48.dp),
+            contentPadding = barsPadding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 48.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item { ScreenHeader(current.name, current.kind, { open = null }) }
@@ -90,7 +90,7 @@ fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
     LazyColumn(
         modifier,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 48.dp),
+        contentPadding = barsPadding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         item { ScreenHeader("オープンソースライセンス", "LICENSES", onBack) }

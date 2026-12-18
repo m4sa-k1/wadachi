@@ -93,7 +93,9 @@ fun LogScreen(
     val wide = widthDp >= 840
     Row(modifier.fillMaxSize()) {
     Box(Modifier.weight(1f).fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        val topBar = me.m4sak1.wadachi.ui.common.topInset()
+        val bottomBar = me.m4sak1.wadachi.ui.common.bottomInset()
+        Column(Modifier.fillMaxSize().padding(top = topBar).padding(horizontal = 16.dp)) {
             Row(
                 Modifier.fillMaxWidth().height(64.dp).padding(top = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
@@ -112,7 +114,7 @@ fun LogScreen(
                 FilterRow(st, menuOpen, { menuOpen = !menuOpen }, { vm.setFilter(it); menuOpen = false })
                 LazyColumn(
                     state = listState,
-                    contentPadding = PaddingValues(top = 12.dp, bottom = if (widthDp >= 600) 32.dp else 200.dp),
+                    contentPadding = PaddingValues(top = 12.dp, bottom = (if (widthDp >= 600) 32.dp else 200.dp) + bottomBar),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
                     if (st.groups.isEmpty()) item {
@@ -157,10 +159,10 @@ fun LogScreen(
                 }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (widthDp >= 600) 24.dp else 140.dp, start = 16.dp, end = 16.dp))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = (if (widthDp >= 600) 24.dp else 140.dp) + bottomBar, start = 16.dp, end = 16.dp))
     }
     if (wide) Box(
-        Modifier.weight(1f).fillMaxSize().padding(top = 12.dp, end = 16.dp, bottom = 24.dp)
+        Modifier.weight(1f).fillMaxSize().padding(top = 12.dp + me.m4sak1.wadachi.ui.common.topInset(), end = 16.dp, bottom = 24.dp + me.m4sak1.wadachi.ui.common.bottomInset())
             .clip(RoundedCornerShape(28.dp)).background(colors.surfaceContainerLow),
     ) {
         val r = editing

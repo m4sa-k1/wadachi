@@ -1,5 +1,6 @@
 package me.m4sak1.wadachi.ui.subjects
 
+import me.m4sak1.wadachi.ui.common.barsPadding
 import me.m4sak1.wadachi.ui.common.Sym
 
 import androidx.compose.foundation.background
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,7 +79,7 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
     Box(modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
+            contentPadding = barsPadding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item { ScreenHeader("科目", "SUBJECTS", onBack) }

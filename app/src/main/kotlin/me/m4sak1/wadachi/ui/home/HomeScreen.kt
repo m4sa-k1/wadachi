@@ -207,7 +207,7 @@ fun HomeScreen(
     }
     val widthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
     val bottom = if (widthDp >= 600) 32.dp else 180.dp
-    val pad = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = bottom)
+    val pad = me.m4sak1.wadachi.ui.common.barsPadding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = bottom)
     if (widthDp >= 840) {
         Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp), contentPadding = pad) { content(1) }

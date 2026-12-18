@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -175,7 +174,7 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
         }
     }
     val widthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-    val pad = PaddingValues(top = 20.dp, bottom = if (widthDp >= 600) 32.dp else 200.dp)
+    val pad = me.m4sak1.wadachi.ui.common.barsPadding(top = 20.dp, bottom = if (widthDp >= 600) 32.dp else 200.dp)
     if (widthDp >= 840) {
         Row(modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             LazyColumn(Modifier.weight(1f), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(20.dp)) { content(1) }
