@@ -142,6 +142,9 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier, vm: 
     var step by rememberSaveable { mutableStateOf(0) }
     var sub by rememberSaveable { mutableStateOf(Sub.NONE) }
     var picked by rememberSaveable { mutableStateOf(listOf("数学", "英語")) }
+    var custom by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var newName by rememberSaveable { mutableStateOf("") }
     val colors = MaterialTheme.colorScheme
     val goalMinutes by vm.goalMinutes.collectAsStateWithLifecycle()
     val reminder by vm.reminderLabel.collectAsStateWithLifecycle()
@@ -154,6 +157,21 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier, vm: 
         Sub.REMINDERS -> { RemindersScreen(onBack = { sub = Sub.NONE }, modifier = modifier); return }
         Sub.NONE -> Unit
     }
+
+    if (adding) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { adding = false },
+        title = { Text("科目を追加") },
+        text = { androidx.compose.material3.OutlinedTextField(newName, { newName = it.take(20) }, label = { Text("科目の名前") }, singleLine = true) },
+        confirmButton = {
+            TextButton({
+                val n = newName.trim()
+                if (n.isNotEmpty() && n !in subjectCandidates && n !in custom) { custom = custom + n; picked = picked + n }
+                else if (n in subjectCandidates && n !in picked) picked = picked + n
+                adding = false
+            }) { Text("追加する") }
+        },
+        dismissButton = { TextButton({ adding = false }) { Text("やめる") } },
+    )
 
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -207,7 +225,7 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier, vm: 
                             Modifier.fillMaxWidth().background(colors.surfaceContainerLow).padding(start = 66.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            subjectCandidates.forEachIndexed { i, name ->
+                            (subjectCandidates + custom).forEachIndexed { i, name ->
                                 val on = name in picked
                                 val radius by animateDpAsState(if (on) 12.dp else 20.dp, label = "chip")
                                 Row(
@@ -221,8 +239,15 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier, vm: 
                                     Text(name, style = MaterialTheme.typography.labelLarge, color = if (on) colors.onPrimaryContainer else colors.onSurface)
                                 }
                             }
+                            Row(
+                                Modifier.height(40.dp).clip(CircleShape).clickable { newName = ""; adding = true }.padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(Sym.Add, null, Modifier.size(18.dp), tint = colors.primary)
+                                Text("追加", style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                            }
                         }
-                        SettingRow(
+                                        SettingRow(
                             RoundedCornerShape(4.dp, 4.dp, 20.dp, 20.dp),
                             { Icon(Sym.Flag, null, tint = colors.onPrimaryContainer) },
                             "目標", "1日の目標時間", onClick = { sub = Sub.GOAL },

@@ -393,6 +393,11 @@ private fun FocusCards(st: TrailState) {
             Mini("計測の回数", "${f.count}回", Modifier.weight(1f))
             Mini("いちばん勉強した日", st.bestDay?.let { "${it.first.monthValue}/${it.first.dayOfMonth} · ${hmText(it.second)}" } ?: "—", Modifier.weight(1f))
         }
+        st.setRate?.let { r ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Mini("ポモドーロの完走", "${r.completed} / ${r.planned} セット · ${r.percent}%", Modifier.weight(1f))
+            }
+        }
     }
 }
 

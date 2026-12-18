@@ -31,9 +31,12 @@ object SubjectColors {
     private val byKey = presets.associateBy { it.key }
     const val DEFAULT_KEY = "terracotta"
 
-    /** ダークでは明るく寄せて、暗い背景でも読めるようにする（暫定。実機で見て調整する）。 */
+    /** 科目の色の上に載せる文字・印の色。ダークでは明るい色になるので、濃い色にする。 */
+    fun onColor(dark: Boolean): Color = if (dark) Color(0xFF1A1310) else Color.White
+
+    /** ダークでは白に4割寄せて明るくする。暗い背景（#1A1310）との対比は、18色すべてで 5.8 以上。 */
     fun color(key: String?, dark: Boolean): Color {
         val base = byKey[key]?.light ?: byKey.getValue("gray").light
-        return if (dark) lerp(base, Color.White, 0.5f) else base
+        return if (dark) lerp(base, Color.White, 0.4f) else base
     }
 }

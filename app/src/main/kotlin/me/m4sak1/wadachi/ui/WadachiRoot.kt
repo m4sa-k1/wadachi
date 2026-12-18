@@ -23,6 +23,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +77,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
     var showStart by remember { mutableStateOf(false) }
     var startSubject by remember { mutableStateOf<String?>(null) }
     var showTimer by remember { mutableStateOf(false) }
+    var fabBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var screen by remember { mutableStateOf(SubScreen.NONE) }
     var replay by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val onboardingVm: me.m4sak1.wadachi.ui.onboarding.OnboardingViewModel = hiltViewModel()
@@ -145,7 +148,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
               if (rail) NavRail(
                 tab = tab, onTab = { tab = it }, fabColor = Color(settings.fabColor),
                 running = t != null, paused = t?.isPaused == true, onFab = fabClick,
-                modifier = Modifier.safeDrawingPadding(),
+                modifier = Modifier.safeDrawingPadding(), onFabBounds = { fabBounds = it },
               )
               Box(Modifier.weight(1f).fillMaxSize()) {
                 Box(Modifier.safeDrawingPadding().fillMaxSize()) {
@@ -166,9 +169,27 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                     fabColor = Color(settings.fabColor),
                     running = t != null, paused = t?.isPaused == true,
                     onFab = fabClick,
-                    modifier = Modifier.align(Alignment.BottomCenter),
+                    modifier = Modifier.align(Alignment.BottomCenter), onFabBounds = { fabBounds = it },
                 )
               }
+            }
+        }
+
+        // FAB の形が、計測開始シートの形へ広がる（閉じるときは逆に、FAB へ縮む）
+        val morph by androidx.compose.animation.core.animateFloatAsState(
+            if (showStart && timer == null) 1f else 0f,
+            androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)),
+            label = "fabMorph",
+        )
+        val fb = fabBounds
+        if (morph > 0.001f && fb != null) {
+            val from = Color(settings.fabColor); val to = MaterialTheme.colorScheme.surfaceContainerLow
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val top = size.height * 0.38f
+                val l = androidx.compose.ui.util.lerp(fb.left, 0f, morph); val t = androidx.compose.ui.util.lerp(fb.top, top, morph)
+                val r = androidx.compose.ui.util.lerp(fb.right, size.width, morph); val b = androidx.compose.ui.util.lerp(fb.bottom, size.height, morph)
+                val rad = androidx.compose.ui.util.lerp(32.dp.toPx(), 28.dp.toPx(), morph)
+                drawRoundRect(androidx.compose.ui.graphics.lerp(from, to, morph), androidx.compose.ui.geometry.Offset(l, t), androidx.compose.ui.geometry.Size(r - l, b - t), androidx.compose.ui.geometry.CornerRadius(rad))
             }
         }
 
@@ -201,7 +222,7 @@ private fun Placeholder(title: String) {
 @Composable
 private fun NavRail(
     tab: Tab, onTab: (Tab) -> Unit, fabColor: Color, running: Boolean, paused: Boolean,
-    onFab: () -> Unit, modifier: Modifier = Modifier,
+    onFab: () -> Unit, modifier: Modifier = Modifier, onFabBounds: (androidx.compose.ui.geometry.Rect) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val fabOn = if (fabColor.luminance() > 0.55f) Color(0xFF1F1A16) else Color.White
@@ -212,7 +233,7 @@ private fun NavRail(
     ) {
         val fabShape = RoundedCornerShape(28.dp)
         Box(
-            Modifier.size(80.dp).shadow(6.dp, fabShape).clip(fabShape).background(fabColor).clickable(onClick = onFab)
+            Modifier.size(80.dp).onGloballyPositioned { onFabBounds(it.boundsInRoot()) }.shadow(6.dp, fabShape).clip(fabShape).background(fabColor).clickable(onClick = onFab)
                 .semantics { contentDescription = if (!running) "勉強を始める" else if (paused) "再開" else "一時停止" },
             contentAlignment = Alignment.Center,
         ) { Icon(if (running && !paused) Sym.Pause else Sym.PlayArrow, null, Modifier.size(44.dp), tint = fabOn) }
@@ -239,7 +260,7 @@ private fun NavRail(
 @Composable
 private fun BottomBar(
     tab: Tab, onTab: (Tab) -> Unit, fabColor: Color, running: Boolean, paused: Boolean,
-    onFab: () -> Unit, modifier: Modifier = Modifier,
+    onFab: () -> Unit, modifier: Modifier = Modifier, onFabBounds: (androidx.compose.ui.geometry.Rect) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val fabOn = if (fabColor.luminance() > 0.55f) Color(0xFF1F1A16) else Color.White
@@ -267,7 +288,7 @@ private fun BottomBar(
         }
         val fabShape = RoundedCornerShape(32.dp)
         Box(
-            Modifier.size(104.dp).shadow(6.dp, fabShape).clip(fabShape).background(fabColor).clickable(onClick = onFab)
+            Modifier.size(104.dp).onGloballyPositioned { onFabBounds(it.boundsInRoot()) }.shadow(6.dp, fabShape).clip(fabShape).background(fabColor).clickable(onClick = onFab)
                 .semantics { contentDescription = if (!running) "勉強を始める" else if (paused) "再開" else "一時停止" },
             contentAlignment = Alignment.Center,
         ) {

@@ -123,6 +123,8 @@ class TimerController @Inject constructor(
             durationSec = draft.durationSec,
             source = draft.source,
             memo = memo,
+            plannedSets = draft.plannedSets,
+            completedSets = draft.completedSets,
         )
         celebration.check()
         return draft.durationSec

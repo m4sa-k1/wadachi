@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -47,10 +48,21 @@ fun RotaryDial(
     val current by rememberUpdatedState(value)
     val onChange by rememberUpdatedState(onValueChange)
     var acc by remember { mutableFloatStateOf(0f) }
+    // 値が変わったとき、目盛りがバネで中央に吸い付く
+    val slide = remember { androidx.compose.animation.core.Animatable(0f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     fun set(v: Int) {
         val c = v.coerceIn(range)
-        if (c != current) { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); onChange(c) }
+        if (c != current) {
+            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            val jump = (c - current).toFloat()
+            scope.launch {
+                slide.snapTo(slide.value + jump)
+                slide.animateTo(0f, androidx.compose.animation.core.spring(0.55f, androidx.compose.animation.core.Spring.StiffnessMedium))
+            }
+            onChange(c)
+        }
     }
 
     Canvas(
@@ -73,7 +85,7 @@ fun RotaryDial(
         val r = 172.dp.toPx()
         val step = 0.105f
         for (v in range) {
-            val a = (v - value) * step
+            val a = (v - value + slide.value) * step
             if (abs(a) > 1.5f) continue
             val center = v == value
             val major = v % majorEvery == 0

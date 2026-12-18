@@ -77,4 +77,15 @@ class TimerTest {
         val t = pomo(auto = true).pause(5 * min)
         assertEquals(t, ActiveTimer.decode(t.encode()))
     }
+
+    @Test fun finishCountsCompletedSets() {
+        val t0 = pomo(sets = 4)
+        // 1セット目の途中で終える: 0セット
+        assertEquals(0, t0.finish(10 * min).completedSets)
+        assertEquals(4, t0.finish(10 * min).plannedSets)
+        // 1セット目の集中が終わった直後（待機中）: 1セット
+        assertEquals(1, t0.advance(25 * min).first.finish(25 * min).completedSets)
+        // ストップウォッチには付かない
+        assertNull(sw().finish(10 * min).plannedSets)
+    }
 }

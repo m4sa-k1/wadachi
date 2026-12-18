@@ -33,6 +33,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import kotlin.math.roundToInt
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,7 +85,7 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
             item { ScreenHeader("科目", "SUBJECTS", onBack) }
             item {
                 Text(
-                    "上下の矢印で並べ替えられます。この順で、計測開始シートに並びます。",
+                    "右の持ち手を長押しして、動かすと並べ替えられます。この順で、計測開始シートに並びます。",
                     style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
@@ -87,22 +96,61 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
                     if (st.active.isEmpty()) {
                         Text("まだ科目がありません", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
                     }
+                    var local by remember(st.active) { mutableStateOf(st.active) }
+                    var dragId by remember { mutableStateOf<String?>(null) }
+                    var dragDy by remember { mutableFloatStateOf(0f) }
+                    var rowPx by remember { mutableFloatStateOf(0f) }
+                    val gapPx = with(androidx.compose.ui.platform.LocalDensity.current) { 2.dp.toPx() }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        st.active.forEachIndexed { i, r ->
-                            SettingRow(
-                                shape = groupShape(i, st.active.size),
-                                icon = { SubjectInitial(r.subject, dark) },
-                                title = r.subject.name,
-                                subtitle = "今月 ${hmText(r.monthSec)} · 全体 ${hmText(r.totalSec)}",
-                                onClick = { editor = r.subject },
-                                trailing = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        IconButton({ vm.move(r.subject.id, -1) }, enabled = i > 0) { Icon(Sym.KeyboardArrowUp, "上へ") }
-                                        IconButton({ vm.move(r.subject.id, 1) }, enabled = i < st.active.lastIndex) { Icon(Sym.KeyboardArrowDown, "下へ") }
-                                        Icon(Sym.ChevronRight, null, tint = colors.onSurfaceVariant)
-                                    }
-                                },
-                            )
+                        local.forEachIndexed { i, r ->
+                            androidx.compose.runtime.key(r.subject.id) {
+                                val dragging = dragId == r.subject.id
+                                SettingRow(
+                                    shape = groupShape(i, local.size),
+                                    modifier = Modifier
+                                        .onGloballyPositioned { if (rowPx == 0f) rowPx = it.size.height.toFloat() }
+                                        .zIndex(if (dragging) 1f else 0f)
+                                        .graphicsLayer { translationY = if (dragging) dragDy else 0f; shadowElevation = if (dragging) 12f else 0f }
+                                        .semantics {
+                                            customActions = listOf(
+                                                CustomAccessibilityAction("上へ") { vm.move(r.subject.id, -1); true },
+                                                CustomAccessibilityAction("下へ") { vm.move(r.subject.id, 1); true },
+                                            )
+                                        },
+                                    icon = { SubjectInitial(r.subject, dark) },
+                                    title = r.subject.name,
+                                    subtitle = "今月 ${hmText(r.monthSec)} · 全体 ${hmText(r.totalSec)}",
+                                    onClick = { editor = r.subject },
+                                    trailing = {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                Sym.DragHandle, "ドラッグして並べ替える", tint = colors.onSurfaceVariant,
+                                                modifier = Modifier.size(40.dp).padding(8.dp).pointerInput(r.subject.id) {
+                                                    detectDragGesturesAfterLongPress(
+                                                        onDragStart = { dragId = r.subject.id; dragDy = 0f },
+                                                        onDrag = { change, d ->
+                                                            change.consume()
+                                                            dragDy += d.y
+                                                            val step = rowPx + gapPx
+                                                            val idx = local.indexOfFirst { it.subject.id == r.subject.id }
+                                                            if (step > 0f && idx >= 0) {
+                                                                val target = (idx + (dragDy / step).roundToInt()).coerceIn(0, local.lastIndex)
+                                                                if (target != idx) {
+                                                                    local = local.toMutableList().also { it.add(target, it.removeAt(idx)) }
+                                                                    dragDy -= (target - idx) * step
+                                                                }
+                                                            }
+                                                        },
+                                                        onDragEnd = { vm.reorder(local.map { it.subject.id }); dragId = null; dragDy = 0f },
+                                                        onDragCancel = { dragId = null; dragDy = 0f; local = st.active },
+                                                    )
+                                                },
+                                            )
+                                            Icon(Sym.ChevronRight, null, tint = colors.onSurfaceVariant)
+                                        }
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -161,7 +209,7 @@ private fun SubjectInitial(s: SubjectEntity, dark: Boolean) {
     Box(
         Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(SubjectColors.color(s.colorKey, dark)),
         contentAlignment = Alignment.Center,
-    ) { Text(s.name.take(1), style = MaterialTheme.typography.titleMedium, color = Color.White) }
+    ) { Text(s.name.take(1), style = MaterialTheme.typography.titleMedium, color = SubjectColors.onColor(dark)) }
 }
 
 /** 科目の追加・編集（下から出るシート）。色は18色、選ぶと丸から角丸に変わる。 */
@@ -243,7 +291,7 @@ fun SubjectEditorSheet(
                                 .clickable { colorKey = p.key }
                                 .semantics { contentDescription = p.name },
                             contentAlignment = Alignment.Center,
-                        ) { if (on) Icon(Sym.Check, null, tint = Color.White) }
+                        ) { if (on) Icon(Sym.Check, null, tint = SubjectColors.onColor(dark)) }
                     }
                 }
             }

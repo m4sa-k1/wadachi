@@ -28,6 +28,8 @@ data class SessionDraft(
     val endedAt: Long,
     val durationSec: Long,
     val source: SessionSource,
+    val plannedSets: Int? = null,
+    val completedSets: Int? = null,
 )
 
 /**
@@ -153,7 +155,12 @@ data class ActiveTimer(
     fun finish(now: Long): SessionDraft {
         val ms = focusMs(now)
         val source = if (mode == TimerMode.POMODORO) SessionSource.POMODORO else SessionSource.STOPWATCH
-        return SessionDraft(subjectId, startedAt, now, ms / 1000, source)
+        val pomodoro = mode == TimerMode.POMODORO
+        // 集中を終えたセット: これまでのセットと、いまの集中が終わっていればそのセット
+        val done = (setIndex - 1) + if (phase != Phase.FOCUS || phaseElapsedMs(now) >= plan.durationMs(Phase.FOCUS)) 1 else 0
+        return SessionDraft(subjectId, startedAt, now, ms / 1000, source,
+            plannedSets = if (pomodoro) plan.sets else null,
+            completedSets = if (pomodoro) done.coerceAtMost(plan.sets) else null)
     }
 
     /** 保存用の文字列（DataStore）。 */

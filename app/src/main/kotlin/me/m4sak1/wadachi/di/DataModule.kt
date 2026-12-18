@@ -25,7 +25,8 @@ import me.m4sak1.wadachi.data.db.WadachiDatabase
 object DataModule {
     @Provides @Singleton
     fun database(@ApplicationContext context: Context): WadachiDatabase =
-        Room.databaseBuilder(context, WadachiDatabase::class.java, "wadachi.db").build()
+        Room.databaseBuilder(context, WadachiDatabase::class.java, "wadachi.db")
+            .addMigrations(me.m4sak1.wadachi.data.db.MIGRATION_1_2).build()
 
     @Provides fun subjectDao(db: WadachiDatabase): SubjectDao = db.subjectDao()
     @Provides fun sessionDao(db: WadachiDatabase): SessionDao = db.sessionDao()

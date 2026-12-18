@@ -72,6 +72,17 @@ object TrailCalc {
 
     data class Focus(val count: Int, val avgSec: Long, val longestSec: Long)
 
+    /** ポモドーロの完走: 集中を終えたセット数 / 計画のセット数。計画が分かる記録だけ数える。 */
+    data class SetRate(val completed: Int, val planned: Int) {
+        val percent: Int get() = if (planned == 0) 0 else completed * 100 / planned
+    }
+
+    fun setRate(sessions: List<SessionEntity>): SetRate? {
+        val live = sessions.filter { it.deletedAt == null && (it.plannedSets ?: 0) > 0 }
+        if (live.isEmpty()) return null
+        return SetRate(live.sumOf { (it.completedSets ?: 0).coerceAtMost(it.plannedSets ?: 0) }, live.sumOf { it.plannedSets ?: 0 })
+    }
+
     fun focus(sessions: List<SessionEntity>): Focus {
         val live = sessions.filter { it.deletedAt == null && it.durationSec > 0 }
         if (live.isEmpty()) return Focus(0, 0, 0)

@@ -57,6 +57,7 @@ data class TrailState(
     val hours: LongArray = LongArray(24),
     val weekdayAvg: Map<DayOfWeek, Long> = emptyMap(),
     val focus: TrailCalc.Focus = TrailCalc.Focus(0, 0, 0),
+    val setRate: TrailCalc.SetRate? = null,
     val bestDay: Pair<LocalDate, Long>? = null,
 )
 
@@ -158,6 +159,7 @@ class TrailViewModel @Inject constructor(
             hours = TrailCalc.hourHistogram(inRange, zone),
             weekdayAvg = if (dayCount > 0) TrailCalc.weekdayAverages(totals, from, rangeEnd) else emptyMap(),
             focus = TrailCalc.focus(inRange),
+            setRate = TrailCalc.setRate(inRange),
             bestDay = totals.filterKeys { !it.isBefore(from) && !it.isAfter(to) }.maxByOrNull { it.value }?.takeIf { it.value > 0 }?.toPair(),
         )
     }

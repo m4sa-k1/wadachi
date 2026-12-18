@@ -45,7 +45,8 @@ object BackupCodec {
                     .put("startedAt", s.startedAt).put("endedAt", s.endedAt).put("durationSec", s.durationSec)
                     .put("source", s.source.name).put("memo", s.memo ?: JSONObject.NULL)
                     .put("createdAt", s.createdAt).put("updatedAt", s.updatedAt)
-                    .put("deletedAt", s.deletedAt ?: JSONObject.NULL))
+                    .put("deletedAt", s.deletedAt ?: JSONObject.NULL)
+                    .put("plannedSets", s.plannedSets ?: JSONObject.NULL).put("completedSets", s.completedSets ?: JSONObject.NULL))
             }
         })
         put("goals", JSONArray().also { a ->
@@ -76,7 +77,8 @@ object BackupCodec {
                 SessionEntity(it.getString("id"), subjectId?.takeIf { id -> id in ids },
                     it.getLong("startedAt"), it.getLong("endedAt"), it.getLong("durationSec"),
                     SessionSource.valueOf(it.getString("source")), it.str("memo"),
-                    it.getLong("createdAt"), it.getLong("updatedAt"), it.lng("deletedAt"))
+                    it.getLong("createdAt"), it.getLong("updatedAt"), it.lng("deletedAt"),
+                    it.lng("plannedSets")?.toInt(), it.lng("completedSets")?.toInt())
             }
             val goals = root.getJSONArray("goals").objects().map {
                 GoalEntity(GoalPeriod.valueOf(it.getString("period")), it.getInt("targetMinutes"))

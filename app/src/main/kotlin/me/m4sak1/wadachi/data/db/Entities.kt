@@ -45,6 +45,9 @@ data class SessionEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long? = null,
+    /** ポモドーロの計画のセット数と、集中を終えたセット数（ポモドーロ以外は null）。 */
+    val plannedSets: Int? = null,
+    val completedSets: Int? = null,
 )
 
 enum class GoalPeriod { DAILY, WEEKLY }

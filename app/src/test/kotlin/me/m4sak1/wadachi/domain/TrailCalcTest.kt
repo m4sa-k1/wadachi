@@ -43,4 +43,11 @@ class TrailCalcTest {
         val f = TrailCalc.focus(listOf(s("a", 0, 1, 600), s("a", 0, 1, 1800)))
         assertEquals(1200L, f.avgSec); assertEquals(1800L, f.longestSec); assertEquals(2, f.count)
     }
+
+    @Test fun setRate() {
+        fun p(planned: Int?, done: Int?) = s("a", 0, 1, 600).copy(plannedSets = planned, completedSets = done)
+        assertEquals(null, TrailCalc.setRate(listOf(s("a", 0, 1, 600))))
+        val r = TrailCalc.setRate(listOf(p(4, 4), p(4, 2), p(null, null)))!!
+        assertEquals(6, r.completed); assertEquals(8, r.planned); assertEquals(75, r.percent)
+    }
 }

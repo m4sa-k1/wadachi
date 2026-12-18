@@ -27,6 +27,8 @@ class SessionRepository @Inject constructor(
         durationSec: Long,
         source: SessionSource,
         memo: String? = null,
+        plannedSets: Int? = null,
+        completedSets: Int? = null,
     ): SessionEntity {
         val now = clock.millis()
         val session = SessionEntity(
@@ -39,6 +41,8 @@ class SessionRepository @Inject constructor(
             memo = memo?.takeIf { it.isNotBlank() },
             createdAt = now,
             updatedAt = now,
+            plannedSets = plannedSets,
+            completedSets = completedSets,
         )
         dao.upsert(session)
         return session

@@ -50,7 +50,10 @@ class SubjectsViewModel @Inject constructor(
     fun archive(id: String, archived: Boolean) { viewModelScope.launch { subjects.setArchived(id, archived) } }
     fun delete(id: String) { viewModelScope.launch { subjects.delete(id) } }
 
-    /** 1つ上・下へ動かす。 */
+    /** ドラッグで並べ替えたあとの順を保存する。 */
+    fun reorder(ids: List<String>) { viewModelScope.launch { subjects.reorder(ids) } }
+
+    /** 1つ上・下へ動かす（読み上げ操作用）。 */
     fun move(id: String, delta: Int) {
         val list = state.value.active.map { it.subject.id }.toMutableList()
         val i = list.indexOf(id)
