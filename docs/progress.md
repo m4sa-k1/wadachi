@@ -18,7 +18,8 @@
 - [x] Android プロジェクトを作る（Gradle の Kotlin DSL、バージョンカタログ、`me.m4sak1.wadachi`、minSdk 31）
 - [x] Compose、material3 Expressive、Hilt、Room、DataStore を入れる
 - [x] テーマの色（ライト・ダーク）
-- [ ] フォント同梱（Google Sans Flex、Google Sans Code、LINE Seed JP、Material Symbols）と、文字・形のテーマ
+- [x] フォント同梱（Google Sans Flex、Google Sans Code、LINE Seed JP）と、文字・形のテーマ
+- [ ] アイコン: Material Symbols Rounded（塗りつぶし、太さ 600）。今は `material-icons-extended` で代用している
 - [x] GitHub Actions: プッシュでビルドとテスト、タグで署名付き APK をリリースに添付
 - [x] LICENSE（Apache-2.0）を置く
 
@@ -59,4 +60,8 @@
 - AGP 9 は Kotlin を内蔵しているので、`kotlin-android` プラグインは入れない。
 - Android SDK がない環境では、`dl.google.com` を許可して、`cmdline-tools` から `platforms;android-37.2` と `build-tools;37.0.0` を入れ、`local.properties` に `sdk.dir=` を書く（`local.properties` は commit しない）。
 - release.yml が使う Secrets: `KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。
+- フォントは `res/font`。英数字は Google Sans Flex（可変）、日本語は LINE Seed JP で、`Typeface.CustomFallbackBuilder` で「Flex → LINE Seed JP」の順にしている（`ui/theme/Type.kt`）。独自の文字スタイルは `WadachiTheme.text.hero` などで使う。
+  - ビルドは通ったが、実機・エミュレーターでの見た目はまだ確かめていない。最初に画面を載せるときに、デザインと見比べる。
+  - Material Symbols Rounded は Google Fonts のリポジトリに無く、公式の配布先（`fonts.google.com` など）は許可されていない。アイコンの作業のときに入手方法を決める。
+  - フォントのライセンス（OFL）は `docs/licenses/`。アプリ内の「オープンソースライセンス」画面に載せるのは、その画面の実装のとき。
 - アプリのアイコンは仮（システム標準）。本番のアイコンは C「クッキーの轍」（spec §5.2）。
