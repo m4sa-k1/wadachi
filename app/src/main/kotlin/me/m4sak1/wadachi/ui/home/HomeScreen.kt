@@ -71,13 +71,9 @@ fun HomeScreen(
     val remainMin = ((goalSec - st.todaySec).coerceAtLeast(0) / 60)
     val progress = if (goalSec > 0) (st.todaySec.toFloat() / goalSec).coerceIn(0f, 1f) else 0f
 
-    LazyColumn(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            start = 16.dp, end = 16.dp, top = 20.dp, bottom = 180.dp,
-        ),
-    ) {
+    // part: 0 = 1列、1 = 左の列、2 = 右の列（広い画面）
+    val content: androidx.compose.foundation.lazy.LazyListScope.(Int) -> Unit = { part ->
+        if (part != 2) {
         item {
             Row(
                 Modifier.fillMaxWidth().height(48.dp),
@@ -148,6 +144,8 @@ fun HomeScreen(
                 }
             }
         }
+        }
+        if (part != 1) {
         item { WeekCard(st) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -201,6 +199,18 @@ fun HomeScreen(
                 }
             }
         }
+        }
+    }
+    val widthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val bottom = if (widthDp >= 600) 32.dp else 180.dp
+    val pad = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = bottom)
+    if (widthDp >= 840) {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp), contentPadding = pad) { content(1) }
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.dp), contentPadding = pad) { content(2) }
+        }
+    } else {
+        LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(24.dp), contentPadding = pad) { content(0) }
     }
 }
 

@@ -65,11 +65,9 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
     val unit = when (st.period) { Period.WEEK -> "今週"; Period.MONTH -> "今月"; Period.YEAR -> "今年" }
     val prevUnit = when (st.period) { Period.WEEK -> "先週"; Period.MONTH -> "先月"; Period.YEAR -> "昨年" }
 
-    LazyColumn(
-        modifier.fillMaxSize().padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(top = 20.dp, bottom = 200.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
+    // part: 0 = 1列、1 = 左の列（カレンダーと数字）、2 = 右の列（内訳と分析）
+    val content: androidx.compose.foundation.lazy.LazyListScope.(Int) -> Unit = { part ->
+        if (part != 2) {
         item { Text("TRAIL", style = WadachiTheme.text.screenTitle, modifier = Modifier.padding(horizontal = 4.dp)) }
         item { Segmented(listOf(Period.WEEK to "週", Period.MONTH to "月", Period.YEAR to "年"), st.period) { vm.setPeriod(it) } }
         item {
@@ -122,6 +120,8 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
                 }
             }
         }
+        }
+        if (part != 1) {
         if (st.period == Period.YEAR && st.monthTotals.isNotEmpty()) item {
             Card {
                 Text("月ごとの合計", style = MaterialTheme.typography.titleMedium)
@@ -173,6 +173,17 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
             item { WeekdayCard(st) }
             item { FocusCards(st) }
         }
+        }
+    }
+    val widthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val pad = PaddingValues(top = 20.dp, bottom = if (widthDp >= 600) 32.dp else 200.dp)
+    if (widthDp >= 840) {
+        Row(modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            LazyColumn(Modifier.weight(1f), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(20.dp)) { content(1) }
+            LazyColumn(Modifier.weight(1f), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(20.dp)) { content(2) }
+        }
+    } else {
+        LazyColumn(modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = pad, verticalArrangement = Arrangement.spacedBy(20.dp)) { content(0) }
     }
 }
 

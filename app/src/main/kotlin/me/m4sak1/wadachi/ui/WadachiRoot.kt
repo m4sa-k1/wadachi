@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -138,7 +139,15 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                 )
             }
         } else {
-            Box(Modifier.fillMaxSize()) {
+            val rail = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+            val fabClick = { if (t != null) vm.togglePause() else { startSubject = null; showStart = true } }
+            Row(Modifier.fillMaxSize()) {
+              if (rail) NavRail(
+                tab = tab, onTab = { tab = it }, fabColor = Color(settings.fabColor),
+                running = t != null, paused = t?.isPaused == true, onFab = fabClick,
+                modifier = Modifier.safeDrawingPadding(),
+              )
+              Box(Modifier.weight(1f).fillMaxSize()) {
                 Box(Modifier.safeDrawingPadding().fillMaxSize()) {
                     when (tab) {
                         Tab.HOME -> HomeScreen(
@@ -152,15 +161,14 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                         Tab.TRAIL -> TrailScreen()
                     }
                 }
-                BottomBar(
+                if (!rail) BottomBar(
                     tab = tab, onTab = { tab = it },
                     fabColor = Color(settings.fabColor),
                     running = t != null, paused = t?.isPaused == true,
-                    onFab = {
-                        if (t != null) vm.togglePause() else { startSubject = null; showStart = true }
-                    },
+                    onFab = fabClick,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
+              }
             }
         }
 
@@ -186,6 +194,45 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
 private fun Placeholder(title: String) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** 広い画面の左のナビゲーションレール。上に FAB、その下にタブ（縦に並ぶつながったボタン）。 */
+@Composable
+private fun NavRail(
+    tab: Tab, onTab: (Tab) -> Unit, fabColor: Color, running: Boolean, paused: Boolean,
+    onFab: () -> Unit, modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val fabOn = if (fabColor.luminance() > 0.55f) Color(0xFF1F1A16) else Color.White
+    androidx.compose.foundation.layout.Column(
+        modifier.fillMaxHeight().padding(horizontal = 16.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        val fabShape = RoundedCornerShape(28.dp)
+        Box(
+            Modifier.size(80.dp).shadow(6.dp, fabShape).clip(fabShape).background(fabColor).clickable(onClick = onFab)
+                .semantics { contentDescription = if (!running) "勉強を始める" else if (paused) "再開" else "一時停止" },
+            contentAlignment = Alignment.Center,
+        ) { Icon(if (running && !paused) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, Modifier.size(44.dp), tint = fabOn) }
+        androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Tab.entries.forEachIndexed { i, t ->
+                val on = t == tab
+                val shape = when {
+                    on -> RoundedCornerShape(999.dp)
+                    i == Tab.entries.lastIndex -> RoundedCornerShape(12.dp, 12.dp, 32.dp, 32.dp)
+                    else -> RoundedCornerShape(12.dp)
+                }
+                Box(
+                    Modifier.size(64.dp).shadow(2.dp, shape).clip(shape)
+                        .background(if (on) colors.primary else colors.primaryContainer)
+                        .clickable { onTab(t) }
+                        .semantics { contentDescription = t.label },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(t.icon, null, tint = if (on) colors.onPrimary else colors.onPrimaryContainer) }
+            }
+        }
     }
 }
 
