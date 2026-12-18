@@ -239,6 +239,7 @@ MVP に入れないもの: クラウド同期、アカウント、SNS共有、�
 | アイコン | Material Symbols Rounded | 塗りつぶし、太さ 600（§4.1） |
 
 - 文字列の中で、英数字は Google Sans Flex、日本語は LINE Seed JP で描かれるように、フォントの優先順を「Google Sans Flex → LINE Seed JP」にする。
+- 数字も LINE Seed JP にする案は見送り。LINE Seed JP の数字は1文字ごとに幅が違い、等幅の数字（tabular-nums）も効かないため、計測中に時間の表示が1秒ごとに左右に揺れる。
 - どのフォントも SIL Open Font License で、アプリに同梱して配布できる。ライセンス表記をアプリ内の「ライセンス」画面に載せる **[提案]**
 - Android では、フォントファイルをアプリに同梱する（`res/font`）。Google Fonts からのダウンロード（Downloadable Fonts）は使わない（端末内で完結させる方針のため）**[提案]**
 
