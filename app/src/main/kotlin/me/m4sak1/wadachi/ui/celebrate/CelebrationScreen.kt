@@ -203,16 +203,15 @@ internal fun ShareSheetContent(
     val text = stringResource(if (c.kind == GoalKind.DAILY) R.string.share_text_daily else R.string.share_text_weekly, hmText(c.goalMinutes * 60L))
     val bmp = images.getValue(shape)
     Column(modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.share_title), style = MaterialTheme.typography.headlineSmall)
-                Text("SHARE", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
-            }
-            ConnectedToggleGroup(
-                listOf(ShareShape.STORY to stringResource(R.string.share_story), ShareShape.POST to stringResource(R.string.share_post)), shape,
-                Modifier.width(220.dp), height = 44.dp, onSelect = onShape,
-            )
+        Column {
+            Text(stringResource(R.string.share_title), style = MaterialTheme.typography.headlineSmall)
+            Text("SHARE", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
         }
+        // 見出しの下に横いっぱいに置く（言語によって見出しが長くなっても折り返さない）
+        ConnectedToggleGroup(
+            listOf(ShareShape.STORY to stringResource(R.string.share_story), ShareShape.POST to stringResource(R.string.share_post)), shape,
+            Modifier.fillMaxWidth(), height = 44.dp, onSelect = onShape,
+        )
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(380.dp), contentAlignment = Alignment.Center) {
             // 縦長は高さいっぱい、横長は幅いっぱい。どちらも画像と同じ縦横の比
             val story = DpSize(maxHeight * (ShareShape.STORY.width.toFloat() / ShareShape.STORY.height), maxHeight)

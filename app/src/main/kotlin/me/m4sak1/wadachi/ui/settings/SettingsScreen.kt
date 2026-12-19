@@ -1,5 +1,6 @@
 package me.m4sak1.wadachi.ui.settings
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.verticalScroll
 import me.m4sak1.wadachi.R
 import androidx.compose.ui.res.stringResource
@@ -59,6 +60,8 @@ private class Item(
     val onClick: (() -> Unit)? = null, val swatches: Boolean = false,
     /** アイコンの代わりに出す画像（運営者のアイコン、Ko-fi のアイコン）。 */
     val avatar: Int? = null,
+    /** アイコンの代わりに出す他社の公式ロゴ（ベクター）。ロゴの決まりに従い、明るいテーマは黒、暗いテーマは白の1色で出す。 */
+    val brand: Int? = null,
     /** ドット絵なので、ぼかさずに拡大・縮小する。 */
     val pixelArt: Boolean = false,
 )
@@ -123,7 +126,7 @@ fun SettingsScreen(
         stringResource(R.string.grp_about) to listOf(
             Item(Sym.Person, stringResource(R.string.operator), "m4sak1", "m4sak1.me", primary = false, external = true, avatar = me.m4sak1.wadachi.R.drawable.operator_avatar, pixelArt = true, onClick = { open("https://m4sak1.me") }),
             Item(Sym.Mail, stringResource(R.string.contact), "sup@m4sak1.me", primary = false, external = true, onClick = { open(contactMailUri(context)) }),
-            Item(Sym.Code, stringResource(R.string.source_code), stringResource(R.string.set_source_sub), "GitHub", primary = false, external = true, avatar = me.m4sak1.wadachi.R.drawable.github_icon, onClick = { open("https://github.com/m4sa-k1/wadachi") }),
+            Item(Sym.Code, stringResource(R.string.source_code), stringResource(R.string.set_source_sub), "GitHub", primary = false, external = true, brand = me.m4sak1.wadachi.R.drawable.ic_github_mark, onClick = { open("https://github.com/m4sa-k1/wadachi") }),
             Item(Sym.LocalCafe, stringResource(R.string.support_dev), stringResource(R.string.set_support_sub), "Ko-fi", external = true, avatar = me.m4sak1.wadachi.R.drawable.kofi_icon, onClick = { open("https://ko-fi.com/m4sak1") }),
             Item(Sym.School, stringResource(R.string.see_howto), stringResource(R.string.set_howto_sub), primary = false, onClick = onOnboarding),
             Item(Sym.Description, stringResource(R.string.licenses), stringResource(R.string.set_lic_sub), primary = false, onClick = onLicenses),
@@ -148,7 +151,11 @@ fun SettingsScreen(
                                 shape = groupShape(i, items.size),
                                 icon = {
                                     val a = it.avatar
-                                    if (a != null) androidx.compose.foundation.Image(
+                                    val b = it.brand
+                                    if (b != null) Icon(
+                                        androidx.compose.ui.res.painterResource(b), null, Modifier.size(24.dp),
+                                        tint = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White else Color.Black,
+                                    ) else if (a != null) androidx.compose.foundation.Image(
                                         androidx.compose.ui.graphics.ImageBitmap.imageResource(a), null,
                                         Modifier.size(40.dp),
                                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,

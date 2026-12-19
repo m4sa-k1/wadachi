@@ -1,5 +1,6 @@
 package me.m4sak1.wadachi.ui.onboarding
 
+import androidx.compose.foundation.layout.wrapContentSize
 import me.m4sak1.wadachi.ui.common.Sym
 
 import android.provider.Settings
@@ -282,7 +283,7 @@ private val WAccel = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0f,
  * 科目（数学）とポモドーロを選んだ形を少し見せてから、シートは下へ下がって閉じる。
  */
 @Composable
-private fun StartDemo() {
+internal fun StartDemo() {
     val colors = MaterialTheme.colorScheme
     val t by loop(4400)
     val tap = if (t < 0.12f) wmix(1f, 0.9f, wseg(t, 0.08f, 0.12f)) else wmix(0.9f, 1f, wseg(t, 0.12f, 0.16f))
@@ -298,7 +299,8 @@ private fun StartDemo() {
         // 設計書と同じく、390×470 の画面を 0.8 倍で見せる
         Box(Modifier.size(312.dp, 376.dp), contentAlignment = Alignment.TopStart) {
             Box(
-                Modifier.requiredSize(390.dp, 470.dp)
+                // 親より大きい箱は、何もしないと真ん中に寄せられて左にはみ出す。左上にそろえてから縮める
+                Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(390.dp, 470.dp)
                     .graphicsLayer { scaleX = 0.8f; scaleY = 0.8f; transformOrigin = TransformOrigin(0f, 0f) }
                     .clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)).background(colors.background),
             ) {

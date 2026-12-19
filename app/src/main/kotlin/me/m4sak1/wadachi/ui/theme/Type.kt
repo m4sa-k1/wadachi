@@ -20,9 +20,11 @@ import me.m4sak1.wadachi.R
  * 数字と英字は Google Sans Flex、日本語は LINE Seed JP で描く。
  * Compose の FontFamily には字ごとの切り替えがないので、プラットフォームの Typeface の
  * 「代わりのフォント」の仕組み（Android 10 以上）で、Flex → LINE Seed JP の順にする。
+ * 中国語（簡体字・繁体字）で表示するときは LINE Seed JP を使わず、Flex → 端末の中国語の書体
+ * （Noto Sans CJK の SC / TC。表示言語に合わせて OS が選ぶ）にする。日本の字形で中国語を描かないため。
  */
 @Immutable
-class WadachiFonts(resources: Resources) {
+class WadachiFonts(resources: Resources, private val chinese: Boolean = false) {
 
     private val japanese: PlatformFontFamily = PlatformFontFamily.Builder(
         Font.Builder(resources, R.font.line_seed_jp_regular).setWeight(400).build(),
@@ -39,8 +41,10 @@ class WadachiFonts(resources: Resources) {
             .setFontVariationSettings("'wght' $weight")
             .setWeight(weight)
             .build()
-        val typeface = Typeface.CustomFallbackBuilder(PlatformFontFamily.Builder(flex).build())
-            .addCustomFallback(japanese)
+        val builder = Typeface.CustomFallbackBuilder(PlatformFontFamily.Builder(flex).build())
+        if (!chinese) builder.addCustomFallback(japanese)
+        val typeface = builder
+            .setSystemFallback("sans-serif")
             .setStyle(FontStyle(weight, FontStyle.FONT_SLANT_UPRIGHT))
             .build()
         FontFamily(typeface)
