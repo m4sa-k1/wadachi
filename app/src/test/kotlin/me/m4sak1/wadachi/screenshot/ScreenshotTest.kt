@@ -225,7 +225,7 @@ class ScreenshotTest {
         ShareShape.entries.forEach { save("$tag-day-${it.name.lowercase()}", me.m4sak1.wadachi.share.DayShareImage.render(ctx, r, it)) }
         shot("$tag-day-screen") {
             WadachiTheme(darkTheme = false) {
-                Box(Modifier.background(MaterialTheme.colorScheme.background)) {
+                androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.background) {
                     me.m4sak1.wadachi.ui.log.DayScreen(r, LocalDate.of(2026, 12, 20), {}, {}, {}, Modifier.padding(horizontal = 16.dp))
                 }
             }
@@ -238,7 +238,7 @@ class ScreenshotTest {
         dayShots("ja")
         shot("ja-day-screen-dark") {
             WadachiTheme(darkTheme = true) {
-                Box(Modifier.background(MaterialTheme.colorScheme.background)) {
+                androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.background) {
                     me.m4sak1.wadachi.ui.log.DayScreen(dayReport(), LocalDate.of(2026, 12, 20), {}, {}, {}, Modifier.padding(horizontal = 16.dp))
                 }
             }

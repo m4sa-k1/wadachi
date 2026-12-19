@@ -55,7 +55,7 @@ import me.m4sak1.wadachi.ui.theme.riseIn
 import me.m4sak1.wadachi.ui.theme.segment
 
 /**
- * その日の記録と分析（docs/spec.md §4.5）。
+ * その日の記録と分析（docs/spec.md §4.3 の「その日」）。
  * 上に合計と目標への割合、次に科目ごとの割合、下にその日の「轍」（時刻の縦の道に、記録を科目の色で刻む）。
  * 記録を押すと直せる。右上から画像で共有できる。
  */
@@ -289,14 +289,17 @@ private fun Timeline(r: DayReport, appear: () -> Float, onEdit: (SessionEntity) 
                         val yEnd = minOf(y1, reach)
                         drawRoundRect(sliceColors[i], Offset(rx, y0), Size(rw, yEnd - y0), CornerRadius(rw / 2))
                     }
-                    // 札がずれたときは、刻みの上端から札まで細い線でつなぐ
-                    val ly = labelTops[i].toPx() + LabelHeight.toPx() / 2
-                    if (y0 < reach && kotlin.math.abs(ly - (y0 + 2.dp.toPx())) > 1f) {
-                        val from = Offset(rx + rw, y0 + 2.dp.toPx())
-                        val mid = Offset(rx + rw + 6.dp.toPx(), from.y)
-                        val to = Offset(LabelX.toPx(), ly)
-                        drawLine(sliceColors[i].copy(alpha = 0.6f), from, mid, 1.5.dp.toPx())
-                        drawLine(sliceColors[i].copy(alpha = 0.6f), mid, to, 1.5.dp.toPx())
+                    // 重ならないよう札を下へずらしたときだけ、刻みから札まで細い線でつなぐ
+                    val shifted = labelTops[i].toPx() - y0
+                    if (y0 < reach && shifted > 1.dp.toPx()) {
+                        val from = Offset(rx + rw, (y0 + minOf(y1, reach)) / 2)
+                        val to = Offset(LabelX.toPx(), labelTops[i].toPx() + LabelHeight.toPx() / 2)
+                        val mid = Offset(rx + rw + 8.dp.toPx(), from.y)
+                        val elbow = Offset(mid.x, to.y)
+                        val c = sliceColors[i].copy(alpha = 0.7f)
+                        drawLine(c, from, mid, 1.5.dp.toPx())
+                        drawLine(c, mid, elbow, 1.5.dp.toPx())
+                        drawLine(c, elbow, to, 1.5.dp.toPx())
                     }
                 }
             }
