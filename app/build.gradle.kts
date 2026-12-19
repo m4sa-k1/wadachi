@@ -71,7 +71,6 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.systemProperty("roborazzi.test.record", "true")
-                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
             }
         }
     }
