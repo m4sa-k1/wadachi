@@ -35,21 +35,38 @@ import me.m4sak1.wadachi.ui.common.ScreenHeader
 import me.m4sak1.wadachi.ui.common.groupShape
 import me.m4sak1.wadachi.ui.theme.WadachiTheme
 
-private class License(val name: String, val by: String, val kind: String, val file: String)
+/** 1行分。[file] は assets/licenses/ の全文、[text] はビルドで集めた全文（どちらか）。 */
+private class License(val name: String, val by: String, val kind: String, val file: String? = null, val text: String? = null)
 
 private val appGroup = listOf(License("wadachi", "m4sak1", "Apache-2.0", "Apache-2.0.txt"))
-private val libraries = listOf(
-    License("Jetpack Compose", "Google", "Apache-2.0", "Apache-2.0.txt"),
-    License("Material 3（Expressive）", "Google", "Apache-2.0", "Apache-2.0.txt"),
-    License("Kotlin Coroutines", "JetBrains", "Apache-2.0", "Apache-2.0.txt"),
-    License("Room", "Google", "Apache-2.0", "Apache-2.0.txt"),
-    License("DataStore", "Google", "Apache-2.0", "Apache-2.0.txt"),
-    License("Hilt", "Google", "Apache-2.0", "Apache-2.0.txt"),
-    License("Glance", "Google", "Apache-2.0", "Apache-2.0.txt"),
-    License("WorkManager", "Google", "Apache-2.0", "Apache-2.0.txt"),
-    License("Haze", "Chris Banes", "Apache-2.0", "Apache-2.0.txt"),
+/** ライブラリではないが、参考にしたキット（手で載せる）。 */
+private val references = listOf(
     License("material-3-expressive-skill", "Dinoy Raj", "MIT", "MIT-material-3-expressive-skill.txt"),
 )
+
+/**
+ * 使っているライブラリ。ビルドのたびに AboutLibraries のプラグインが依存関係から集めた
+ * res/raw/aboutlibraries.json を読む（手で書き足す必要はない）。
+ */
+@android.annotation.SuppressLint("DiscouragedApi")
+private fun loadLibraries(context: android.content.Context): List<License> =
+    runCatching {
+        val json = context.resources.openRawResource(
+            context.resources.getIdentifier("aboutlibraries", "raw", context.packageName),
+        ).bufferedReader().use { it.readText() }
+        com.mikepenz.aboutlibraries.Libs.Builder().withJson(json).build().libraries
+            .map { lib ->
+                val lic = lib.licenses.firstOrNull()
+                License(
+                    name = lib.name,
+                    by = lib.organization?.name ?: lib.developers.mapNotNull { it.name }.joinToString("、").ifBlank { lib.uniqueId.substringBefore(':') },
+                    kind = lic?.spdxId ?: lic?.name ?: "—",
+                    text = lic?.licenseContent ?: lic?.url ?: "ライセンスの全文はありません",
+                )
+            }
+            .sortedBy { it.name.lowercase() }
+    }.getOrDefault(emptyList())
+
 private val fonts = listOf(
     License("Google Sans Flex", "Google", "OFL-1.1", "OFL-GoogleSansFlex.txt"),
     License("Google Sans Code", "Google", "OFL-1.1", "OFL-GoogleSansCode.txt"),
@@ -64,11 +81,12 @@ fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val current = open
+    val libraries = remember { loadLibraries(context) }
     BackHandler(current != null) { open = null }
 
     if (current != null) {
-        val text = remember(current.file) {
-            runCatching { context.assets.open("licenses/${current.file}").bufferedReader().use { it.readText() } }
+        val text = remember(current) {
+            current.text ?: runCatching { context.assets.open("licenses/${current.file}").bufferedReader().use { it.readText() } }
                 .getOrDefault("ライセンスの全文を読めませんでした")
         }
         LazyColumn(
@@ -94,7 +112,12 @@ fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         item { ScreenHeader("オープンソースライセンス", "LICENSES", onBack) }
-        listOf("このアプリ" to appGroup, "ライブラリ" to libraries, "フォントとアイコン" to fonts).forEach { (title, rows) ->
+        listOf(
+            "このアプリ" to appGroup,
+            "ライブラリ（${libraries.size}）" to libraries,
+            "参考にしたもの" to references,
+            "フォントとアイコン" to fonts,
+        ).filter { it.second.isNotEmpty() }.forEach { (title, rows) ->
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     GroupTitle(title)
