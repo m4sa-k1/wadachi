@@ -5,7 +5,7 @@
     <string name="add_by_hand">Add by hand</string>
     <string name="add_reminder">Add reminder</string>
     <string name="add_subject">Add subject</string>
-    <string name="add_subject_hint"> · Add a subject</string>
+    <string name="add_subject_hint">" · Add a subject"</string>
     <string name="all">All</string>
     <string name="archive">Archive</string>
     <string name="auto_adv_sub">When off, wait until you tap the button</string>
@@ -81,7 +81,7 @@
     <string name="day_span">Time span</string>
     <string name="day_timeline">Timeline</string>
     <string name="days_n">%1$d days</string>
-    <string name="days_unit"> days</string>
+    <string name="days_unit">" days"</string>
     <string name="daystart">When the day changes</string>
     <string name="decrease">Decrease</string>
     <string name="delete">Delete</string>
@@ -120,7 +120,7 @@
     <string name="goal_avg_none">Once you have records, your average for the past month appears here.</string>
     <string name="goal_daily">Daily goal</string>
     <string name="goal_daily_tab">Daily</string>
-    <string name="goal_met_days"> days · %1$d%%</string>
+    <string name="goal_met_days">" days · %1$d%%"</string>
     <string name="goal_met_desc">Days you reached your daily goal, out of days you studied</string>
     <string name="goal_met_title">Goal reached</string>
     <string name="goal_reached_daily">Today\'s goal reached</string>
@@ -142,7 +142,7 @@
     <string name="home_no_records">No records yet</string>
     <string name="home_quick">Quick start</string>
     <string name="home_quick_empty">Add subjects in Settings to start from here</string>
-    <string name="home_streak_unit"> day streak</string>
+    <string name="home_streak_unit">" day streak"</string>
     <string name="home_today_cd">Today\'s study</string>
     <string name="home_today_day">Today (%1$d)</string>
     <string name="home_today_records">Today\'s records</string>
@@ -163,7 +163,7 @@
     <string name="lic_refs">References</string>
     <string name="lic_unreadable">Couldn\'t read the license text</string>
     <string name="licenses">Open source licenses</string>
-    <string name="list_sep">, </string>
+    <string name="list_sep">", "</string>
     <string name="log_add_cd">Add a record manually</string>
     <string name="log_cele_cd">See the celebration for %1$s</string>
     <string name="log_empty">No trail yet</string>
@@ -293,7 +293,7 @@
     <string name="save_short">Save</string>
     <string name="sec_unit">s</string>
     <string name="see_howto">How to use</string>
-    <string name="selected_suffix"> (selected)</string>
+    <string name="selected_suffix">" (selected)"</string>
     <string name="set_backup_sub">Export and import</string>
     <string name="set_count">Sets</string>
     <string name="set_count_sub">Long break after this many sets</string>
@@ -366,7 +366,7 @@
     <string name="tab_home">Home</string>
     <string name="tab_log">Log</string>
     <string name="tab_trail">Stats</string>
-    <string name="tap_to_open"> (tap to open)</string>
+    <string name="tap_to_open">" (tap to open)"</string>
     <string name="theme">Theme</string>
     <string name="theme_auto">Auto</string>
     <string name="theme_dark">Dark</string>
@@ -404,7 +404,7 @@
     <string name="toast_save_failed">Couldn\'t save the image</string>
     <string name="toast_saved">Saved to Photos</string>
     <string name="today">Today</string>
-    <string name="today_total_prefix">Today </string>
+    <string name="today_total_prefix">Today</string>
     <string name="trail_analysis_left">Time of day, weekdays, focus and more. %1$d days to go</string>
     <string name="trail_analysis_locked">Insights appear after 7 days of records</string>
     <string name="trail_best">Best %1$d days · Charms %2$d</string>
