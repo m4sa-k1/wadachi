@@ -1,7 +1,6 @@
 package me.m4sak1.wadachi.ui.splash
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.CubicBezierEasing
@@ -9,10 +8,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.toShape
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +31,7 @@ import kotlinx.coroutines.delay
 
 private val Terracotta = Color(0xFFA8330F)
 private val Cream = Color(0xFFFBF6EE)
+@Suppress("unused")
 private const val RUTS = "M35.4 78.6 L45.3 78.6 Q50.3 57.5 52.8 37.6 L51.2 37.6 Q45.9 57.5 35.4 78.6 Z M72.6 78.6 L62.7 78.6 Q57.7 57.5 55.2 37.6 L56.8 37.6 Q62.1 57.5 72.6 78.6 Z"
 
 private val Soft = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
@@ -41,14 +42,22 @@ private val RutSettle = CubicBezierEasing(0.34f, 1.8f, 0.64f, 1f)
 private fun seg(t: Float, a: Float, b: Float, e: Easing = LinearEasing): Float = e.transform(((t - a) / (b - a)).coerceIn(0f, 1f))
 private fun mix(a: Float, b: Float, f: Float) = a + (b - a) * f
 
+/** はじめての説明の1枚目（Welcome）と同じ時間軸（4.4秒）。そのうち、動きが落ち着く 58% までを見せる。 */
+private const val LOOP_MS = 4400
+private const val END = 0.58f
+
 /**
  * アプリ内の起動画面（docs/spec.md §5.3、デザインキャンバスの Splash）。
- * デザインの動き（4.4秒のループ）を、約1.8秒の時間軸に縮めて1回だけ見せる:
- * クッキー形が回りながらはね、轍が奥から手前へ敷かれて（一瞬つぶれてから戻る）、最後に wadachi が出る。
+ * 動きは、はじめての説明の1枚目（Welcome）のロゴとそろえる: 同じクッキー形（M3 の Cookie9Sided）と大きさの比、
+ * 同じ時間軸（4.4秒のうち 0〜58%）で、クッキー形がふわっと出ながら回ってはね、轍が奥から手前へだんだん速く敷かれ、
+ * 着いた瞬間に一瞬つぶれて戻る。クッキー形は別にゆっくり回る（60秒で1周）。色は起動画面の色（テラコッタの地にクリーム）。
+ * ロゴは画面のちょうど真ん中（OS の起動画面のアイコンと同じ位置）に置き、wadachi の文字はロゴのすぐ下に置く。
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SplashOverlay(onFinished: () -> Unit, modifier: Modifier = Modifier) {
-    val clock = remember { Animatable(0f) }
+    val reduce = me.m4sak1.wadachi.ui.theme.reduceMotion()
+    val clock = remember { Animatable(if (reduce) END else 0f) }
     val fade = remember { Animatable(1f) }
     val rutPaths = remember {
         listOf(
@@ -56,62 +65,83 @@ fun SplashOverlay(onFinished: () -> Unit, modifier: Modifier = Modifier) {
             PathParser().parsePathString("M72.6 78.6 L62.7 78.6 Q57.7 57.5 55.2 37.6 L56.8 37.6 Q62.1 57.5 72.6 78.6 Z").toPath() to 63.9f,
         )
     }
-    val cookie = remember {
-        androidx.compose.ui.graphics.Path().apply {
-            val n = 240
-            for (i in 0..n) {
-                val t = i.toDouble() / n * 2 * Math.PI
-                val r = 34.0 + 3.2 * Math.cos(9 * t)
-                val x = (54 + r * Math.cos(t)).toFloat(); val y = (54 + r * Math.sin(t)).toFloat()
-                if (i == 0) moveTo(x, y) else lineTo(x, y)
-            }
-            close()
-        }
-    }
 
     LaunchedEffect(Unit) {
-        clock.animateTo(0.62f, tween(1116, easing = LinearEasing)) // 時間軸 1800ms のうち、動きがある 62% まで
-        delay(150)
+        if (!reduce) clock.animateTo(END, tween((LOOP_MS * END).toInt(), easing = LinearEasing))
+        delay(if (reduce) 400 else 200)
         fade.animateTo(0f, tween(180))
         onFinished()
     }
 
-    val t = clock.value
-    Box(modifier.fillMaxSize().graphicsLayer { alpha = fade.value }.background(Terracotta), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(28.dp)) {
-            Canvas(Modifier.size(200.dp)) {
-                val sc = size.width / 108f
-                val center = androidx.compose.ui.geometry.Offset(size.width / 2, size.height / 2)
-                // 全体のつぶれ（轍が着いた瞬間に少し膨らむ）
+    SplashContent({ clock.value }, rutPaths, modifier.graphicsLayer { alpha = fade.value })
+}
+
+/** 起動画面の1コマ（[time] は 4.4 秒の時間軸での位置）。見た目のテストからも使う。 */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SplashContent(
+    time: () -> Float,
+    rutPaths: List<Pair<androidx.compose.ui.graphics.Path, Float>> = remember {
+        listOf(
+            PathParser().parsePathString("M35.4 78.6 L45.3 78.6 Q50.3 57.5 52.8 37.6 L51.2 37.6 Q45.9 57.5 35.4 78.6 Z").toPath() to 44.1f,
+            PathParser().parsePathString("M72.6 78.6 L62.7 78.6 Q57.7 57.5 55.2 37.6 L56.8 37.6 Q62.1 57.5 72.6 78.6 Z").toPath() to 63.9f,
+        )
+    },
+    modifier: Modifier = Modifier,
+) {
+    val clock = object { val value get() = time() }
+    val cookieShape = androidx.compose.material3.MaterialShapes.Cookie9Sided.toShape()
+    Box(modifier.fillMaxSize().background(Terracotta), contentAlignment = Alignment.Center) {
+        // Welcome と同じ比: 260 の枠に 220 のクッキー形、轍は枠いっぱい（108 の座標）
+        Box(
+            Modifier.size(LogoBox).graphicsLayer {
+                val t = clock.value
                 val squish = if (t < 0.47f) mix(1f, 1.06f, seg(t, 0.42f, 0.47f, RutSettle)) else mix(1.06f, 1f, seg(t, 0.47f, 0.55f, RutSettle))
-                drawScale(squish, center) {
-                    // クッキー形
-                    val cs = if (t < 0.24f) mix(0.55f, 1.12f, seg(t, 0.04f, 0.24f, Soft)) else mix(1.12f, 1f, seg(t, 0.24f, 0.32f, Soft))
-                    val ca = if (t < 0.24f) mix(-120f, 10f, seg(t, 0.04f, 0.24f, Soft)) else mix(10f, 0f, seg(t, 0.24f, 0.32f, Soft))
-                    drawScale(sc, androidx.compose.ui.geometry.Offset.Zero) {
-                        rotate(ca, androidx.compose.ui.geometry.Offset(54f, 54f)) {
-                            drawScale(cs, androidx.compose.ui.geometry.Offset(54f, 54f)) { drawPath(cookie, Cream) }
-                        }
-                        // 轍（2本。2本目は少し遅れる）
-                        rutPaths.forEachIndexed { i, (path, pivotX) ->
-                            val tt = t - i * 0.0273f
-                            val reveal = seg(tt, 0.28f, 0.42f, RutIn)
-                            val settle = seg(tt, 0.42f, 0.54f, RutSettle)
-                            val sx = if (tt < 0.42f) mix(1f, 0.86f, reveal) else mix(0.86f, 1f, settle)
-                            val sy = if (tt < 0.42f) mix(1f, 1.16f, reveal) else mix(1.16f, 1f, settle)
-                            val shown = if (tt < 0.42f) reveal else 1f
-                            if (shown > 0f) drawScale(sx, sy, androidx.compose.ui.geometry.Offset(pivotX, 37.6f)) {
-                                clipRect(top = 37.6f, bottom = 37.6f + 41f * shown) { drawPath(path, Terracotta) }
-                            }
+                scaleX = squish; scaleY = squish
+            },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier.size(LogoBox * (220f / 260f))
+                    .graphicsLayer {
+                        val t = clock.value
+                        val cs = if (t < 0.24f) mix(0.55f, 1.12f, seg(t, 0.04f, 0.24f, Soft)) else mix(1.12f, 1f, seg(t, 0.24f, 0.32f, Soft))
+                        val ca = if (t < 0.24f) mix(-120f, 10f, seg(t, 0.04f, 0.24f, Soft)) else mix(10f, 0f, seg(t, 0.24f, 0.32f, Soft))
+                        // ゆっくりした回転（60秒で1周）も Welcome と同じ
+                        val spin = t * LOOP_MS / 60_000f * 360f
+                        rotationZ = spin + ca; scaleX = cs; scaleY = cs; alpha = seg(t, 0.02f, 0.10f)
+                    }
+                    .clip(cookieShape).background(Cream),
+            )
+            Canvas(Modifier.size(LogoBox)) {
+                val t = clock.value
+                val k = size.width / 108f
+                drawScale(k, androidx.compose.ui.geometry.Offset.Zero) {
+                    // 轍（2本。2本目は約0.1秒遅れる）
+                    rutPaths.forEachIndexed { i, (path, pivotX) ->
+                        val tt = t - i * 0.023f
+                        val reveal = seg(tt, 0.28f, 0.42f, RutIn)
+                        val settle = seg(tt, 0.42f, 0.54f, RutSettle)
+                        val sx = if (tt < 0.42f) mix(1f, 0.86f, reveal) else mix(0.86f, 1f, settle)
+                        val sy = if (tt < 0.42f) mix(1f, 1.16f, reveal) else mix(1.16f, 1f, settle)
+                        val shown = if (tt < 0.42f) reveal else 1f
+                        if (shown > 0f) drawScale(sx, sy, androidx.compose.ui.geometry.Offset(pivotX, 37.6f)) {
+                            clipRect(top = 37.6f, bottom = 37.6f + 41f * shown) { drawPath(path, Terracotta) }
                         }
                     }
                 }
             }
-            val w = seg(t, 0.46f, 0.60f, Soft)
-            Text(
-                "wadachi", color = Cream, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.graphicsLayer { alpha = w.coerceIn(0f, 1f); translationY = (1f - w) * 12.dp.toPx() },
-            )
         }
+        // 文字は、ロゴ（クッキー形の下端）のすぐ下。轍が着いてから、下から浮かんで出る
+        Text(
+            "wadachi", color = Cream, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.offset(y = LogoBox * (220f / 260f) / 2 + 40.dp).graphicsLayer {
+                val w = seg(clock.value, 0.44f, END, Soft)
+                alpha = w.coerceIn(0f, 1f); translationY = (1f - w) * 12.dp.toPx()
+            },
+        )
     }
 }
+
+/** ロゴの枠の大きさ（クッキー形はこの 220/260）。 */
+private val LogoBox = 200.dp

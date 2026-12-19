@@ -46,6 +46,11 @@ fun RotaryDial(
     onValueChange: (Int) -> Unit,
     label: String,
     modifier: Modifier = Modifier,
+    /**
+     * 何の値を回しているか（集中・休憩など）。変わると、はじいて滑っている途中の動きを止めてから、
+     * 新しい値まで目盛りを回して見せる。滑りの続きが、切り替え先の値に書き込まれることはない。
+     */
+    key: Any? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
@@ -56,19 +61,27 @@ fun RotaryDial(
     var dragging by remember { mutableStateOf(false) }
     // はじいて滑っているあいだ（値が変わっても、滑る動きを止めない）
     var settling by remember { mutableStateOf(false) }
+    var settleJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val snapSpec = androidx.compose.animation.core.spring<Float>(0.7f, androidx.compose.animation.core.Spring.StiffnessMediumLow)
 
+    // 回している値が切り替わったら、滑っている途中の動きを止めて、新しい値まで目盛りを回す
+    androidx.compose.runtime.LaunchedEffect(key) {
+        settleJob?.cancel(); settleJob = null
+        settling = false
+        if (abs(pos.value - value) > 0.01f) pos.animateTo(value.toFloat(), snapSpec)
+    }
     // ドラッグ以外（読み込みや、読み上げからの操作）で値が変わったときは、そこへ滑らかに動く
     androidx.compose.runtime.LaunchedEffect(value) {
         if (!dragging && !settling && abs(pos.value - value) > 0.01f) pos.animateTo(value.toFloat(), snapSpec)
     }
 
-    fun set(v: Int) {
+    /** 値を決める。[sink] は、その操作を始めたときの書き込み先（途中で切り替わっても、前の書き込み先に書く）。 */
+    fun set(v: Int, sink: (Int) -> Unit = onChange, from: Int = current) {
         val c = v.coerceIn(range)
-        if (c != current) {
+        if (c != from) {
             haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-            onChange(c)
+            sink(c)
         }
     }
 
@@ -86,7 +99,10 @@ fun RotaryDial(
                 val decay = exponentialDecay<Float>(frictionMultiplier = 1.6f)
                 fun settle(velocity: Float) {
                     settling = true
-                    scope.launch {
+                    // 書き込み先は、はじいた時点のものに固定する
+                    val sink = onChange
+                    var last = current
+                    settleJob = scope.launch {
                         val lo = range.first.toFloat(); val hi = range.last.toFloat()
                         // 勢いで進む先を見積もり、そこから一番近い目盛りへ、勢いを保ったまま滑らかに止める
                         val target = decay.calculateTargetValue(pos.value, velocity).coerceIn(lo, hi).roundToInt().toFloat()
@@ -95,8 +111,11 @@ fun RotaryDial(
                             target,
                             androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = androidx.compose.animation.core.Spring.StiffnessVeryLow),
                             initialVelocity = velocity,
-                        ) { set(this.value.coerceIn(lo, hi).roundToInt()) }
-                        set(target.roundToInt())
+                        ) {
+                            val v = this.value.coerceIn(lo, hi).roundToInt()
+                            set(v, sink, last); last = v
+                        }
+                        set(target.roundToInt(), sink, last)
                         } finally { settling = false }
                     }
                 }

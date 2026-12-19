@@ -83,8 +83,8 @@ fun PomodoroScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Settin
                         Text(" min", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
                     }
                 },
-                // 項目ごとに別のダイヤルにする（滑っている途中で切り替えても、切り替え先に書き込まない）
-                dial = { androidx.compose.runtime.key(which) { val w = which; RotaryDial(value(w), w.range, 5, { setValue(w, it) }, stringResource(w.time)) } },
+                // 項目を切り替えると目盛りが新しい値まで回る（滑っている途中で切り替えても、切り替え先に書き込まない）
+                dial = { val w = which; RotaryDial(value(w), w.range, 5, { setValue(w, it) }, stringResource(w.time), key = w) },
                 footer = {
                     // 項目名と分を2段にする（英語の「Long break」などでも分が切れない）
                     me.m4sak1.wadachi.ui.common.ConnectedToggleGroup(

@@ -151,7 +151,9 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
                 androidx.compose.animation.AnimatedContent(
                     targetState = st,
                     contentKey = { it.period == Period.WEEK },
-                    transitionSpec = { periodTransform(initialState.period, targetState.period) },
+                    // 「今週の目標」と「連続記録」の入れ替えは、横から出さずに、その場でふわっと替える（M3 のフェードスルー）
+                    transitionSpec = { statTransform() },
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier.weight(1f),
                     label = "trailStat",
                 ) { x ->
@@ -269,6 +271,17 @@ private fun periodTransform(from: Period, to: Period): androidx.compose.animatio
         targetContentEnter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(210, 90, emph)) +
             androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(300, 90, emph)) { sign * it / 12 } +
             androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(300, 90, emph), 0.96f),
+        initialContentExit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)),
+        sizeTransform = null,
+    )
+}
+
+/** 横に並んだ小さなカードの入れ替え。その場で、古いものが消えてから新しいものが少し大きくなりながら出る。 */
+private fun statTransform(): androidx.compose.animation.ContentTransform {
+    val emph = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+    return androidx.compose.animation.ContentTransform(
+        targetContentEnter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(210, 90, emph)) +
+            androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(300, 90, emph), 0.92f),
         initialContentExit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)),
         sizeTransform = null,
     )
