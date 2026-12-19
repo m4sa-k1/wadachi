@@ -169,7 +169,7 @@ fun LogScreen(
                 }
             }
         }
-        me.m4sak1.wadachi.ui.common.NoticeHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = (if (widthDp >= 600) 24.dp else 140.dp) + bottomBar, start = 16.dp, end = 16.dp))
+        me.m4sak1.wadachi.ui.common.NoticeHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (widthDp >= 600) 24.dp + bottomBar else me.m4sak1.wadachi.ui.NoticeAboveBlur, start = 16.dp, end = 16.dp))
     }
     if (wide) Box(
         Modifier.weight(1f).fillMaxSize().padding(top = 12.dp + me.m4sak1.wadachi.ui.common.topInset(), end = 16.dp, bottom = 24.dp + me.m4sak1.wadachi.ui.common.bottomInset())
