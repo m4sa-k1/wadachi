@@ -58,7 +58,7 @@ import me.m4sak1.wadachi.ui.theme.WadachiTheme
 private val levelColors = listOf(Color.Unspecified, Color(0xFFFFB59C), Color(0xFFE9805A), Color(0xFFC9522A), Color(0xFFA8330F))
 /** 曜日の一文字（表示言語に合わせる）。 */
 @Composable
-private fun dow(d: DayOfWeek): String = me.m4sak1.wadachi.ui.common.weekdayNarrow(d, androidx.compose.ui.platform.LocalContext.current.resources.configuration.locales[0])
+private fun dow(d: DayOfWeek): String = me.m4sak1.wadachi.ui.common.weekdayNarrow(d, me.m4sak1.wadachi.ui.common.currentLocale())
 
 /**
  * 表示の進み具合（0→1）。[key] が変わるたびに最初から進む。

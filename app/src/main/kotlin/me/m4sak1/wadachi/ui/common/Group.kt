@@ -43,7 +43,7 @@ fun ScreenHeader(title: String, eyebrow: String, onBack: () -> Unit) {
         IconButton(
             onClick = onBack, modifier = Modifier.size(48.dp),
             colors = IconButtonDefaults.iconButtonColors(containerColor = colors.surfaceContainer, contentColor = colors.onSurfaceVariant),
-        ) { Icon(Sym.ArrowBack, contentDescription = "戻る") }
+        ) { Icon(Sym.ArrowBack, contentDescription = androidx.compose.ui.res.stringResource(me.m4sak1.wadachi.R.string.back)) }
         Column {
             Text(title, style = MaterialTheme.typography.headlineSmall)
             Text(eyebrow, style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)

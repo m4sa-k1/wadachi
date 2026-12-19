@@ -100,7 +100,7 @@ fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewMo
     val colors = MaterialTheme.colorScheme
     var kind by remember { mutableStateOf(GoalKind.DAILY) }
     var pickWeek by remember { mutableStateOf(false) }
-    val locale = androidx.compose.ui.platform.LocalContext.current.resources.configuration.locales[0]
+    val locale = me.m4sak1.wadachi.ui.common.currentLocale()
 
     LazyColumn(
         modifier, contentPadding = barsPadding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 48.dp),

@@ -73,7 +73,7 @@ class RemindersViewModel @Inject constructor(private val repo: ReminderRepositor
 /** リマインダー（docs/spec.md §3 F8、§4.3）。 */
 @Composable
 fun RemindersScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: RemindersViewModel = hiltViewModel()) {
-    val locale = androidx.compose.ui.platform.LocalContext.current.resources.configuration.locales[0]
+    val locale = me.m4sak1.wadachi.ui.common.currentLocale()
     val changeCd = stringResource(R.string.rem_change_cd)
     val weekdaysCd = stringResource(R.string.weekdays_cd)
     val list by vm.reminders.collectAsStateWithLifecycle()
@@ -168,7 +168,7 @@ fun RemindersScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Remin
 @Composable
 private fun daysLabel(mask: Int): String {
     val m = mask and ReminderTime.ALL
-    val locale = androidx.compose.ui.platform.LocalContext.current.resources.configuration.locales[0]
+    val locale = me.m4sak1.wadachi.ui.common.currentLocale()
     return when (m) {
         ReminderTime.ALL -> stringResource(R.string.every_day)
         ReminderTime.WEEKDAYS -> stringResource(R.string.weekdays)

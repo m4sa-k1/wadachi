@@ -59,14 +59,14 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
 
     fun createChannels() {
         nm.createNotificationChannel(
-            NotificationChannel(CH_TIMER, "計測中", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "計測中の経過時間を表示します"
+            NotificationChannel(CH_TIMER, context.getString(R.string.ch_timer), NotificationManager.IMPORTANCE_LOW).apply {
+                description = context.getString(R.string.ch_timer_desc)
                 setShowBadge(false)
             },
         )
         nm.createNotificationChannel(
-            NotificationChannel(CH_ALERT, "切り替えと確認", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "集中と休憩の切り替え、止め忘れの確認"
+            NotificationChannel(CH_ALERT, context.getString(R.string.ch_alert), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = context.getString(R.string.ch_alert_desc)
             },
         )
     }
@@ -100,37 +100,37 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
         when {
             t.awaitingNext -> {
                 val toBreak = upcomingBreak(t)
-                b.setSubText(if (toBreak) "集中おわり" else "休憩おわり")
-                b.setContentTitle(if (toBreak) "${upcomingBreakMinutes(t)}分 休憩しましょう" else "${t.plan.focusMinutes}分 集中しましょう")
-                b.setContentText("$subject · 次は ${upcomingSet(t).coerceAtMost(t.plan.sets)} / ${t.plan.sets} セット目です")
-                b.addAction(action(ACTION_NEXT, if (toBreak) "休憩を始める" else "集中を始める")).addAction(action(ACTION_FINISH, "終了"))
+                b.setSubText(context.getString(if (toBreak) R.string.n_focus_done else R.string.n_break_done))
+                b.setContentTitle(if (toBreak) context.getString(R.string.n_take_break, upcomingBreakMinutes(t)) else context.getString(R.string.n_focus_for, t.plan.focusMinutes))
+                b.setContentText(context.getString(R.string.n_next_set, subject, upcomingSet(t).coerceAtMost(t.plan.sets), t.plan.sets))
+                b.addAction(action(ACTION_NEXT, context.getString(if (toBreak) R.string.n_start_break else R.string.n_start_focus))).addAction(action(ACTION_FINISH, context.getString(R.string.finish)))
             }
             t.isPaused -> {
                 // 時間は止まったまま。止めた時点の時間を出す
                 val shown = t.remainingMs(now) ?: t.focusMs(now)
-                b.setSubText("一時停止中")
-                b.setContentTitle("$subject · 一時停止中")
-                b.setContentText("${me.m4sak1.wadachi.ui.common.clockText(shown)} で止めています。再開すると、続きから数えます")
-                b.setStyle(NotificationCompat.BigTextStyle().bigText("${me.m4sak1.wadachi.ui.common.clockText(shown)} で止めています。再開すると、続きから数えます"))
-                b.addAction(action(ACTION_RESUME, "再開")).addAction(action(ACTION_FINISH, "終了"))
+                b.setSubText(context.getString(R.string.paused))
+                b.setContentTitle(context.getString(R.string.n_paused_title, subject))
+                b.setContentText(context.getString(R.string.n_paused_text, me.m4sak1.wadachi.ui.common.clockText(shown)))
+                b.setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.n_paused_text, me.m4sak1.wadachi.ui.common.clockText(shown))))
+                b.addAction(action(ACTION_RESUME, context.getString(R.string.resume))).addAction(action(ACTION_FINISH, context.getString(R.string.finish)))
             }
             t.mode == TimerMode.POMODORO -> {
                 val phaseLabel = when (t.phase) {
-                    Phase.FOCUS -> "集中 ${t.setIndex} / ${t.plan.sets}"
-                    Phase.SHORT_BREAK -> "休憩"
-                    Phase.LONG_BREAK -> "長い休憩"
+                    Phase.FOCUS -> context.getString(R.string.n_focus_set, t.setIndex, t.plan.sets)
+                    Phase.SHORT_BREAK -> context.getString(R.string.pomo_break)
+                    Phase.LONG_BREAK -> context.getString(R.string.pomo_long)
                 }
-                val next = if (t.phase == Phase.FOCUS) "次は ${upcomingBreakMinutes(t)}分 の休憩" else "次は ${t.plan.focusMinutes}分 の集中"
-                b.setSubText(phaseLabel).setContentTitle("$subject · ポモドーロ").setContentText(next)
+                val next = if (t.phase == Phase.FOCUS) context.getString(R.string.n_next_break, upcomingBreakMinutes(t)) else context.getString(R.string.n_next_focus, t.plan.focusMinutes)
+                b.setSubText(phaseLabel).setContentTitle(context.getString(R.string.n_subject_pomo, subject)).setContentText(next)
                 b.setStyle(pomodoroStyle(t, now))
                 b.setUsesChronometer(true).setChronometerCountDown(true)
                     .setWhen(t.phaseEndsAt() ?: now).setShowWhen(true)
-                b.addAction(action(ACTION_PAUSE, "一時停止"))
-                    .addAction(action(ACTION_FINISH, "終了"))
-                    .addAction(action(ACTION_NEXT, if (t.phase == Phase.FOCUS) "休憩へ" else "集中へ"))
+                b.addAction(action(ACTION_PAUSE, context.getString(R.string.pause)))
+                    .addAction(action(ACTION_FINISH, context.getString(R.string.finish)))
+                    .addAction(action(ACTION_NEXT, context.getString(if (t.phase == Phase.FOCUS) R.string.to_break else R.string.to_focus)))
             }
             else -> {
-                b.setSubText("計測中").setContentTitle("$subject · ストップウォッチ").setContentText(todayLine(t, now, today) ?: "経過時間を数えています")
+                b.setSubText(context.getString(R.string.timing)).setContentTitle(context.getString(R.string.n_subject_sw, subject)).setContentText(todayLine(t, now, today) ?: context.getString(R.string.n_counting))
                 if (today != null && today.goalSec > 0) {
                     val total = today.beforeSec + t.focusMs(now) / 1000
                     b.setStyle(
@@ -141,7 +141,7 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
                 }
                 // 一時停止をはさんでも合うように、いまの経過に合わせた開始時刻を置く
                 b.setUsesChronometer(true).setWhen(now - t.focusMs(now)).setShowWhen(true)
-                b.addAction(action(ACTION_PAUSE, "一時停止")).addAction(action(ACTION_FINISH, "終了"))
+                b.addAction(action(ACTION_PAUSE, context.getString(R.string.pause))).addAction(action(ACTION_FINISH, context.getString(R.string.finish)))
             }
         }
         return b.build()
@@ -152,9 +152,9 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
         today ?: return null
         val total = today.beforeSec + t.focusMs(now) / 1000
         val goal = hm(today.goalSec).replace(" 0m", "")
-        return if (today.goalSec <= 0) "今日の合計 ${hm(total)}"
-        else if (total >= today.goalSec) "今日の合計 ${hm(total)} · 目標 $goal を達成"
-        else "今日の合計 ${hm(total)} · 目標 $goal まで あと ${hm(today.goalSec - total)}"
+        return if (today.goalSec <= 0) context.getString(R.string.n_today, hm(total))
+        else if (total >= today.goalSec) context.getString(R.string.n_today_met, hm(total), goal)
+        else context.getString(R.string.n_today_left, hm(total), goal, hm(today.goalSec - total))
     }
 
     /** ポモドーロ1巡の流れ（設計書 NotifyKinds）。集中はテラコッタ、休憩は薄いテラコッタ、長い休憩は灰色。 */
@@ -175,14 +175,14 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
     fun phaseChanged(t: ActiveTimer, sound: Boolean, vibrate: Boolean) {
         val toBreak = upcomingBreak(t)
         val set = upcomingSet(t)
-        val title = if (toBreak) "${upcomingBreakMinutes(t)}分 休憩しましょう" else "${t.plan.focusMinutes}分 集中しましょう"
+        val title = if (toBreak) context.getString(R.string.n_take_break, upcomingBreakMinutes(t)) else context.getString(R.string.n_focus_for, t.plan.focusMinutes)
         val text = when {
-            toBreak && set > t.plan.sets -> "おつかれさまです。これで 1巡 終わりです"
-            toBreak -> "おつかれさまです。次は $set / ${t.plan.sets} セット目です"
-            else -> "$set / ${t.plan.sets} セット目を始めましょう"
+            toBreak && set > t.plan.sets -> context.getString(R.string.n_cycle_done)
+            toBreak -> context.getString(R.string.n_good_next, set, t.plan.sets)
+            else -> context.getString(R.string.n_start_set, set, t.plan.sets)
         }
         val b = base(CH_ALERT).setAutoCancel(true).setOnlyAlertOnce(false)
-            .setSubText(if (toBreak) "集中おわり" else "休憩おわり")
+            .setSubText(context.getString(if (toBreak) R.string.n_focus_done else R.string.n_break_done))
             .setContentTitle(title)
             .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -191,26 +191,26 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
         if (vibrate) defaults = defaults or Notification.DEFAULT_VIBRATE
         b.setDefaults(defaults)
         if (t.awaitingNext) {
-            b.addAction(action(ACTION_NEXT, if (toBreak) "休憩を始める" else "集中を始める"))
-                .addAction(action(ACTION_FINISH, "終了"))
+            b.addAction(action(ACTION_NEXT, context.getString(if (toBreak) R.string.n_start_break else R.string.n_start_focus)))
+                .addAction(action(ACTION_FINISH, context.getString(R.string.finish)))
         }
         nm.notify(ID_ALERT, b.build())
     }
 
     /** 止め忘れの確認（1回だけ）。 */
     fun overrun(hours: Int, subjectId: String? = null) {
-        val subject = subjectId?.let(subjectName)?.takeIf { it.isNotBlank() && it != "未分類" }
-        val text = (if (subject != null) "まだ${subject}を勉強していますか？" else "まだ勉強していますか？") + "終わっていたら、終えた時刻を直せます"
+        val subject = subjectId?.let(subjectName)?.takeIf { it.isNotBlank() && it != context.getString(R.string.uncategorized) && it != context.getString(R.string.no_subject) }
+        val text = if (subject != null) context.getString(R.string.n_still_subject, subject) else context.getString(R.string.n_still)
         val n = base(CH_ALERT).setAutoCancel(true)
-            .setSubText("確認")
-            .setContentTitle("${hours}時間たちました")
+            .setSubText(context.getString(R.string.n_check))
+            .setContentTitle(context.getString(R.string.n_hours_passed, hours))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .addAction(action(ACTION_KEEP, "続ける"))
-            .addAction(action(ACTION_FINISH, "ここで終える"))
+            .addAction(action(ACTION_KEEP, context.getString(R.string.keep)))
+            .addAction(action(ACTION_FINISH, context.getString(R.string.end_here)))
             .addAction(
                 NotificationCompat.Action.Builder(
-                    0, "時刻を直す",
+                    0, context.getString(R.string.fix_time),
                     PendingIntent.getActivity(
                         context, 7, Intent(context, MainActivity::class.java).putExtra(EXTRA_ADJUST_END, true)
                             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
@@ -226,16 +226,16 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
     /** 目標を達成した通知。押すとお祝いの画面が開く。 */
     fun goalReached(c: Celebration) {
         val daily = c.kind == GoalKind.DAILY
-        val text = if (daily) "${hm(c.totalSec)}。轍は今日で ${c.streak}日 続いています" else "今週 ${hm(c.weekTotalSec)}。轍は今日で ${c.streak}日 続いています"
+        val text = if (daily) context.getString(R.string.n_cele_daily, hm(c.totalSec), c.streak) else context.getString(R.string.n_cele_weekly, hm(c.weekTotalSec), c.streak)
         val n = base(CH_ALERT).setAutoCancel(true)
-            .setSubText("おめでとう")
-            .setContentTitle(if (daily) "今日の目標を達成しました" else "今週の目標を達成しました")
+            .setSubText(context.getString(R.string.congrats))
+            .setContentTitle(context.getString(if (daily) R.string.n_goal_daily else R.string.n_goal_weekly))
             .setContentText(text)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
-            .addAction(NotificationCompat.Action.Builder(0, "画像で共有", openApp()).build())
+            .addAction(NotificationCompat.Action.Builder(0, context.getString(R.string.share_title), openApp()).build())
             .addAction(
                 NotificationCompat.Action.Builder(
-                    0, "閉じる",
+                    0, context.getString(R.string.close),
                     PendingIntent.getBroadcast(
                         context, ID_GOAL, Intent(context, me.m4sak1.wadachi.reminder.DismissReceiver::class.java).setAction(ACTION_GOAL_CLOSE),
                         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

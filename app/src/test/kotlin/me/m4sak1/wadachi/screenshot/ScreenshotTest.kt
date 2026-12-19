@@ -119,4 +119,27 @@ class ScreenshotTest {
             }
         }
     }
+
+    /** 言語ごとの見た目（英語・簡体字・繁体字）。日本語は上のテストで撮る。 */
+    private fun localized(tag: String) {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val c = cases.getValue("3h")
+        val images = ShareShape.entries.associateWith { ShareImage.render(ctx, c, it) }
+        images.forEach { (s, b) -> save("$tag-share-${s.name.lowercase()}", b) }
+        shot("$tag-celebration") { WadachiTheme(darkTheme = false) { CelebrationScreen(c, {}, {}) } }
+        shot("$tag-sheet-post") {
+            WadachiTheme(darkTheme = false) {
+                Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) { ShareSheetContent(c, ShareShape.POST, {}, images) }
+            }
+        }
+        shot("$tag-language") {
+            WadachiTheme(darkTheme = false) {
+                Box(Modifier.background(MaterialTheme.colorScheme.background)) { me.m4sak1.wadachi.i18n.LanguageList(tag, {}) }
+            }
+        }
+    }
+
+    @Test @Config(qualifiers = "+en") fun english() = localized("en")
+    @Test @Config(qualifiers = "+zh-rCN") fun simplifiedChinese() = localized("zh-Hans")
+    @Test @Config(qualifiers = "+zh-rTW") fun traditionalChinese() = localized("zh-Hant")
 }

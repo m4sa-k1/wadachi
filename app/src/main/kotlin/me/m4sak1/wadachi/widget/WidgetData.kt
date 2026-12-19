@@ -99,14 +99,14 @@ data class WidgetSnapshot(
 
     companion object {
         /** ウィジェットを選ぶ画面のプレビューに出す見本（設計書 design/canvas/WidgetCard.dc.html と同じ値）。 */
-        fun sample(running: Boolean = false): WidgetSnapshot {
+        fun sample(context: android.content.Context, running: Boolean = false): WidgetSnapshot {
             val levels = listOf(0, 0, 2, 3, 1, 4, 3, 0, 2, 3, 3, 2, 4, 0, 1, 3, 4, 2, 0, 3, 2, 3, 1, 4, 3, 0, 2, 3, 3, 4, 2, 1, 4)
-            val subjects = listOf(WidgetSubject("s1", "数学", "terracotta"), WidgetSubject("s2", "英語", "teal"), WidgetSubject("s3", "物理", "purple"))
+            val subjects = listOf(WidgetSubject("s1", context.getString(me.m4sak1.wadachi.R.string.subj_math), "terracotta"), WidgetSubject("s2", context.getString(me.m4sak1.wadachi.R.string.subj_english), "teal"), WidgetSubject("s3", context.getString(me.m4sak1.wadachi.R.string.subj_physics), "purple"))
             return WidgetSnapshot(
                 todaySec = 9000, goalMinutes = 180, streak = 18, best = 41,
                 heat = levels + listOf(-1, -1), todayIndex = 32,
                 recent = subjects, all = subjects,
-                timer = if (running) WidgetTimer("数学", "terracotta", 18 * 60L, "集中", paused = false, sets = 4, done = 2, current = 2) else null,
+                timer = if (running) WidgetTimer(context.getString(me.m4sak1.wadachi.R.string.subj_math), "terracotta", 18 * 60L, context.getString(me.m4sak1.wadachi.R.string.pomo_focus), paused = false, sets = 4, done = 2, current = 2) else null,
             )
         }
     }
@@ -137,20 +137,20 @@ suspend fun Context.loadSnapshot(): WidgetSnapshot {
     val t = e.timer().state.value
     val timer = t?.let {
         val label = when {
-            it.awaitingNext -> "待機中"
-            it.isPaused -> "一時停止中"
+            it.awaitingNext -> getString(me.m4sak1.wadachi.R.string.w_idle)
+            it.isPaused -> getString(me.m4sak1.wadachi.R.string.paused)
             it.mode == TimerMode.POMODORO -> when (it.phase) {
-                Phase.FOCUS -> "集中 ${it.setIndex} / ${it.plan.sets}"
-                Phase.SHORT_BREAK -> "休憩"
-                Phase.LONG_BREAK -> "長い休憩"
+                Phase.FOCUS -> getString(me.m4sak1.wadachi.R.string.n_focus_set, it.setIndex, it.plan.sets)
+                Phase.SHORT_BREAK -> getString(me.m4sak1.wadachi.R.string.pomo_break)
+                Phase.LONG_BREAK -> getString(me.m4sak1.wadachi.R.string.pomo_long)
             }
-            else -> "計測中"
+            else -> getString(me.m4sak1.wadachi.R.string.timing)
         }
         val pomodoro = it.mode == TimerMode.POMODORO
         val done = if (!pomodoro) 0 else ((it.setIndex - 1) + if (it.phase != Phase.FOCUS) 1 else 0).coerceIn(0, it.plan.sets)
         val sub = byId[it.subjectId]
         WidgetTimer(
-            sub?.name ?: "科目なし", sub?.colorKey, it.focusMs(now) / 1000, label, it.isPaused,
+            sub?.name ?: getString(me.m4sak1.wadachi.R.string.no_subject), sub?.colorKey, it.focusMs(now) / 1000, label, it.isPaused,
             sets = if (pomodoro) it.plan.sets else 0, done = done,
             current = if (pomodoro && it.phase == Phase.FOCUS) it.setIndex - 1 else -1,
         )

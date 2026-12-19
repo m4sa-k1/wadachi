@@ -41,3 +41,8 @@ fun monthDay(date: LocalDate, locale: Locale): String =
 
 /** いまの表示言語。 */
 val android.content.Context.appLocale: Locale get() = resources.configuration.locales[0]
+
+/** いまの表示言語（画面の中で使う。言語が変わると読み直される）。 */
+@androidx.compose.runtime.Composable
+@androidx.compose.runtime.ReadOnlyComposable
+fun currentLocale(): Locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]

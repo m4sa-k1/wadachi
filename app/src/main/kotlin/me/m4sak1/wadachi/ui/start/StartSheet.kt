@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.start
 
+import me.m4sak1.wadachi.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -51,8 +53,8 @@ import me.m4sak1.wadachi.ui.common.RotaryDial
 import me.m4sak1.wadachi.ui.theme.SubjectColors
 import me.m4sak1.wadachi.ui.theme.WadachiTheme
 
-private enum class Dial(val label: String, val range: IntRange) {
-    FOCUS("集中", 5..180), SHORT("休憩", 1..30), LONG("長い休憩", 1..30)
+private enum class Dial(val label: Int, val time: Int, val range: IntRange) {
+    FOCUS(R.string.pomo_focus, R.string.pomo_focus_time, 5..180), SHORT(R.string.pomo_break, R.string.pomo_break_time, 1..30), LONG(R.string.pomo_long, R.string.pomo_long_time, 1..30)
 }
 
 /**
@@ -140,6 +142,7 @@ private fun StartSheetContent(
 ) {
     val colors = MaterialTheme.colorScheme
     val dark = isSystemInDarkTheme()
+    val modeCd = stringResource(R.string.timer_mode_cd)
     var subjectId by remember { mutableStateOf(initialSubjectId) }
     var mode by remember { mutableStateOf(TimerMode.POMODORO) }
     var dial by remember { mutableStateOf(Dial.FOCUS) }
@@ -154,14 +157,14 @@ private fun StartSheetContent(
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Column {
-                Text("勉強を始める", style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.start_studying), style = MaterialTheme.typography.headlineSmall)
                 Text("START", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("科目", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.subject), style = MaterialTheme.typography.titleMedium)
                 if (subjects.isEmpty()) {
-                    Text("科目がありません。科目なしで始められます。", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    Text(stringResource(R.string.start_sheet_none), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     subjects.forEach { s ->
@@ -182,9 +185,9 @@ private fun StartSheetContent(
             }
 
             Column {
-            Row(Modifier.fillMaxWidth().semantics { contentDescription = "計測方法" }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.fillMaxWidth().semantics { contentDescription = modeCd }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 me.m4sak1.wadachi.ui.common.ConnectedToggleGroup(
-                    listOf(TimerMode.STOPWATCH to "ストップウォッチ", TimerMode.POMODORO to "ポモドーロ"), mode, Modifier.weight(1f),
+                    listOf(TimerMode.STOPWATCH to stringResource(R.string.stopwatch), TimerMode.POMODORO to stringResource(R.string.pomodoro)), mode, Modifier.weight(1f),
                 ) { mode = it }
             }
 
@@ -200,12 +203,12 @@ private fun StartSheetContent(
                         Text(" min", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
                     }
                     RotaryDial(
-                        value = value, range = dial.range, majorEvery = 5, label = "${dial.label}時間",
+                        value = value, range = dial.range, majorEvery = 5, label = stringResource(dial.time),
                         onValueChange = { v -> when (dial) { Dial.FOCUS -> focus = v; Dial.SHORT -> short = v; Dial.LONG -> long = v } },
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         me.m4sak1.wadachi.ui.common.ConnectedToggleGroup(
-                            Dial.entries.map { d -> d to "${d.label} ${when (d) { Dial.FOCUS -> focus; Dial.SHORT -> short; Dial.LONG -> long }}m" },
+                            Dial.entries.map { d -> d to "${stringResource(d.label)} ${when (d) { Dial.FOCUS -> focus; Dial.SHORT -> short; Dial.LONG -> long }}m" },
                             dial, Modifier.weight(1f),
                         ) { dial = it }
                     }
@@ -222,9 +225,13 @@ private fun StartSheetContent(
                 modifier = Modifier.fillMaxWidth().height(64.dp),
                 shape = RoundedCornerShape(20.dp),
             ) {
-                val who = subject?.let { "${it.name}を " } ?: ""
                 Text(
-                    if (mode == TimerMode.POMODORO) "${who}${focus}分 始める" else "${who}始める",
+                    when {
+                        mode == TimerMode.POMODORO && subject != null -> stringResource(R.string.start_subject_pomo, subject.name, focus)
+                        mode == TimerMode.POMODORO -> stringResource(R.string.start_pomo, focus)
+                        subject != null -> stringResource(R.string.start_subject, subject.name)
+                        else -> stringResource(R.string.start_short)
+                    },
                     style = MaterialTheme.typography.titleMedium,
                 )
             }

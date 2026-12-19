@@ -236,7 +236,7 @@ fun EditSheet(
 @Composable
 private fun DateButton(date: LocalDate, today: LocalDate, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val locale = androidx.compose.ui.platform.LocalContext.current.appLocale
+    val locale = me.m4sak1.wadachi.ui.common.currentLocale()
     val rel = when (date) { today -> stringResource(R.string.today); today.minusDays(1) -> stringResource(R.string.yesterday); else -> null }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(colors.surfaceContainerHigh)

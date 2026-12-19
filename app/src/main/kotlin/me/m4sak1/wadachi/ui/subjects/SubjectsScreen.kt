@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.subjects
 
+import me.m4sak1.wadachi.R
+import androidx.compose.ui.res.stringResource
 import me.m4sak1.wadachi.ui.common.barsPadding
 import me.m4sak1.wadachi.ui.common.Sym
 
@@ -65,13 +67,15 @@ import me.m4sak1.wadachi.ui.common.hmText
 import me.m4sak1.wadachi.ui.theme.SubjectColors
 import me.m4sak1.wadachi.ui.theme.WadachiTheme
 
-private val suggestions = listOf("化学", "生物", "日本史", "世界史", "地理", "情報")
+private val suggestions = listOf(R.string.subj_chemistry, R.string.subj_biology, R.string.subj_jp_history, R.string.subj_world_history, R.string.subj_geography, R.string.subj_it)
 
 /** 科目の画面（docs/spec.md §4.3）。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: SubjectsViewModel = hiltViewModel()) {
     val st by vm.state.collectAsStateWithLifecycle()
+    val upLabel = stringResource(R.string.move_up)
+    val downLabel = stringResource(R.string.move_down)
     val colors = MaterialTheme.colorScheme
     val dark = isSystemInDarkTheme()
     var editor by remember { mutableStateOf<SubjectEntity?>(null) }
@@ -83,19 +87,19 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
             contentPadding = barsPadding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item { ScreenHeader("科目", "SUBJECTS", onBack) }
+            item { ScreenHeader(stringResource(R.string.subjects), "SUBJECTS", onBack) }
             item {
                 Text(
-                    "右の持ち手を長押しして、動かすと並べ替えられます。この順で、計測開始シートに並びます。",
+                    stringResource(R.string.subj_reorder_hint),
                     style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GroupTitle("使っている科目")
+                    GroupTitle(stringResource(R.string.subj_active))
                     if (st.active.isEmpty()) {
-                        Text("まだ科目がありません", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                        Text(stringResource(R.string.subj_none), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
                     }
                     var local by remember(st.active) { mutableStateOf(st.active) }
                     var dragId by remember { mutableStateOf<String?>(null) }
@@ -128,18 +132,18 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
                                         }
                                         .semantics {
                                             customActions = listOf(
-                                                CustomAccessibilityAction("上へ") { vm.move(r.subject.id, -1); true },
-                                                CustomAccessibilityAction("下へ") { vm.move(r.subject.id, 1); true },
+                                                CustomAccessibilityAction(upLabel) { vm.move(r.subject.id, -1); true },
+                                                CustomAccessibilityAction(downLabel) { vm.move(r.subject.id, 1); true },
                                             )
                                         },
                                     icon = { SubjectInitial(r.subject, dark) },
                                     title = r.subject.name,
-                                    subtitle = "今月 ${hmText(r.monthSec)} · 全体 ${hmText(r.totalSec)}",
+                                    subtitle = stringResource(R.string.subj_stats, hmText(r.monthSec), hmText(r.totalSec)),
                                     onClick = { editor = r.subject },
                                     trailing = {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Icon(
-                                                Sym.DragHandle, "ドラッグして並べ替える", tint = colors.onSurfaceVariant,
+                                                Sym.DragHandle, stringResource(R.string.drag_reorder), tint = colors.onSurfaceVariant,
                                                 modifier = Modifier.size(40.dp).padding(8.dp).pointerInput(r.subject.id) {
                                                     detectDragGesturesAfterLongPress(
                                                         onDragStart = { dragId = r.subject.id; dragDy = 0f },
@@ -185,7 +189,7 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GroupTitle("アーカイブ")
+                    GroupTitle(stringResource(R.string.archive))
                     val n = st.archived.size + 1
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         st.archived.forEachIndexed { i, r ->
@@ -193,9 +197,9 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
                                 shape = groupShape(i, n),
                                 icon = { SubjectInitial(r.subject, dark) },
                                 title = r.subject.name,
-                                subtitle = "記録は残っています · 全体 ${hmText(r.totalSec)}",
+                                subtitle = stringResource(R.string.subj_archived_stats, hmText(r.totalSec)),
                                 trailing = {
-                                    TextButton({ vm.archive(r.subject.id, false) }) { Icon(Sym.Unarchive, null); Text("戻す", Modifier.padding(start = 6.dp)) }
+                                    TextButton({ vm.archive(r.subject.id, false) }) { Icon(Sym.Unarchive, null); Text(stringResource(R.string.restore), Modifier.padding(start = 6.dp)) }
                                 },
                             )
                         }
@@ -203,8 +207,8 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
                             shape = groupShape(n - 1, n),
                             icon = { Icon(Sym.Help, null, tint = colors.onSurfaceVariant) },
                             iconPrimary = false,
-                            title = "未分類",
-                            subtitle = "科目を選ばなかった記録。消したり名前を変えたりはできません",
+                            title = stringResource(R.string.uncategorized),
+                            subtitle = stringResource(R.string.subj_uncat_desc),
                         )
                     }
                 }
@@ -213,7 +217,7 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
         Button(
             onClick = { adding = true },
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).height(56.dp),
-        ) { Icon(Sym.Add, null); Text("科目を追加", Modifier.padding(start = 8.dp)) }
+        ) { Icon(Sym.Add, null); Text(stringResource(R.string.add_subject), Modifier.padding(start = 8.dp)) }
     }
 
     if (adding) SubjectEditorSheet(
@@ -252,6 +256,7 @@ fun SubjectEditorSheet(
     onDelete: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    val colorCd = stringResource(R.string.color)
     val dark = isSystemInDarkTheme()
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var colorKey by remember {
@@ -274,7 +279,7 @@ fun SubjectEditorSheet(
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column {
-                    Text(if (existing == null) "科目を追加" else "科目の編集", style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(if (existing == null) R.string.add_subject else R.string.edit_subject), style = MaterialTheme.typography.headlineSmall)
                     Text(if (existing == null) "ADD SUBJECT" else "EDIT SUBJECT", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
                 }
                 Row(
@@ -282,18 +287,19 @@ fun SubjectEditorSheet(
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(SubjectColors.color(colorKey, dark)))
-                    Text(name.ifBlank { "新しい科目" }, style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer)
+                    Text(name.ifBlank { stringResource(R.string.new_subject) }, style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer)
                 }
             }
             OutlinedTextField(
-                name, { name = it }, label = { Text("名前") },
-                placeholder = { Text("例: 化学") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                name, { name = it }, label = { Text(stringResource(R.string.name)) },
+                placeholder = { Text(stringResource(R.string.subj_name_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             )
             if (existing == null) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("よく使われる科目から選ぶこともできます", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text(stringResource(R.string.subj_suggest), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        suggestions.forEach { s ->
+                        suggestions.forEach { sr ->
+                            val s = stringResource(sr)
                             Text(
                                 s, style = MaterialTheme.typography.labelLarge,
                                 modifier = Modifier.clip(CircleShape).background(colors.surfaceContainerHigh)
@@ -304,20 +310,21 @@ fun SubjectEditorSheet(
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                GroupTitle("色")
+                GroupTitle(stringResource(R.string.color))
                 FlowRow(
-                    Modifier.fillMaxWidth().semantics { contentDescription = "色" },
+                    Modifier.fillMaxWidth().semantics { contentDescription = colorCd },
                     horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     maxItemsInEachRow = 6,
                 ) {
                     SubjectColors.presets.forEach { p ->
                         val on = p.key == colorKey
+                        val pName = stringResource(p.name)
                         Box(
                             Modifier.size(44.dp).clip(if (on) RoundedCornerShape(16.dp) else CircleShape)
                                 .background(SubjectColors.color(p.key, dark))
                                 .clickable { colorKey = p.key }
-                                .semantics { contentDescription = p.name },
+                                .semantics { contentDescription = pName },
                             contentAlignment = Alignment.Center,
                         ) { if (on) Icon(Sym.Check, null, tint = SubjectColors.onColor(dark)) }
                     }
@@ -325,22 +332,22 @@ fun SubjectEditorSheet(
             }
             if (existing != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton({ onArchive?.invoke() }) { Icon(Sym.Archive, null); Text("アーカイブ", Modifier.padding(start = 6.dp)) }
-                    TextButton({ confirmDelete = true }) { Icon(Sym.Delete, null); Text("削除", Modifier.padding(start = 6.dp)) }
+                    TextButton({ onArchive?.invoke() }) { Icon(Sym.Archive, null); Text(stringResource(R.string.archive), Modifier.padding(start = 6.dp)) }
+                    TextButton({ confirmDelete = true }) { Icon(Sym.Delete, null); Text(stringResource(R.string.delete_short), Modifier.padding(start = 6.dp)) }
                 }
             }
             Button(
                 onClick = { onSave(name.trim(), colorKey) },
                 enabled = name.isNotBlank(),
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) { Text(if (existing == null) "追加する" else "保存する") }
+            ) { Text(stringResource(if (existing == null) R.string.add else R.string.save)) }
         }
     }
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
-        title = { Text("この科目を削除しますか？") },
-        text = { Text("記録は消えません。「未分類」になります。") },
-        confirmButton = { TextButton({ confirmDelete = false; onDelete?.invoke() }) { Text("削除する") } },
-        dismissButton = { TextButton({ confirmDelete = false }) { Text("やめる") } },
+        title = { Text(stringResource(R.string.subj_delete_q)) },
+        text = { Text(stringResource(R.string.subj_delete_desc)) },
+        confirmButton = { TextButton({ confirmDelete = false; onDelete?.invoke() }) { Text(stringResource(R.string.delete)) } },
+        dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.stop)) } },
     )
 }
