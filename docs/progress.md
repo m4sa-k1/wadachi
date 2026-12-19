@@ -97,7 +97,7 @@
   - 選ぶ画面のプレビュー: Android 12 以上は `widget_*_info.xml` の `android:previewLayout`（`layout/widget_preview_*.xml`、設計書の見本の値）。Android 15 以上は Glance の生成プレビュー（`providePreview` と、起動時の `GlanceAppWidgetManager.setWidgetPreviews`。1時間に2回ほどの制限があるので、アプリの版ごとに1回だけ。`WidgetUpdater.publishPreviews`）。`previewLayout` は生成用スクリプトなしの手書き相当の XML なので、見た目を変えたらこの XML も直す。
   - 設定画面（`WidgetConfigActivity.kt`）: 上のプレビューを本物と同じ Glance の描き方（`GlanceAppWidget.compose` で RemoteViews を作って表示）にした。設計書 `WidgetConfig.dc.html` どおり「プレビュー」（大きさ・表示の例）、「表示する内容」、「ボタンに出す科目」、「見た目」（背景の濃さは 25/50/75/100% のつながったボタン）、下に「ウィジェットを保存する」。
 
-- 2026-12-19 午後の直し（ブランチ `feature/polish-1219` → dev。未リリース・実機未確認。spec §11 の 47〜48）:
+- v0.1.6: 2026-12-19 午後の直し（ブランチ `feature/polish-1219` → dev → main。実機未確認。spec §11 の 47〜48）:
   - 何時何分の時刻は時計の形（`ui/log/EditSheet.kt` の `TimeDialog`、M3 の TimePicker、1分単位）。日付が変わる時刻も時計で分まで（設定 `dayStartMinute`。以前の `day_start_hour` は読み替える）。
   - ダイヤル（`RotaryDial`）は、はじくと勢いのまま滑って一番近い目盛りに止まる。止め忘れの確認はダイヤル（1〜12時間）。
   - ライセンス画面: 行が上から順に現れ、全文へは横に移る（ほかの画面の移動と同じ）。
@@ -116,7 +116,7 @@
 ここまでの4件（上下の帯・ぼかし・Trail の動き・お知らせ）は、この環境に Android SDK を入れられなかったため、push ごとに GitHub Actions の CI（テスト・lint・ビルド）で確かめた。実機ではどれも未確認。
 
 **リリースの状態（2026-12-19 更新）**
-- v0.1.0〜v0.1.5（すべてプレリリース、実機未確認）。v0.1.5 はウィジェットの作り直し。
+- v0.1.0〜v0.1.6（すべてプレリリース、実機未確認）。v0.1.5 はウィジェットの作り直し、v0.1.6 は 2026-12-19 午後の直し。
 - ブランチとリリースの決まりは `docs/branches.md`（必ず読む）。リリース文の書き方は `docs/releases/README.md`（外向けの、です・ます調の文章にする）。
 
 ### リリースの前に残っていること
