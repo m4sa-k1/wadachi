@@ -3,6 +3,7 @@ name: Release
 # 署名した APK を GitHub のリリースに添付する。始め方は2つ。
 #  1. main に push する（dev からのプルリクエストをマージする）。gradle.properties の appVersionName の版
 #     （v<版> のタグ）がまだ無ければ、リリースを出す。もうあれば何もしない。
+#     README や docs だけの変更では、ワークフロー自体が動かない（下の paths）。
 #  2. Actions の画面で「Run workflow」を押す。版を空にすると gradle.properties の版を使う。
 # プレリリースかどうかは gradle.properties の appPrerelease（既定 true）。Run workflow では選べる。
 # リリース文 docs/releases/v<版>.md が必ず要る。それが本文になる。くわしくは docs/branches.md。
@@ -11,6 +12,18 @@ name: Release
 on:
   push:
     branches: [main]
+    # アプリと版にかかわる変更が main に入ったときだけ動く。README や docs だけの変更では動かない
+    # （版を上げるときは gradle.properties が変わるので、リリース文 docs/releases/ と一緒でも動く）。
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "gradle.properties"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradlew"
+      - "gradlew.bat"
+      - ".github/workflows/release.yml"
+      - ".github/scripts/**"
   workflow_dispatch:
     inputs:
       version:

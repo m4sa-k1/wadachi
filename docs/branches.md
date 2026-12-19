@@ -39,6 +39,7 @@
 4. `dev` から `main` へのプルリクエストを作り、CI が通ったらマージする。
 5. Release ワークフローが、`v<版>` のタグがまだ無ければ、署名した APK を付けてリリースを出す。本文はリリース文。
    - タグがもうあれば何もしない。版を上げずに `main` へマージしても、リリースは出ない。
+   - README や `docs/` だけの変更を `main` に入れたときは、Release ワークフロー自体が動かない（`release.yml` の `paths`。アプリ・Gradle・`gradle.properties`・リリースの仕組みが変わったときだけ動く）。
 6. 手で出したいときは、Actions の Release から Run workflow を押す（版を空にすると `gradle.properties` の版。プレリリースは「gradle.properties のとおり」「true」「false」から選べる）。
 
 - 版の付け方と `versionCode` は `docs/versioning.md`（必ず読む）。v0.1.0〜v0.1.11 は正式版の前の試験版で、最初の正式版は v1.0.0。
