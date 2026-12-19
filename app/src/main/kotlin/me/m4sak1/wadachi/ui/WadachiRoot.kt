@@ -175,7 +175,12 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
         } else if (r == Route.CELEBRATION) {
             CelebrationScreen(
                 c = (cel ?: lastCel)!!,
-                onHome = { vm.celebration.dismiss(); tab = Tab.HOME; screen = SubScreen.NONE },
+                onHome = {
+                    val replaying = (cel ?: lastCel)?.replay == true
+                    vm.celebration.dismiss()
+                    // 記録から見返したときは、記録の画面のまま
+                    if (!replaying) { tab = Tab.HOME; screen = SubScreen.NONE }
+                },
                 onContinue = { vm.celebration.dismiss(); startSubject = null; showStart = true },
             )
         } else if (r.sub) {
@@ -260,7 +265,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
         Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
             // 下のナビ（FAB）に重ならない高さに出す
             val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 600
-            me.m4sak1.wadachi.ui.common.NoticeHost(rootSnackbar, Modifier.padding(bottom = if (narrow) 140.dp else 24.dp, start = 16.dp, end = 16.dp))
+            me.m4sak1.wadachi.ui.common.NoticeHost(rootSnackbar, Modifier.padding(bottom = if (narrow) NoticeAboveBlur else 24.dp, start = 16.dp, end = 16.dp))
         }
         run {
             StartSheet(
@@ -343,6 +348,9 @@ private fun BottomBar(
  * 下のナビの後ろの帯（設計書 Main.dc.html の .pb）。高さ190dp で、下へ向かうほど強くぼかし、
  * その上に背景色を薄く重ねる（20% で透明 → 70% で半分 → 下端で 0.7）。
  */
+/** お知らせを、下のぼかしの帯（190dp）に重ならないよう、その少し上に出す高さ。 */
+val NoticeAboveBlur = 198.dp
+
 @Composable
 private fun BottomBlurBand(state: dev.chrisbanes.haze.HazeState, modifier: Modifier = Modifier) {
     val bg = MaterialTheme.colorScheme.background

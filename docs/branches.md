@@ -11,13 +11,14 @@
 5. **リリースのたびに、リリース文 `docs/releases/v<版>.md` を必ず書く。** 無いと CI が失敗し、`main` にマージできない。書き方は `docs/releases/README.md`。
 6. **リリースは、ふだんはプレリリースにする。** 正式なリリースにするのは、ユーザーが指示したときだけ。
 
-## main の保護（2026-12-19 時点で未設定）
+## main の保護（2026-12-20 に設定済み）
 
-Claude からは保護の設定ができなかった（API がプロキシで断られる）。ユーザーが GitHub の Settings → Branches（または Rules → Rulesets）で、`main` に次を設定する。
-- Require a pull request before merging（承認の数は 0 でよい）
-- Require status checks to pass → `build`
-- 強制 push と削除を禁止
-設定されるまでも、上の「必ず守ること」のとおり、`main` には `dev` からのプルリクエストでだけ入れる。
+ユーザーが GitHub の Rulesets で「main保護」を作った（Active、対象はデフォルトブランチ = `main`）。
+- プルリクエストでだけ変えられる（承認の数は 0）
+- `build` のチェックが通らないとマージできない
+- 削除と強制 push は禁止
+
+確かめるときは `gh api repos/m4sa-k1/wadachi/rules/branches/main`。Claude からは Ruleset の変更はできない（プロキシで断られる）。
 
 ## ブランチ
 

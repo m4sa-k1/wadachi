@@ -128,7 +128,17 @@ fun LogScreen(
                                     Text(dayTitle(g.date, st.today), style = MaterialTheme.typography.titleMedium)
                                     Text("${g.date.monthValue}/${g.date.dayOfMonth}", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
                                 }
-                                Text(hmText(g.totalSec), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    // 目標に届いた日は、お祝いの画面をもう一度見られる
+                                    if (g.goalMet) androidx.compose.material3.FilledTonalIconButton(
+                                        onClick = { vm.showCelebration(g.date) },
+                                        modifier = Modifier.size(32.dp),
+                                        colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
+                                            containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer,
+                                        ),
+                                    ) { Icon(Sym.Celebration, "${g.date.monthValue}/${g.date.dayOfMonth} のお祝いを見る", Modifier.size(18.dp)) }
+                                    Text(hmText(g.totalSec), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
+                                }
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 if (g.kind != DayKind.RECORDS) {
@@ -159,7 +169,7 @@ fun LogScreen(
                 }
             }
         }
-        me.m4sak1.wadachi.ui.common.NoticeHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = (if (widthDp >= 600) 24.dp else 140.dp) + bottomBar, start = 16.dp, end = 16.dp))
+        me.m4sak1.wadachi.ui.common.NoticeHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (widthDp >= 600) 24.dp + bottomBar else me.m4sak1.wadachi.ui.NoticeAboveBlur, start = 16.dp, end = 16.dp))
     }
     if (wide) Box(
         Modifier.weight(1f).fillMaxSize().padding(top = 12.dp + me.m4sak1.wadachi.ui.common.topInset(), end = 16.dp, bottom = 24.dp + me.m4sak1.wadachi.ui.common.bottomInset())

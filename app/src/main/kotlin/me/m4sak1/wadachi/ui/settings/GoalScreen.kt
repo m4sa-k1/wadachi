@@ -67,29 +67,10 @@ fun DialCard(
     }
 }
 
-/** つながった2〜3個のボタンで切り替える。 */
+/** つながった2〜4個のボタンで切り替える（M3 Expressive の connected button group）。 */
 @Composable
-fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        options.forEachIndexed { i, (v, label) ->
-            val on = v == selected
-            val sp = androidx.compose.animation.core.spring<androidx.compose.ui.unit.Dp>(0.7f, 380f)
-            val inner = if (on) 28.dp else 8.dp
-            val ts by androidx.compose.animation.core.animateDpAsState(if (i == 0) 28.dp else inner, sp, label = "ts")
-            val te by androidx.compose.animation.core.animateDpAsState(if (i == options.lastIndex) 28.dp else inner, sp, label = "te")
-            val shape = RoundedCornerShape(topStart = ts, bottomStart = ts, topEnd = te, bottomEnd = te)
-            val bg by androidx.compose.animation.animateColorAsState(if (on) colors.primary else colors.surfaceContainerHigh, androidx.compose.animation.core.tween(220), label = "bg")
-            val fg by androidx.compose.animation.animateColorAsState(if (on) colors.onPrimary else colors.onSurface, androidx.compose.animation.core.tween(220), label = "fg")
-            Box(
-                Modifier.weight(1f).height(48.dp).clip(shape)
-                    .background(bg)
-                    .clickable { onSelect(v) },
-                contentAlignment = Alignment.Center,
-            ) { Text(label, style = MaterialTheme.typography.labelLarge, color = fg) }
-        }
-    }
-}
+fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) =
+    me.m4sak1.wadachi.ui.common.ConnectedToggleGroup(options, selected, onSelect = onSelect)
 
 @Composable
 fun SwitchRow(
@@ -135,11 +116,13 @@ fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewMo
             targetState = kind,
             transitionSpec = {
                 val sign = if (targetState == GoalKind.WEEKLY) 1 else -1
-                val slide = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
+                // M3 のフェードスルー: 古いカードの中身が先に消え、新しい中身が少し横から入る。高さは切り取りながら変わる（重ならない）
+                val emph = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
                 androidx.compose.animation.ContentTransform(
-                    targetContentEnter = androidx.compose.animation.slideInHorizontally(slide) { sign * it / 6 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240, 60)),
-                    initialContentExit = androidx.compose.animation.slideOutHorizontally(slide) { -sign * it / 6 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)),
-                    sizeTransform = androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.spring(0.85f, androidx.compose.animation.core.Spring.StiffnessMediumLow) },
+                    targetContentEnter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(210, 90, emph)) +
+                        androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(300, 90, emph)) { sign * it / 12 },
+                    initialContentExit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)),
+                    sizeTransform = androidx.compose.animation.SizeTransform(clip = true) { _, _ -> androidx.compose.animation.core.spring(1f, androidx.compose.animation.core.Spring.StiffnessMediumLow) },
                 )
             },
             label = "goalKind",

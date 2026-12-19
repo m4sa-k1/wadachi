@@ -125,8 +125,13 @@ fun CelebrationScreen(c: Celebration, onHome: () -> Unit, onContinue: () -> Unit
                 Icon(Sym.IosShare, null); Text("画像で共有する", Modifier.padding(start = 8.dp))
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (c.replay) {
+                    // 記録の画面から見返しているときは、閉じるだけ
+                    FilledTonalButton(onHome, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(26.dp)) { Text("記録に戻る") }
+                } else {
                 FilledTonalButton(onHome, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(26.dp, 8.dp, 8.dp, 26.dp)) { Text("ホームに戻る") }
                 FilledTonalButton(onContinue, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(8.dp, 26.dp, 26.dp, 8.dp)) { Text("もう少し続ける") }
+                }
             }
         }
     }

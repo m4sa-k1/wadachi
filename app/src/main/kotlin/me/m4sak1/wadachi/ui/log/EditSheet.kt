@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.log
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import me.m4sak1.wadachi.ui.common.Sym
 
 import androidx.compose.foundation.background
@@ -141,27 +143,30 @@ fun EditSheet(
                 }
             }
 
+            // 設計書 Edit.dc.html の「時間」: 見出しと大きな時間を上下の中央でそろえ、数字と単位は文字の下の線（ベースライン）でそろえる
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(colors.surfaceContainer).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(if (inline) colors.surfaceContainerLow else colors.background).padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
-                        Text("時間", style = MaterialTheme.typography.titleSmall)
+                        Text("時間", style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold))
                         Text("TIME", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
                     }
-                    Row(verticalAlignment = Alignment.Bottom) {
+                    val num = WadachiTheme.text.hero.copy(fontSize = 40.sp, lineHeight = 44.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = (-1).sp)
+                    val unit = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    Row(Modifier.semantics(mergeDescendants = true) { contentDescription = if (h > 0) "${h}時間${m}分" else "${m}分" }) {
                         if (h > 0) {
-                            Text("$h", style = WadachiTheme.text.hero.copy(fontSize = 44.sp, lineHeight = 48.sp))
-                            Text("h ", style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
+                            Text("$h", Modifier.alignByBaseline(), style = num)
+                            Text("h ", Modifier.alignByBaseline(), style = unit, color = colors.onSurfaceVariant)
                         }
-                        Text(if (h > 0) "%02d".format(m) else "$m", style = WadachiTheme.text.hero.copy(fontSize = 44.sp, lineHeight = 48.sp))
-                        Text("m", style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
+                        Text(if (h > 0) "%02d".format(m) else "$m", Modifier.alignByBaseline(), style = num)
+                        Text("m", Modifier.alignByBaseline(), style = unit, color = colors.onSurfaceVariant)
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    TimeButton("開始", startMin, RoundedCornerShape(24.dp, 8.dp, 8.dp, 24.dp), Modifier.weight(1f)) { pickTime = true }
-                    TimeButton("終了", endMin, RoundedCornerShape(8.dp, 24.dp, 24.dp, 8.dp), Modifier.weight(1f)) { pickTime = false }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TimeButton("開始", startMin, RoundedCornerShape(24.dp, 10.dp, 10.dp, 24.dp), Modifier.weight(1f)) { pickTime = true }
+                    TimeButton("終了", endMin, RoundedCornerShape(10.dp, 24.dp, 24.dp, 10.dp), Modifier.weight(1f)) { pickTime = false }
                 }
                 if (existing?.source == SessionSource.POMODORO && !timesChanged) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -232,7 +237,8 @@ private fun TimeButton(label: String, minute: Int, shape: RoundedCornerShape, mo
 }
 
 /**
- * 何時何分の時刻を選ぶ（時計の形。1分単位）。時の数字と分の数字を押して切り替え、時計の針を回して選ぶ。
+ * 何時何分の時刻を選ぶ（時計の形。24時間・1分単位）。時は内と外の2重の文字盤（外が0〜11時、内が12〜23時）。
+ * 時の数字と分の数字を押して切り替え、時計の針を回して選ぶ。
  * [initial] と結果は 0時からの分。
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -240,11 +246,14 @@ private fun TimeButton(label: String, minute: Int, shape: RoundedCornerShape, mo
 fun TimeDialog(title: String, initial: Int, onDismiss: () -> Unit, onOk: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val m = ((initial % 1440) + 1440) % 1440
-    val state = androidx.compose.material3.rememberTimePickerState(initialHour = m / 60, initialMinute = m % 60, is24Hour = false)
+    val state = androidx.compose.material3.rememberTimePickerState(initialHour = m / 60, initialMinute = m % 60, is24Hour = true)
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         androidx.compose.material3.Surface(shape = RoundedCornerShape(28.dp), color = colors.surfaceContainerHigh) {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Text(title, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                // アプリの displayLarge（96sp）のままだと時刻の数字が枠からはみ出すので、この画面だけ M3 の標準の大きさにする
+                val type = MaterialTheme.typography
+                MaterialTheme(typography = type.copy(displayLarge = type.displayLarge.copy(fontSize = 57.sp, lineHeight = 64.sp, letterSpacing = 0.sp))) {
                 androidx.compose.material3.TimePicker(
                     state = state,
                     modifier = Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally),
@@ -252,10 +261,10 @@ fun TimeDialog(title: String, initial: Int, onDismiss: () -> Unit, onOk: (Int) -
                         clockDialColor = colors.surfaceContainerHighest,
                         selectorColor = colors.primary,
                         containerColor = colors.surfaceContainerHigh,
-                        periodSelectorSelectedContainerColor = colors.tertiaryContainer,
                         timeSelectorSelectedContainerColor = colors.primaryContainer,
                     ),
                 )
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onDismiss) { Text("キャンセル") }
                     TextButton({ onOk(state.hour * 60 + state.minute) }) { Text("決定") }

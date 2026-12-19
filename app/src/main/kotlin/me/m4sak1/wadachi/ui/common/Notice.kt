@@ -72,7 +72,7 @@ private fun Notice(data: SnackbarData) {
     var width by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(1) }
     val drag = androidx.compose.foundation.gestures.rememberDraggableState { d -> dx += d }
     Row(
-        Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(min = 56.dp)
+        Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(min = 48.dp)
             .onSizeChanged { width = it.width.coerceAtLeast(1) }
             .graphicsLayer {
                 translationX = dx
@@ -99,19 +99,18 @@ private fun Notice(data: SnackbarData) {
             .clip(shape).background(colors.primaryContainer)
             .border(1.dp, colors.primary.copy(alpha = 0.18f), shape)
             .semantics { liveRegion = LiveRegionMode.Polite }
-            .padding(start = 10.dp, end = if (v.actionLabel != null) 8.dp else 20.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 18.dp, end = if (v.actionLabel != null) 8.dp else 20.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(36.dp).clip(CircleShape).background(colors.primary), contentAlignment = Alignment.Center) {
-            Icon(icon, null, Modifier.size(20.dp), tint = colors.onPrimary)
-        }
+        // アイコンは丸で囲まず、文字と同じくらいの大きさで控えめに添える
+        Icon(icon, null, Modifier.size(20.dp), tint = colors.primary)
         Text(v.message, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = colors.onPrimaryContainer)
         v.actionLabel?.let { label ->
             Box(
-                Modifier.heightIn(min = 40.dp).clip(CircleShape).background(colors.primary)
+                Modifier.heightIn(min = 36.dp).clip(CircleShape).background(colors.primary)
                     .clickable(role = Role.Button) { data.performAction() }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) { Text(label, style = MaterialTheme.typography.labelLarge, color = colors.onPrimary) }
         }

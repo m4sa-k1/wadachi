@@ -54,8 +54,10 @@ private class Item(
     val value: String = "", val primary: Boolean = true, val external: Boolean = false,
     val switch: Boolean? = null, val onSwitch: ((Boolean) -> Unit)? = null,
     val onClick: (() -> Unit)? = null, val swatches: Boolean = false,
-    /** アイコンの代わりに出す画像（運営者のアイコン）。 */
+    /** アイコンの代わりに出す画像（運営者のアイコン、Ko-fi のアイコン）。 */
     val avatar: Int? = null,
+    /** ドット絵なので、ぼかさずに拡大・縮小する。 */
+    val pixelArt: Boolean = false,
 )
 
 private val fabColors = listOf(
@@ -113,10 +115,10 @@ fun SettingsScreen(
             Item(Sym.SystemUpdate, "アップデートの確認", "GitHub に新しい版があれば知らせる", primary = false, switch = s.updateCheckEnabled, onSwitch = { v -> vm.update { it.copy(updateCheckEnabled = v) } }),
         ),
         "このアプリについて" to listOf(
-            Item(Sym.Person, "運営者", "m4sak1", "m4sak1.me", primary = false, external = true, avatar = me.m4sak1.wadachi.R.drawable.operator_avatar, onClick = { open("https://m4sak1.me") }),
-            Item(Sym.Mail, "お問い合わせ", "sup@m4sak1.me", primary = false, external = true, onClick = { open("mailto:sup@m4sak1.me") }),
+            Item(Sym.Person, "運営者", "m4sak1", "m4sak1.me", primary = false, external = true, avatar = me.m4sak1.wadachi.R.drawable.operator_avatar, pixelArt = true, onClick = { open("https://m4sak1.me") }),
+            Item(Sym.Mail, "お問い合わせ", "sup@m4sak1.me", primary = false, external = true, onClick = { open(contactMailUri()) }),
             Item(Sym.Code, "ソースコード", "GitHub のリポジトリ", "GitHub", primary = false, external = true, onClick = { open("https://github.com/m4sa-k1/wadachi") }),
-            Item(Sym.LocalCafe, "開発を支援する", "Ko-fi で応援できます", "Ko-fi", external = true, onClick = { open("https://ko-fi.com/m4sak1") }),
+            Item(Sym.LocalCafe, "開発を支援する", "Ko-fi で応援できます", "Ko-fi", external = true, avatar = me.m4sak1.wadachi.R.drawable.kofi_icon, onClick = { open("https://ko-fi.com/m4sak1") }),
             Item(Sym.School, "使い方を見る", "はじめての説明をもう一度見る", primary = false, onClick = onOnboarding),
             Item(Sym.Description, "オープンソースライセンス", "使っているライブラリとフォント", primary = false, onClick = onLicenses),
             Item(Sym.PrivacyTip, "プライバシーポリシー", "記録は端末の中だけに保存します", primary = false, external = true, onClick = { open("https://m4sak1.me/app/wadachi/privacy") }),
@@ -144,8 +146,7 @@ fun SettingsScreen(
                                         androidx.compose.ui.graphics.ImageBitmap.imageResource(a), null,
                                         Modifier.size(40.dp),
                                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                                        // ドット絵なので、ぼかさずに拡大・縮小する
-                                        filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
+                                        filterQuality = if (it.pixelArt) androidx.compose.ui.graphics.FilterQuality.None else androidx.compose.ui.graphics.FilterQuality.Medium,
                                     ) else Icon(it.icon, null, tint = MaterialTheme.colorScheme.let { c -> if (it.primary) c.onPrimaryContainer else c.onSurfaceVariant })
                                 },
                                 iconPrimary = it.primary,
@@ -185,6 +186,24 @@ fun SettingsScreen(
         Picker.OVERRUN -> OverrunDialog(s.overrunCheckHours, { picker = null }) { v -> vm.update { it.copy(overrunCheckHours = v) }; picker = null }
         null -> Unit
     }
+}
+
+/**
+ * お問い合わせのメール。本文の下に、調べるときに使う端末の情報を前もって入れておく。
+ * 入れるのはアプリと Android の版、機種、言語だけで、利用者を特定できる情報は入れない。
+ */
+private fun contactMailUri(): String {
+    val info = listOf(
+        "",
+        "",
+        "――――――――――",
+        "以下は、不具合を調べるために使います。削除しないでください。",
+        "アプリ: wadachi v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+        "Android: ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})",
+        "機種: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}",
+        "言語: ${java.util.Locale.getDefault().toLanguageTag()}",
+    ).joinToString("\n")
+    return "mailto:sup@m4sak1.me?subject=" + Uri.encode("wadachi へのお問い合わせ") + "&body=" + Uri.encode(info)
 }
 
 /** 「午前 4:00」の形。[minute] は 0時からの分。 */

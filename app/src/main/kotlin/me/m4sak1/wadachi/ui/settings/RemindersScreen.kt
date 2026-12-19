@@ -111,12 +111,10 @@ fun RemindersScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Remin
                         "月火水木金土日".forEachIndexed { d, label ->
                             val day = DayOfWeek.of(d + 1)
                             val on = ReminderTime.isOn(r.daysOfWeek, day)
-                            Box(
-                                Modifier.weight(1f).height(40.dp).clip(if (on) CircleShape else RoundedCornerShape(12.dp))
-                                    .background(if (on) (if (r.enabled) colors.primary else colors.outline.copy(alpha = 0.4f)) else colors.surfaceContainerHigh)
-                                    .clickable { vm.save(r.copy(daysOfWeek = ReminderTime.toggle(r.daysOfWeek, day))) },
-                                contentAlignment = Alignment.Center,
-                            ) { Text("$label", style = MaterialTheme.typography.labelLarge, color = if (on && r.enabled) colors.onPrimary else colors.onSurfaceVariant) }
+                            me.m4sak1.wadachi.ui.common.ShapeToggle(
+                                "$label", on, { vm.save(r.copy(daysOfWeek = ReminderTime.toggle(r.daysOfWeek, day))) },
+                                Modifier.weight(1f).height(40.dp), dimmed = !r.enabled,
+                            )
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

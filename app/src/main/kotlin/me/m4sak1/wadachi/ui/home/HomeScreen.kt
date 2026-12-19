@@ -1,5 +1,6 @@
 package me.m4sak1.wadachi.ui.home
 
+import androidx.compose.foundation.layout.heightIn
 import me.m4sak1.wadachi.ui.common.Sym
 
 import androidx.compose.foundation.background
@@ -75,11 +76,12 @@ fun HomeScreen(
         if (part != 2) {
         item {
             Row(
-                Modifier.fillMaxWidth().height(48.dp),
+                Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("wadachi", style = MaterialTheme.typography.titleLarge)
+                // ほかのタブの「LOG」「TRAIL」と同じ大きさの見出しにする
+                Text("wadachi", style = WadachiTheme.text.screenTitle)
                 IconButton(
                     onClick = onOpenSettings,
                     modifier = Modifier.size(48.dp),
