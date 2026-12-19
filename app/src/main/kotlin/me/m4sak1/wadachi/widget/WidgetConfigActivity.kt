@@ -1,5 +1,6 @@
 package me.m4sak1.wadachi.widget
 
+import me.m4sak1.wadachi.ui.theme.systemReducesMotion
 import me.m4sak1.wadachi.R
 import androidx.compose.ui.res.stringResource
 import android.app.Activity
@@ -90,6 +91,7 @@ class WidgetConfigActivity : ComponentActivity() {
 
     @javax.inject.Inject lateinit var store: androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>
     @javax.inject.Inject lateinit var subjectRepo: me.m4sak1.wadachi.data.repo.SubjectRepository
+    @javax.inject.Inject lateinit var settingsRepo: me.m4sak1.wadachi.data.settings.SettingsRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -104,7 +106,10 @@ class WidgetConfigActivity : ComponentActivity() {
         }
 
         setContent {
-            WadachiTheme {
+            // 画面の動きを減らす（アプリの設定。選んでいなければ端末の設定に合わせる）
+            val appSettings by settingsRepo.settings.collectAsState(initial = null)
+            val reduce = appSettings?.reduceMotion ?: remember { this@WidgetConfigActivity.systemReducesMotion() }
+            WadachiTheme(reduceMotion = reduce) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val scope = rememberCoroutineScope()
                     var cfg by remember { mutableStateOf<WidgetConfig?>(null) }
@@ -160,7 +165,8 @@ private fun Config(
     var running by remember { mutableStateOf(snap?.timer != null) }
     var pickSubjects by remember { mutableStateOf(false) }
     // 開いたとき、上から順にふわっと出す（ほかの設定画面と同じ）
-    val appear = remember { androidx.compose.animation.core.Animatable(0f) }
+    val reduceAppear = me.m4sak1.wadachi.ui.theme.LocalReduceMotion.current
+    val appear = remember { androidx.compose.animation.core.Animatable(if (reduceAppear) 1f else 0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
     fun Modifier.rise(i: Int) = graphicsLayer {
         val t = ((appear.value - i * 0.1f) / 0.6f).coerceIn(0f, 1f)

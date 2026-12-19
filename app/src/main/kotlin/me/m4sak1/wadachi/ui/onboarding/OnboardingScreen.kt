@@ -212,8 +212,7 @@ private tailrec fun android.content.Context.findActivity(): android.app.Activity
 /** 動きを減らす設定（アニメーションの倍率が 0）のときは、動かさず完成した形を見せる。 */
 @Composable
 private fun loop(durationMs: Int, mode: RepeatMode = RepeatMode.Restart): State<Float> {
-    val context = LocalContext.current
-    val reduce = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val reduce = me.m4sak1.wadachi.ui.theme.reduceMotion()
     if (reduce) return remember { mutableStateOf(1f) }
     return rememberInfiniteTransition(label = "loop").animateFloat(0f, 1f, infiniteRepeatable(tween(durationMs, easing = LinearEasing), mode), label = "p")
 }
@@ -295,13 +294,15 @@ internal fun StartDemo() {
         val d = java.time.LocalDate.now()
         "${d.monthValue}/${d.dayOfMonth} " + d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH).uppercase()
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        // 設計書と同じく、390×470 の画面を 0.8 倍で見せる
-        Box(Modifier.size(312.dp, 376.dp), contentAlignment = Alignment.TopStart) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        // 設計書と同じく、390×470 の画面を 0.8 倍で見せる。ただし枠（言語や端末の大きさで変わる）に収まらないときは、
+        // 枠の幅（左右に 16dp ずつ残す）と高さ（上に 16dp 残す）に収まるまで縮める
+        val k = minOf(0.8f, (maxWidth - 32.dp) / 390.dp, (maxHeight - 16.dp) / 470.dp).coerceAtLeast(0.3f)
+        Box(Modifier.size(390.dp * k, 470.dp * k), contentAlignment = Alignment.TopStart) {
             Box(
                 // 親より大きい箱は、何もしないと真ん中に寄せられて左にはみ出す。左上にそろえてから縮める
                 Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(390.dp, 470.dp)
-                    .graphicsLayer { scaleX = 0.8f; scaleY = 0.8f; transformOrigin = TransformOrigin(0f, 0f) }
+                    .graphicsLayer { scaleX = k; scaleY = k; transformOrigin = TransformOrigin(0f, 0f) }
                     .clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)).background(colors.background),
             ) {
                 Column(Modifier.padding(start = 20.dp, top = 24.dp, end = 16.dp)) {

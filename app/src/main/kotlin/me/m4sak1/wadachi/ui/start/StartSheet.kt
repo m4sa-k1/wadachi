@@ -199,17 +199,29 @@ private fun StartSheetContent(
                 val value = when (dial) { Dial.FOCUS -> focus; Dial.SHORT -> short; Dial.LONG -> long }
                 Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text("$value", style = WadachiTheme.text.hero.copy(fontSize = 56.sp, lineHeight = 60.sp))
+                        // 集中・休憩・長い休憩を切り替えたときは、数字が上下に入れ替わる（右の項目へは下から、左へは上から）。
+                        // 目盛りを回しているあいだは、入れ替えずにそのまま数字が変わる
+                        me.m4sak1.wadachi.ui.common.SwapByOrder(dial) { d ->
+                            val v = when (d) { Dial.FOCUS -> focus; Dial.SHORT -> short; Dial.LONG -> long }
+                            Text("$v", style = WadachiTheme.text.hero.copy(fontSize = 56.sp, lineHeight = 60.sp))
+                        }
                         Text(" min", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
                     }
-                    RotaryDial(
-                        value = value, range = dial.range, majorEvery = 5, label = stringResource(dial.time),
-                        onValueChange = { v -> when (dial) { Dial.FOCUS -> focus = v; Dial.SHORT -> short = v; Dial.LONG -> long = v } },
-                    )
+                    // 項目ごとに別のダイヤルにする。同じダイヤルを使い回すと、はじいて滑っている途中で項目を切り替えたとき、
+                    // 滑りの続きが切り替え先の時間に書き込まれてしまう（切り替え先が切り替え前と同じ時間になる）
+                    androidx.compose.runtime.key(dial) {
+                        val target = dial
+                        RotaryDial(
+                            value = value, range = target.range, majorEvery = 5, label = stringResource(target.time),
+                            onValueChange = { v -> when (target) { Dial.FOCUS -> focus = v; Dial.SHORT -> short = v; Dial.LONG -> long = v } },
+                        )
+                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         me.m4sak1.wadachi.ui.common.ConnectedToggleGroup(
-                            Dial.entries.map { d -> d to "${stringResource(d.label)} ${when (d) { Dial.FOCUS -> focus; Dial.SHORT -> short; Dial.LONG -> long }}m" },
-                            dial, Modifier.weight(1f),
+                            // 項目名と分を2段にする（英語の「Long break」などでも分が切れない）
+                            Dial.entries.map { d -> d to stringResource(d.label) },
+                            dial, Modifier.weight(1f), height = 60.dp,
+                            secondary = Dial.entries.associateWith { d -> "${when (d) { Dial.FOCUS -> focus; Dial.SHORT -> short; Dial.LONG -> long }}m" },
                         ) { dial = it }
                     }
                 }

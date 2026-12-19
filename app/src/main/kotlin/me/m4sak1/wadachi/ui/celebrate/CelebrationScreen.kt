@@ -84,7 +84,7 @@ fun CelebrationScreen(c: Celebration, onHome: () -> Unit, onContinue: () -> Unit
     val context = LocalContext.current
     var share by remember { mutableStateOf(false) }
     // 「動きを減らす」のときは止める
-    val still = remember { android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val still = me.m4sak1.wadachi.ui.theme.reduceMotion()
     val t = rememberInfiniteTransition(label = "celebrate")
     val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(40_000, easing = LinearEasing), RepeatMode.Restart), label = "spin")
     val drift by t.animateFloat(0f, 1f, infiniteRepeatable(tween(4_000), RepeatMode.Reverse), label = "drift")
@@ -198,9 +198,24 @@ internal fun ShareSheetContent(
     images: Map<ShareShape, Bitmap>,
     modifier: Modifier = Modifier,
 ) {
+    val text = stringResource(if (c.kind == GoalKind.DAILY) R.string.share_text_daily else R.string.share_text_weekly, hmText(c.goalMinutes * 60L))
+    ShareSheetBody(text, shape, onShape, images, modifier)
+}
+
+/**
+ * 画像で共有するシートの中身（お祝いと、その日の記録で共通）。見本の枠は、ストーリー（縦長）と
+ * ポスト（横長）で大きさを動かして切り替える。[text] は X などへ画像と一緒に渡す文。
+ */
+@Composable
+internal fun ShareSheetBody(
+    text: String,
+    shape: ShareShape,
+    onShape: (ShareShape) -> Unit,
+    images: Map<ShareShape, Bitmap>,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val text = stringResource(if (c.kind == GoalKind.DAILY) R.string.share_text_daily else R.string.share_text_weekly, hmText(c.goalMinutes * 60L))
     val bmp = images.getValue(shape)
     Column(modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column {

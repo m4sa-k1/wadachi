@@ -34,4 +34,6 @@ data class AppSettings(
     val updateCheckEnabled: Boolean = true,
     val lastUpdateCheckAt: Long = 0L,
     val onboardingDone: Boolean = false,
+    /** 画面の動きを減らす。null は「端末の設定（アニメーションを削除）に合わせる」。 */
+    val reduceMotion: Boolean? = null,
 )

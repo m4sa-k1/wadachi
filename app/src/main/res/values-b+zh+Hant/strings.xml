@@ -65,8 +65,20 @@
     <string name="contact">聯絡我們</string>
     <string name="copy">複製</string>
     <string name="count_n">%1$d 個</string>
+    <string name="data_deletion">資料刪除</string>
     <string name="date">日期</string>
+    <string name="day_by_subject">按科目</string>
     <string name="day_cd">%1$d 日 %2$s</string>
+    <string name="day_edit_cd">編輯 %2$s 的 %1$s 記錄</string>
+    <string name="day_goal_met">已達成目標 %1$s</string>
+    <string name="day_goal_pct">目標 %1$s 的 %2$d%%</string>
+    <string name="day_longest">最長</string>
+    <string name="day_open_cd">開啟 %1$s 的記錄</string>
+    <string name="day_sessions">記錄</string>
+    <string name="day_share_cd">以圖片分享這一天</string>
+    <string name="day_share_text">%1$s 學習了 %2$s #wadachi</string>
+    <string name="day_span">時段</string>
+    <string name="day_timeline">時間軸</string>
     <string name="days_n">%1$d 天</string>
     <string name="days_unit"> 天</string>
     <string name="daystart">日期變更時間</string>
@@ -258,6 +270,7 @@
     <string name="prev">上一個</string>
     <string name="preview">預覽</string>
     <string name="privacy">隱私權政策</string>
+    <string name="reduce_motion">減少動態效果</string>
     <string name="rem_body">今天 %1$s。距離 %2$s 目標還差 %3$s。</string>
     <string name="rem_change_cd">變更 %1$d:%2$02d</string>
     <string name="rem_more">%1$s 等 %2$d 個</string>
@@ -283,6 +296,7 @@
     <string name="set_backup_sub">匯出與匯入</string>
     <string name="set_count">組數</string>
     <string name="set_count_sub">每完成這些組後長休息</string>
+    <string name="set_data_deletion_sub">如何刪除記錄和設定</string>
     <string name="set_daystart_sub">深夜的學習計入前一天</string>
     <string name="set_fab_sub">開始按鈕的顏色</string>
     <string name="set_goal_sub">每日和每週目標時間</string>
@@ -292,6 +306,7 @@
     <string name="set_overrun_sub">計時過久時發通知確認</string>
     <string name="set_pomo_sub">專注、休息、組數</string>
     <string name="set_privacy_sub">記錄只儲存在本裝置中</string>
+    <string name="set_reduce_sub">關閉裝飾性動畫。預設跟隨裝置設定</string>
     <string name="set_rem_sub">達成目標的日子不提醒</string>
     <string name="set_source_sub">GitHub 儲存庫</string>
     <string name="set_splash_sub">啟動時顯示標誌動畫</string>

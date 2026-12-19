@@ -66,8 +66,20 @@
     <string name="contact">Contact</string>
     <string name="copy">Copy</string>
     <string name="count_n">%1$d</string>
+    <string name="data_deletion">Data deletion</string>
     <string name="date">Date</string>
+    <string name="day_by_subject">By subject</string>
     <string name="day_cd">Day %1$d, %2$s</string>
+    <string name="day_edit_cd">Edit %1$s at %2$s</string>
+    <string name="day_goal_met">Reached your %1$s goal</string>
+    <string name="day_goal_pct">%2$d%% of your %1$s goal</string>
+    <string name="day_longest">Longest</string>
+    <string name="day_open_cd">Open the log for %1$s</string>
+    <string name="day_sessions">Sessions</string>
+    <string name="day_share_cd">Share this day as an image</string>
+    <string name="day_share_text">Studied %2$s on %1$s #wadachi</string>
+    <string name="day_span">Time span</string>
+    <string name="day_timeline">Timeline</string>
     <string name="days_n">%1$d days</string>
     <string name="days_unit"> days</string>
     <string name="daystart">When the day changes</string>
@@ -259,6 +271,7 @@
     <string name="prev">Previous</string>
     <string name="preview">Preview</string>
     <string name="privacy">Privacy policy</string>
+    <string name="reduce_motion">Reduce motion</string>
     <string name="rem_body">%1$s today. %3$s left to your %2$s goal.</string>
     <string name="rem_change_cd">Change %1$d:%2$02d</string>
     <string name="rem_more">%1$s +%2$d more</string>
@@ -284,6 +297,7 @@
     <string name="set_backup_sub">Export and import</string>
     <string name="set_count">Sets</string>
     <string name="set_count_sub">Long break after this many sets</string>
+    <string name="set_data_deletion_sub">How to erase your records and settings</string>
     <string name="set_daystart_sub">Count late-night study toward the previous day</string>
     <string name="set_fab_sub">Color of the start button</string>
     <string name="set_goal_sub">Daily and weekly goal time</string>
@@ -293,6 +307,7 @@
     <string name="set_overrun_sub">Ask with a notification when timing runs long</string>
     <string name="set_pomo_sub">Focus, breaks, sets</string>
     <string name="set_privacy_sub">Your records stay on this device</string>
+    <string name="set_reduce_sub">Turns off decorative animation. Follows your device at first</string>
     <string name="set_rem_sub">No reminder on days you reach your goal</string>
     <string name="set_source_sub">GitHub repository</string>
     <string name="set_splash_sub">Show the logo animation on launch</string>

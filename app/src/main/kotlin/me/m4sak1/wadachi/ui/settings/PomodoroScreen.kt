@@ -76,13 +76,21 @@ fun PomodoroScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Settin
                 stringResource(which.time), when (which) { Which.FOCUS -> "FOCUS"; Which.SHORT -> "BREAK"; Which.LONG -> "LONG BREAK" },
                 bigText = {
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text("${value(which)}", style = WadachiTheme.text.hero.copy(fontSize = 56.sp, lineHeight = 60.sp))
+                        // 項目を切り替えると、数字が上下に入れ替わる
+                        me.m4sak1.wadachi.ui.common.SwapByOrder(which) { w ->
+                            Text("${value(w)}", style = WadachiTheme.text.hero.copy(fontSize = 56.sp, lineHeight = 60.sp))
+                        }
                         Text(" min", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
                     }
                 },
-                dial = { RotaryDial(value(which), which.range, 5, { setValue(which, it) }, stringResource(which.time)) },
+                // 項目ごとに別のダイヤルにする（滑っている途中で切り替えても、切り替え先に書き込まない）
+                dial = { androidx.compose.runtime.key(which) { val w = which; RotaryDial(value(w), w.range, 5, { setValue(w, it) }, stringResource(w.time)) } },
                 footer = {
-                    Segmented(Which.entries.map { it to "${stringResource(it.label)} ${value(it)}m" }, which) { which = it }
+                    // 項目名と分を2段にする（英語の「Long break」などでも分が切れない）
+                    me.m4sak1.wadachi.ui.common.ConnectedToggleGroup(
+                        Which.entries.map { it to stringResource(it.label) }, which, height = 60.dp,
+                        secondary = Which.entries.associateWith { "${value(it)}m" },
+                    ) { which = it }
                 },
             )
         }

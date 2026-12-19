@@ -65,8 +65,20 @@
     <string name="contact">联系我们</string>
     <string name="copy">复制</string>
     <string name="count_n">%1$d 个</string>
+    <string name="data_deletion">数据删除</string>
     <string name="date">日期</string>
+    <string name="day_by_subject">按科目</string>
     <string name="day_cd">%1$d 日 %2$s</string>
+    <string name="day_edit_cd">编辑 %2$s 的 %1$s 记录</string>
+    <string name="day_goal_met">已达成目标 %1$s</string>
+    <string name="day_goal_pct">目标 %1$s 的 %2$d%%</string>
+    <string name="day_longest">最长</string>
+    <string name="day_open_cd">打开 %1$s 的记录</string>
+    <string name="day_sessions">记录</string>
+    <string name="day_share_cd">以图片分享这一天</string>
+    <string name="day_share_text">%1$s 学习了 %2$s #wadachi</string>
+    <string name="day_span">时段</string>
+    <string name="day_timeline">时间线</string>
     <string name="days_n">%1$d 天</string>
     <string name="days_unit"> 天</string>
     <string name="daystart">日期变更时间</string>
@@ -258,6 +270,7 @@
     <string name="prev">上一个</string>
     <string name="preview">预览</string>
     <string name="privacy">隐私政策</string>
+    <string name="reduce_motion">减少动态效果</string>
     <string name="rem_body">今天 %1$s。距离 %2$s 目标还差 %3$s。</string>
     <string name="rem_change_cd">更改 %1$d:%2$02d</string>
     <string name="rem_more">%1$s 等 %2$d 个</string>
@@ -283,6 +296,7 @@
     <string name="set_backup_sub">导出与导入</string>
     <string name="set_count">组数</string>
     <string name="set_count_sub">每完成这些组后长休息</string>
+    <string name="set_data_deletion_sub">如何删除记录和设置</string>
     <string name="set_daystart_sub">深夜的学习计入前一天</string>
     <string name="set_fab_sub">开始按钮的颜色</string>
     <string name="set_goal_sub">每日和每周目标时间</string>
@@ -292,6 +306,7 @@
     <string name="set_overrun_sub">计时过久时发通知确认</string>
     <string name="set_pomo_sub">专注、休息、组数</string>
     <string name="set_privacy_sub">记录只保存在本设备中</string>
+    <string name="set_reduce_sub">关闭装饰性动画。默认跟随设备设置</string>
     <string name="set_rem_sub">达成目标的日子不提醒</string>
     <string name="set_source_sub">GitHub 仓库</string>
     <string name="set_splash_sub">启动时显示标志动画</string>

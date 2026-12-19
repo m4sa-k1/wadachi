@@ -76,7 +76,9 @@ private enum class Route(val depth: Int, val sub: Boolean = false) {
 }
 
 /** 画面の入れ替え。深いほうへ進むときは右から入り、戻るときは右へ抜ける。それ以外は、ふわっと切り替える。 */
-private fun routeTransition(from: Route, to: Route): androidx.compose.animation.ContentTransform {
+private fun routeTransition(from: Route, to: Route, reduce: Boolean = false): androidx.compose.animation.ContentTransform {
+    // 動きを減らすときは、動かさずにふわっと替える
+    if (reduce) return androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150))
     val dp = 36
     val slide = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
     val fade = androidx.compose.animation.core.tween<Float>(220)
@@ -94,7 +96,8 @@ private fun routeTransition(from: Route, to: Route): androidx.compose.animation.
 }
 
 /** タブの切り替え。進む向きに合わせて、横にずれながら入れ替わる。 */
-private fun tabTransition(from: Tab, to: Tab): androidx.compose.animation.ContentTransform {
+private fun tabTransition(from: Tab, to: Tab, reduce: Boolean = false): androidx.compose.animation.ContentTransform {
+    if (reduce) return androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150))
     val sign = if (to.ordinal > from.ordinal) 1 else -1
     val slide = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(300, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
     return (androidx.compose.animation.slideInHorizontally(slide) { sign * it / 8 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240, 40))) togetherWith
@@ -147,6 +150,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
     LaunchedEffect(timer == null) { if (timer == null) showTimer = false }
 
     val celebrating by vm.celebration.pending.collectAsStateWithLifecycle()
+    val reduce = me.m4sak1.wadachi.ui.theme.reduceMotion()
     val sideInsets = androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val t = timer
@@ -166,25 +170,30 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
         }
         androidx.compose.animation.AnimatedContent(
             targetState = route,
-            transitionSpec = { routeTransition(initialState, targetState) },
+            transitionSpec = { routeTransition(initialState, targetState, reduce) },
             label = "route",
         ) { r ->
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (r == Route.LOADING) {
             // 設定を読み込むまで、何も出さない
         } else if (r == Route.ONBOARD) {
+            // 設定から見返しているときは、最初のページで戻ると設定に戻る（2ページ目以降は使い方の中で1つ前へ）
+            androidx.activity.compose.BackHandler(enabled = r == route && replay) { replay = false }
             Box(Modifier.safeDrawingPadding()) {
                 me.m4sak1.wadachi.ui.onboarding.OnboardingScreen(onFinished = { replay = false; screen = SubScreen.NONE })
             }
         } else if (r == Route.CELEBRATION) {
+            val leave = {
+                val replaying = (cel ?: lastCel)?.replay == true
+                vm.celebration.dismiss()
+                // 記録から見返したときは、記録の画面のまま
+                if (!replaying) { tab = Tab.HOME; screen = SubScreen.NONE }
+            }
+            // 戻るは「ホームへ」と同じ（アプリは閉じない）
+            androidx.activity.compose.BackHandler(enabled = r == route) { leave() }
             CelebrationScreen(
                 c = (cel ?: lastCel)!!,
-                onHome = {
-                    val replaying = (cel ?: lastCel)?.replay == true
-                    vm.celebration.dismiss()
-                    // 記録から見返したときは、記録の画面のまま
-                    if (!replaying) { tab = Tab.HOME; screen = SubScreen.NONE }
-                },
+                onHome = leave,
                 onContinue = { vm.celebration.dismiss(); startSubject = null; showStart = true },
             )
         } else if (r.sub) {
@@ -222,6 +231,8 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
             }
         } else {
             val rail = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+            // 記録・軌跡のタブで戻ると、まずホームのタブに戻る。ホームで戻ったときだけアプリを閉じる
+            androidx.activity.compose.BackHandler(enabled = r == route && tab != Tab.HOME) { tab = Tab.HOME }
             val fabClick = { if (t != null) showTimer = true else { startSubject = null; showStart = true } }
             Row(Modifier.fillMaxSize()) {
               if (rail) NavRail(
@@ -234,7 +245,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                 Box(Modifier.windowInsetsPadding(sideInsets).fillMaxSize().then(if (!rail) Modifier.hazeSource(haze) else Modifier)) {
                     androidx.compose.animation.AnimatedContent(
                         targetState = tab,
-                        transitionSpec = { tabTransition(initialState, targetState) },
+                        transitionSpec = { tabTransition(initialState, targetState, reduce) },
                         label = "tab",
                     ) { tb ->
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {

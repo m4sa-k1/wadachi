@@ -132,6 +132,12 @@
   - お知らせ: アイコンを丸で囲まず控えめに。下のぼかしの帯（190dp）より上の 198dp に出す。
   - 設定の「開発を支援する」に Ko-fi のアイコン（ユーザーからもらった画像 `res/drawable-nodpi/kofi_icon.png`）。
 
+- v0.1.10（予定。dev にあり、まだ main に入れていない。実機未確認）:
+  - その日の画面（`ui/log/DayScreen.kt`、`DayReport.kt`）と共有画像（`share/DayShareImage.kt`）。共有シートの中身は `ShareSheetBody` で、お祝いと共通。
+  - 画面の動きを減らす（`ui/theme/Motion.kt` の `LocalReduceMotion`。設定は `AppSettings.reduceMotion`、null は端末に合わせる）。開いたときの動きは `rememberAppear`・`riseIn`・`popIn`。
+  - 端末の戻る（`WadachiRoot` と `LogScreen` の BackHandler）、データの削除の行、FAB の色の動き、ポモドーロの数字の入れ替え（`ui/common/SwapByOrder.kt`）と2段のボタン（`ConnectedToggleGroup` の `secondary`）、ダイヤルを項目ごとに分ける。
+  - 使い方の2枚目の見本を、枠の大きさに合わせて縮める（`StartDemo`）。
+
 **起動画面（12b2d1a で push 済み）**
 - 起動画面の動きを、デザイン（`design/canvas/Splash.dc.html`）の時間軸に合わせて作り直した（`ui/splash/SplashOverlay.kt`）。クッキーの回りながらのはね、轍が奥から敷かれて一瞬つぶれて戻る、全体のふくらみ、wadachi の現れ方。ビルドは通ったが、実機では未確認。
 

@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.home
 
+import me.m4sak1.wadachi.ui.theme.riseIn
+import me.m4sak1.wadachi.ui.theme.popIn
 import me.m4sak1.wadachi.R
 import androidx.compose.foundation.layout.heightIn
 import me.m4sak1.wadachi.ui.common.Sym
@@ -63,11 +65,16 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val st by viewModel.state.collectAsStateWithLifecycle()
+    // 開いたときの動き（数字が0から数え上がり、バーが伸び、カードが順に浮かび上がる）。動きを減らすときは止める
+    val appear = me.m4sak1.wadachi.ui.theme.rememberAppear(Unit, 1400)
     val update by viewModel.update.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     val dark = isSystemInDarkTheme()
     val colors = MaterialTheme.colorScheme
-    val (h, m) = hm(st.todaySec)
+    // 合計の数字は、開いたときだけ 0 から数え上がる（最初の 0.75 の区間で、止まり際をゆっくり）
+    val countUp = me.m4sak1.wadachi.ui.theme.EmphasizedDecelerate.transform(me.m4sak1.wadachi.ui.theme.segment(appear(), 0.05f, 0.7f))
+    val shownSec = if (countUp >= 1f) st.todaySec else (st.todaySec * countUp).toLong()
+    val (h, m) = hm(shownSec)
     val goalSec = st.goalMinutes * 60L
     val remainMin = ((goalSec - st.todaySec).coerceAtLeast(0) / 60)
     val progress = if (goalSec > 0) (st.todaySec.toFloat() / goalSec).coerceIn(0f, 1f) else 0f
@@ -115,7 +122,7 @@ fun HomeScreen(
             }
         }
         item {
-            Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.padding(horizontal = 4.dp).riseIn(appear, 0f, 0.4f, 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(eyebrowDate(st.today), style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
                 Text("TODAY", style = WadachiTheme.text.screenTitle, modifier = Modifier.semantics { contentDescription = todayCd })
                 Row(
@@ -132,7 +139,8 @@ fun HomeScreen(
                     Text("m", style = WadachiTheme.text.heroUnit, color = colors.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
                 }
                 LinearWavyProgressIndicator(
-                    progress = { progress },
+                    // 数字と一緒に、バーも左から伸びる
+                    progress = { progress * me.m4sak1.wadachi.ui.theme.EmphasizedDecelerate.transform(me.m4sak1.wadachi.ui.theme.segment(appear(), 0.1f, 0.7f)) },
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp).semantics {
                         contentDescription = pctCd
                     },
@@ -146,23 +154,24 @@ fun HomeScreen(
                         else stringResource(R.string.home_goal_left, hmText(goalSec), hmText(remainMin * 60)),
                         style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
                     )
-                    Text("${(progress * 100).toInt()}%", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
+                    Text("${(progress * countUp * 100).toInt()}%", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
                 }
             }
         }
         }
         if (part != 1) {
-        item { WeekCard(st) }
+        item { WeekCard(st, appear, Modifier.riseIn(appear, 0.12f)) }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.riseIn(appear, 0.22f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionTitle(stringResource(R.string.home_quick))
                 if (st.subjects.isEmpty()) {
                     Text(stringResource(R.string.home_quick_empty), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        st.subjects.forEach { s ->
+                        st.subjects.forEachIndexed { si, s ->
                             Row(
-                                Modifier.height(48.dp).clip(CircleShape).background(colors.surfaceContainerHigh)
+                                // 科目のボタンは、順に少し弾んで出てくる
+                                Modifier.popIn(appear, 0.28f + 0.03f * si.coerceAtMost(12)).height(48.dp).clip(CircleShape).background(colors.surfaceContainerHigh)
                                     .clickable { onStartWithSubject(s.id) }.padding(start = 16.dp, end = 20.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -175,10 +184,10 @@ fun HomeScreen(
                 }
             }
         }
-        item { SectionTitle(stringResource(R.string.home_today_records)) }
+        item { Box(Modifier.riseIn(appear, 0.3f)) { SectionTitle(stringResource(R.string.home_today_records)) } }
         if (st.todaySessions.isEmpty()) {
             item {
-                Text(stringResource(R.string.home_no_records), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                Text(stringResource(R.string.home_no_records), Modifier.riseIn(appear, 0.34f).padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
         } else {
             val names = st.subjects.associate { it.id to it }
@@ -193,7 +202,7 @@ fun HomeScreen(
                 )
                 val subject = names[s.subjectId]
                 Row(
-                    Modifier.fillMaxWidth()
+                    Modifier.riseIn(appear, 0.34f + 0.04f * i.coerceAtMost(10), 0.4f, 16.dp).fillMaxWidth()
                         .clip(shape).background(colors.surfaceContainerLow).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -242,7 +251,7 @@ private fun sessionMeta(s: me.m4sak1.wadachi.data.db.SessionEntity): String {
 }
 
 @Composable
-private fun WeekCard(st: HomeState) {
+private fun WeekCard(st: HomeState, appear: () -> Float, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val todayDay = stringResource(R.string.home_today_day)
     val upcomingL = stringResource(R.string.upcoming)
@@ -253,7 +262,7 @@ private fun WeekCard(st: HomeState) {
     )
     val days = listOf("M", "T", "W", "T", "F", "S", "S")
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.primaryContainer).padding(20.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.primaryContainer).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -263,7 +272,9 @@ private fun WeekCard(st: HomeState) {
             }
             Column(horizontalAlignment = Alignment.End) {
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text("${st.streak}", style = WadachiTheme.text.statNumber, color = colors.onPrimaryContainer)
+                    // 連続の日数も、開いたときに数え上がる
+                    val streakShown = (st.streak * me.m4sak1.wadachi.ui.theme.segment(appear(), 0.2f, 0.5f)).let { kotlin.math.ceil(it).toInt() }
+                    Text("$streakShown", style = WadachiTheme.text.statNumber, color = colors.onPrimaryContainer)
                     Text(stringResource(R.string.home_streak_unit), style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer, modifier = Modifier.padding(bottom = 4.dp))
                 }
                 Text(stringResource(R.string.home_charms, st.omamori), style = MaterialTheme.typography.labelMedium, color = colors.onPrimaryContainer)
@@ -273,7 +284,8 @@ private fun WeekCard(st: HomeState) {
             st.week.forEachIndexed { i, c ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(
-                        Modifier.fillMaxWidth().aspectRatio(1f)
+                        // 曜日のマスは、左から順に弾んで出てくる
+                        Modifier.popIn(appear, 0.2f + 0.045f * i).fillMaxWidth().aspectRatio(1f)
                             .clip(if (c.isToday) CircleShape else RoundedCornerShape(12.dp))
                             .background(if (c.isFuture) colors.surfaceContainerLow else levels[c.level])
                             .semantics {

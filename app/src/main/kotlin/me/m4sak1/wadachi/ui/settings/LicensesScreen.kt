@@ -95,9 +95,10 @@ fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf<License?>(null) }
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
+    val reduce = me.m4sak1.wadachi.ui.theme.reduceMotion()
     val libraries = remember { loadLibraries(context) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val appear = remember { androidx.compose.animation.core.Animatable(0f) }
+    val appear = remember { androidx.compose.animation.core.Animatable(if (reduce) 1f else 0f) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         appear.animateTo(1f, androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
     }
