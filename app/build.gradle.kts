@@ -21,8 +21,12 @@ android {
         applicationId = "me.m4sak1.wadachi"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = (project.findProperty("appVersionName") as String?) ?: "0.1.0"
+        // 版は gradle.properties の appVersionName（-PappVersionName で上書きできる）。
+        // versionCode は版から作る: 1.2.3 → 10203（"-beta" などの後ろは無視）。
+        val appVersion = (project.findProperty("appVersionName") as String?) ?: "0.0.0"
+        val parts = appVersion.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+        versionCode = parts.getOrElse(0) { 0 } * 10000 + parts.getOrElse(1) { 0 } * 100 + parts.getOrElse(2) { 0 }
+        versionName = appVersion
     }
 
     signingConfigs {

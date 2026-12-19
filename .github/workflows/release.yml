@@ -1,18 +1,20 @@
 name: Release
 
-# 始め方は2つ。どちらも、署名した APK をリリースに添付する。
-#  1. v1.0.0 のようなタグを付ける。
-#  2. Actions の画面で「Run workflow」を押し、バージョン（例: 0.1.0）を入れる。タグは自動で作る。
+# 署名した APK を GitHub のリリースに添付する。始め方は2つ。
+#  1. main に push する。gradle.properties の appVersionName の版（v<版> のタグ）がまだ無ければ、リリースを出す。
+#     もうあれば何もしない（版を上げずに main へ push しても、リリースは出ない）。
+#  2. Actions の画面で「Run workflow」を押す。バージョンを空にすると gradle.properties の版を使う。
+# プレリリースにするかどうか: push のときは、0.x の版と「-」の付いた版（1.0.0-beta など）をプレリリースにする。
 # 必要な Secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
   workflow_dispatch:
     inputs:
       version:
-        description: "バージョン（例: 0.1.0。先頭の v は付けない）"
-        required: true
+        description: "バージョン（例: 0.1.0。先頭の v は付けない。空なら gradle.properties の版）"
+        required: false
       prerelease:
         description: "試しのリリースにする（プレリリース）"
         type: boolean
@@ -21,38 +23,68 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: 版を決める
+        id: ver
+        run: |
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ]; then
+            VERSION="$(grep '^appVersionName=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')"
+          fi
+          if [ -z "$VERSION" ]; then echo "版が見つかりません" >&2; exit 1; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            PRE="${{ inputs.prerelease }}"
+          elif [[ "$VERSION" == 0.* || "$VERSION" == *-* ]]; then
+            PRE=true
+          else
+            PRE=false
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "v$VERSION はもうあるので、リリースは出しません" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "PRERELEASE=$PRE" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
+        if: steps.ver.outputs.skip == 'false'
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.ver.outputs.skip == 'false'
+        with:
+          # main の CI と同じキャッシュを読む。書き込みは CI に任せる
+          cache-read-only: true
       - name: 署名鍵を取り出す
+        if: steps.ver.outputs.skip == 'false'
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/wadachi.jks"
       - name: ビルド
+        if: steps.ver.outputs.skip == 'false'
         env:
           WADACHI_KEYSTORE_PATH: ${{ runner.temp }}/wadachi.jks
           WADACHI_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           WADACHI_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           WADACHI_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        # テストとlintは、同じコミットで CI が行うので、ここでは release の APK だけを作る
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VERSION="${{ inputs.version }}"
-          else
-            VERSION="${GITHUB_REF_NAME#v}"
-          fi
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          ./gradlew :app:testDebugUnitTest :app:assembleRelease -PappVersionName="$VERSION"
+          ./gradlew :app:assembleRelease -PappVersionName="$VERSION"
           cp app/build/outputs/apk/release/app-release.apk "wadachi-v${VERSION}.apk"
       - name: リリースに添付
+        if: steps.ver.outputs.skip == 'false'
         uses: softprops/action-gh-release@v2
         with:
           files: wadachi-*.apk
           tag_name: v${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
-          prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease }}
+          prerelease: ${{ env.PRERELEASE }}
           generate_release_notes: true
