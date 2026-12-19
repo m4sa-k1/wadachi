@@ -137,7 +137,6 @@ Android SDK が必要です（`local.properties` の `sdk.dir`）。
 | [docs/branches.md](docs/branches.md) | ブランチとリリースの決まり（必読） |
 | [docs/releases/](docs/releases/) | 各版のリリース文 |
 | [CLAUDE.md](CLAUDE.md) | 作業を引き継ぐときのメモ |
-| [design/canvas/](design/canvas/) | 画面デザイン（Claude Design のキャンバスの写し） |
 
 ## 📜 ライセンス
 

@@ -76,10 +76,8 @@ class WidgetUpdater @Inject constructor(
     }
 
     private suspend fun updateAll() {
-        runCatching {
-            SmallWidget().updateAll(context)
-            MediumWidget().updateAll(context)
-            LargeWidget().updateAll(context)
-        }
+        WidgetTickReceiver.updateAllWidgets(context)
+        // 日付が変わる時刻にも描き直す（設定で時刻が変わったときも、ここで付け直す）
+        WidgetTickReceiver.scheduleNextDay(context)
     }
 }

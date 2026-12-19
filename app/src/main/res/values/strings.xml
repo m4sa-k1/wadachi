@@ -492,6 +492,9 @@
     <string name="weekend">Weekends</string>
     <string name="weekly_goal">Weekly goal</string>
     <string name="when_reached">When you reach it</string>
+    <string name="widget_label_large">wadachi (L)</string>
+    <string name="widget_label_medium">wadachi (M)</string>
+    <string name="widget_label_small">wadachi (S)</string>
     <string name="widget_large_desc">The medium widget plus your trail and streak</string>
     <string name="widget_medium_desc">Today\'s total and buttons to start timing a subject</string>
     <string name="widget_small_desc">Today\'s total and goal progress</string>
