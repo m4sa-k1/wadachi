@@ -11,13 +11,13 @@ object TrailCalc {
 
     /** 日ごと・科目ごとの勉強秒数（日をまたぐ記録は分ける）。科目なしは null。 */
     fun perDaySubject(
-        sessions: List<SessionEntity>, zone: ZoneId, dayStartHour: Int,
+        sessions: List<SessionEntity>, zone: ZoneId, dayStartMinute: Int,
     ): Map<LocalDate, Map<String?, Long>> {
         val out = HashMap<LocalDate, MutableMap<String?, Long>>()
         for (s in sessions) {
             if (s.deletedAt != null) continue
             val split = StudyDays.splitByDay(
-                Instant.ofEpochMilli(s.startedAt), Instant.ofEpochMilli(s.endedAt), s.durationSec, zone, dayStartHour,
+                Instant.ofEpochMilli(s.startedAt), Instant.ofEpochMilli(s.endedAt), s.durationSec, zone, dayStartMinute,
             )
             for ((d, sec) in split) {
                 val m = out.getOrPut(d) { HashMap() }

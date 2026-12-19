@@ -59,8 +59,8 @@ class ReminderReceiver : BroadcastReceiver() {
         val s = settings.settings.first()
         val g = goals.goals.first()
         val zone = clock.zone
-        val today = StudyDays.dayOf(Instant.ofEpochMilli(clock.millis()), zone, s.dayStartHour)
-        val total = Stats.dailyTotals(sessions.all.first(), zone, s.dayStartHour)[today] ?: 0L
+        val today = StudyDays.dayOf(Instant.ofEpochMilli(clock.millis()), zone, s.dayStartMinute)
+        val total = Stats.dailyTotals(sessions.all.first(), zone, s.dayStartMinute)[today] ?: 0L
         // 目標に届いた日は通知しない（目標の設定で変えられる）
         if (s.muteRemindersWhenGoalMet && Stats.isGoalMet(total, g.dailyMinutes)) return
 

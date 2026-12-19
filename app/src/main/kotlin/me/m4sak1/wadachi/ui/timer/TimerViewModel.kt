@@ -35,8 +35,8 @@ class TimerViewModel @Inject constructor(
     /** 今日すでに保存した勉強の合計（秒）。計測画面の「今日の合計」に、計測中の分を足して出す。 */
     val todaySavedSec: StateFlow<Long> = kotlinx.coroutines.flow.combine(sessions.all, settingsRepo.settings) { all, s ->
         val zone = clock.zone
-        val today = me.m4sak1.wadachi.domain.StudyDays.dayOf(java.time.Instant.ofEpochMilli(clock.millis()), zone, s.dayStartHour)
-        me.m4sak1.wadachi.domain.Stats.dailyTotals(all, zone, s.dayStartHour)[today] ?: 0L
+        val today = me.m4sak1.wadachi.domain.StudyDays.dayOf(java.time.Instant.ofEpochMilli(clock.millis()), zone, s.dayStartMinute)
+        me.m4sak1.wadachi.domain.Stats.dailyTotals(all, zone, s.dayStartMinute)[today] ?: 0L
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
     fun now(): Long = controller.now()

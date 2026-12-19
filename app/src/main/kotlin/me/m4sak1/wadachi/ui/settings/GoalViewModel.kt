@@ -35,9 +35,9 @@ class GoalViewModel @Inject constructor(
 ) : ViewModel() {
     val state: StateFlow<GoalState> = combine(goals.goals, sessions.all, settings.settings) { g, all, s ->
         val zone = clock.zone
-        val today = StudyDays.dayOf(Instant.ofEpochMilli(clock.millis()), zone, s.dayStartHour)
+        val today = StudyDays.dayOf(Instant.ofEpochMilli(clock.millis()), zone, s.dayStartMinute)
         val from = today.minusDays(29)
-        val totals = Stats.dailyTotals(all, zone, s.dayStartHour).filterKeys { !it.isBefore(from) && !it.isAfter(today) }
+        val totals = Stats.dailyTotals(all, zone, s.dayStartMinute).filterKeys { !it.isBefore(from) && !it.isAfter(today) }
         val studied = Stats.studiedDays(totals)
         val (met, n) = Stats.goalMetDays(totals, g.dailyMinutes)
         GoalState(g, if (studied.isEmpty()) 0 else totals.filterKeys { it in studied }.values.sum() / studied.size, met, n)

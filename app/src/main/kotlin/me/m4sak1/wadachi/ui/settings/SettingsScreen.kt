@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.m4sak1.wadachi.BuildConfig
@@ -52,6 +53,8 @@ private class Item(
     val value: String = "", val primary: Boolean = true, val external: Boolean = false,
     val switch: Boolean? = null, val onSwitch: ((Boolean) -> Unit)? = null,
     val onClick: (() -> Unit)? = null, val swatches: Boolean = false,
+    /** アイコンの代わりに出す画像（運営者のアイコン）。 */
+    val avatar: Int? = null,
 )
 
 private val fabColors = listOf(
@@ -81,9 +84,10 @@ fun SettingsScreen(
     val reminderLabel by vm.reminderLabel.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var picker by remember { mutableStateOf<Picker?>(null) }
-    fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    // 開けるアプリが無いときは何もしない
+    fun open(url: String) { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
 
-    val dayStart = if (s.dayStartHour < 12) "午前 ${s.dayStartHour}:00" else "午後 ${s.dayStartHour - 12}:00"
+    val dayStart = clockLabel(s.dayStartMinute)
     val groups: List<Pair<String, List<Item>>> = listOf(
         "勉強" to listOf(
             Item(Sym.Book, "科目", "並び替え・色・アーカイブ", "${subjectCount}件", onClick = onSubjects),
@@ -108,12 +112,13 @@ fun SettingsScreen(
             Item(Sym.SystemUpdate, "アップデートの確認", "GitHub に新しい版があれば知らせる", primary = false, switch = s.updateCheckEnabled, onSwitch = { v -> vm.update { it.copy(updateCheckEnabled = v) } }),
         ),
         "このアプリについて" to listOf(
-            Item(Sym.Person, "運営者", "m4sak1", "m4sak1.me", primary = false, external = true, onClick = { open("https://m4sak1.me") }),
+            Item(Sym.Person, "運営者", "m4sak1", "m4sak1.me", primary = false, external = true, avatar = me.m4sak1.wadachi.R.drawable.operator_avatar, onClick = { open("https://m4sak1.me") }),
+            Item(Sym.Mail, "お問い合わせ", "sup@m4sak1.me", primary = false, external = true, onClick = { open("mailto:sup@m4sak1.me") }),
             Item(Sym.Code, "ソースコード", "GitHub のリポジトリ", "GitHub", primary = false, external = true, onClick = { open("https://github.com/m4sa-k1/wadachi") }),
             Item(Sym.LocalCafe, "開発を支援する", "Ko-fi で応援できます", "Ko-fi", external = true, onClick = { open("https://ko-fi.com/m4sak1") }),
             Item(Sym.School, "使い方を見る", "はじめての説明をもう一度見る", primary = false, onClick = onOnboarding),
             Item(Sym.Description, "オープンソースライセンス", "使っているライブラリとフォント", primary = false, onClick = onLicenses),
-            Item(Sym.PrivacyTip, "プライバシーポリシー", "記録は端末の中だけに保存します", primary = false, external = true, onClick = { open("https://m4sak1.me/wadachi/privacy") }),
+            Item(Sym.PrivacyTip, "プライバシーポリシー", "記録は端末の中だけに保存します", primary = false, external = true, onClick = { open("https://m4sak1.me/app/wadachi/privacy") }),
             Item(Sym.Info, "バージョン", "", "v${BuildConfig.VERSION_NAME}", primary = false),
         ),
     )
@@ -132,7 +137,16 @@ fun SettingsScreen(
                         items.forEachIndexed { i, it ->
                             SettingRow(
                                 shape = groupShape(i, items.size),
-                                icon = { Icon(it.icon, null, tint = MaterialTheme.colorScheme.let { c -> if (it.primary) c.onPrimaryContainer else c.onSurfaceVariant }) },
+                                icon = {
+                                    val a = it.avatar
+                                    if (a != null) androidx.compose.foundation.Image(
+                                        androidx.compose.ui.res.painterResource(a), null,
+                                        Modifier.size(40.dp),
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                        // ドット絵なので、ぼかさずに拡大・縮小する
+                                        filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
+                                    ) else Icon(it.icon, null, tint = MaterialTheme.colorScheme.let { c -> if (it.primary) c.onPrimaryContainer else c.onSurfaceVariant })
+                                },
                                 iconPrimary = it.primary,
                                 title = it.title,
                                 subtitle = it.sub.ifEmpty { null },
@@ -164,10 +178,38 @@ fun SettingsScreen(
 
     when (picker) {
         Picker.THEME -> ChoiceDialog("テーマ", DarkMode.entries, s.darkMode, ::themeLabel, { picker = null }) { v -> vm.update { it.copy(darkMode = v) } }
-        Picker.DAY_START -> ChoiceDialog("日付が変わる時刻", (0..8).toList(), s.dayStartHour, { "午前 $it:00" }, { picker = null }) { v -> vm.update { it.copy(dayStartHour = v) } }
-        Picker.OVERRUN -> ChoiceDialog("止め忘れの確認", listOf(1, 2, 3, 4, 6, 8, 12), s.overrunCheckHours, { "${it}時間" }, { picker = null }) { v -> vm.update { it.copy(overrunCheckHours = v) } }
+        Picker.DAY_START -> me.m4sak1.wadachi.ui.log.TimeDialog("日付が変わる時刻", s.dayStartMinute, { picker = null }) { v ->
+            vm.update { it.copy(dayStartMinute = v) }; picker = null
+        }
+        Picker.OVERRUN -> OverrunDialog(s.overrunCheckHours, { picker = null }) { v -> vm.update { it.copy(overrunCheckHours = v) }; picker = null }
         null -> Unit
     }
+}
+
+/** 「午前 4:00」の形。[minute] は 0時からの分。 */
+private fun clockLabel(minute: Int): String {
+    val m = ((minute % 1440) + 1440) % 1440
+    val h = m / 60
+    return "%s %d:%02d".format(if (h < 12) "午前" else "午後", if (h % 12 == 0 && h >= 12) 12 else h % 12, m % 60)
+}
+
+/** 止め忘れの確認までの時間を、ダイヤルを回して選ぶ（1〜12時間）。 */
+@Composable
+private fun OverrunDialog(initial: Int, onDismiss: () -> Unit, onOk: (Int) -> Unit) {
+    var hours by remember { mutableStateOf(initial.coerceIn(1, 12)) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("止め忘れの確認") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${hours}時間", style = me.m4sak1.wadachi.ui.theme.WadachiTheme.text.hero.copy(fontSize = 56.sp))
+                Text("計測がこの時間を超えたら、通知で確かめます", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                me.m4sak1.wadachi.ui.common.RotaryDial(hours, 1..12, 3, { hours = it }, "止め忘れの確認までの時間")
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton({ onOk(hours) }) { Text("決定") } },
+        dismissButton = { androidx.compose.material3.TextButton(onDismiss) { Text("キャンセル") } },
+    )
 }
 
 private fun themeLabel(m: DarkMode) = when (m) { DarkMode.AUTO -> "自動"; DarkMode.LIGHT -> "ライト"; DarkMode.DARK -> "ダーク" }

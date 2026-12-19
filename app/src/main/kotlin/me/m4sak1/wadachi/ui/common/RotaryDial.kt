@@ -1,7 +1,10 @@
 package me.m4sak1.wadachi.ui.common
 
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +35,7 @@ import kotlin.math.sin
 
 /**
  * 時間を決めるダイヤル（docs/spec.md §4.3）。左右にドラッグして回し、1目盛りごとに軽く振動する。
+ * はじくと勢いのまま滑って回り、だんだん遅くなって一番近い目盛りに止まる。
  * [value] は目盛りの番号（[range] の整数）。単位や表示は呼び出し側で決める。
  */
 @Composable
@@ -50,12 +54,14 @@ fun RotaryDial(
     // ダイヤルの位置（目盛りの番号の小数）。ドラッグで連続して動き、離すと一番近い目盛りへバネで吸い付く
     val pos = remember { androidx.compose.animation.core.Animatable(value.toFloat()) }
     var dragging by remember { mutableStateOf(false) }
+    // はじいて滑っているあいだ（値が変わっても、滑る動きを止めない）
+    var settling by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val snapSpec = androidx.compose.animation.core.spring<Float>(0.7f, androidx.compose.animation.core.Spring.StiffnessMediumLow)
 
     // ドラッグ以外（読み込みや、読み上げからの操作）で値が変わったときは、そこへ滑らかに動く
     androidx.compose.runtime.LaunchedEffect(value) {
-        if (!dragging && abs(pos.value - value) > 0.01f) pos.animateTo(value.toFloat(), snapSpec)
+        if (!dragging && !settling && abs(pos.value - value) > 0.01f) pos.animateTo(value.toFloat(), snapSpec)
     }
 
     fun set(v: Int) {
@@ -75,11 +81,35 @@ fun RotaryDial(
             }
             .pointerInput(range) {
                 val pxPerTick = 18.dp.toPx()
+                val tracker = VelocityTracker()
+                // はじいたあとの減速（摩擦）。大きいほど早く止まる
+                val decay = exponentialDecay<Float>(frictionMultiplier = 1.6f)
+                fun settle(velocity: Float) {
+                    settling = true
+                    scope.launch {
+                        val lo = range.first.toFloat(); val hi = range.last.toFloat()
+                        // 勢いで進む先を見積もり、そこから一番近い目盛りへ、勢いを保ったまま滑らかに止める
+                        val target = decay.calculateTargetValue(pos.value, velocity).coerceIn(lo, hi).roundToInt().toFloat()
+                        try {
+                        pos.animateTo(
+                            target,
+                            androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = androidx.compose.animation.core.Spring.StiffnessVeryLow),
+                            initialVelocity = velocity,
+                        ) { set(value.coerceIn(lo, hi).roundToInt()) }
+                        set(target.roundToInt())
+                        } finally { settling = false }
+                    }
+                }
                 detectHorizontalDragGestures(
-                    onDragStart = { dragging = true; scope.launch { pos.stop() } },
-                    onDragEnd = { dragging = false; scope.launch { pos.animateTo(current.toFloat(), snapSpec) } },
-                    onDragCancel = { dragging = false; scope.launch { pos.animateTo(current.toFloat(), snapSpec) } },
-                ) { _, dx ->
+                    onDragStart = { dragging = true; settling = false; tracker.resetTracking(); scope.launch { pos.stop() } },
+                    onDragEnd = {
+                        dragging = false
+                        // 指の速さ（px/秒）を目盛り/秒に直す。左へはじくと増える
+                        settle(-tracker.calculateVelocity().x / pxPerTick)
+                    },
+                    onDragCancel = { dragging = false; settle(0f) },
+                ) { change, dx ->
+                    tracker.addPosition(change.uptimeMillis, change.position)
                     // 左へ動かすと増える。指に合わせて連続して動かす
                     val next = (pos.value - dx / pxPerTick).coerceIn(range.first.toFloat(), range.last.toFloat())
                     scope.launch { pos.snapTo(next) }

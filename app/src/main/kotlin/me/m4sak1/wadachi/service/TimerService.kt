@@ -95,8 +95,8 @@ class TimerService : Service() {
     private suspend fun todayInfo(): TodayInfo {
         val s = settings.settings.first()
         val zone = clock.zone
-        val today = me.m4sak1.wadachi.domain.StudyDays.dayOf(java.time.Instant.ofEpochMilli(clock.millis()), zone, s.dayStartHour)
-        val before = me.m4sak1.wadachi.domain.Stats.dailyTotals(sessions.all.first(), zone, s.dayStartHour)[today] ?: 0L
+        val today = me.m4sak1.wadachi.domain.StudyDays.dayOf(java.time.Instant.ofEpochMilli(clock.millis()), zone, s.dayStartMinute)
+        val before = me.m4sak1.wadachi.domain.Stats.dailyTotals(sessions.all.first(), zone, s.dayStartMinute)[today] ?: 0L
         return TodayInfo(before, goals.goals.first().dailyMinutes * 60L)
     }
 

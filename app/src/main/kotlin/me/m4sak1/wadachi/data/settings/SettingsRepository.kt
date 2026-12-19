@@ -24,7 +24,9 @@ class SettingsRepository @Inject constructor(
     }
 
     private object K {
-        val dayStartHour = intPreferencesKey("day_start_hour")
+        /** 以前の「時」だけの設定。読むだけ（新しい値は day_start_minute に保存する）。 */
+        val dayStartHourOld = intPreferencesKey("day_start_hour")
+        val dayStartMinute = intPreferencesKey("day_start_minute")
         val weekStartDay = intPreferencesKey("week_start_day")
         val focus = intPreferencesKey("pomodoro_focus")
         val shortBreak = intPreferencesKey("pomodoro_short")
@@ -48,7 +50,7 @@ class SettingsRepository @Inject constructor(
         val d = AppSettings()
         val dp = d.pomodoro
         return AppSettings(
-            dayStartHour = this[K.dayStartHour] ?: d.dayStartHour,
+            dayStartMinute = this[K.dayStartMinute] ?: this[K.dayStartHourOld]?.let { it * 60 } ?: d.dayStartMinute,
             weekStartDay = this[K.weekStartDay]?.let { DayOfWeek.of(it) } ?: d.weekStartDay,
             pomodoro = PomodoroSettings(
                 focusMinutes = this[K.focus] ?: dp.focusMinutes,
@@ -72,7 +74,7 @@ class SettingsRepository @Inject constructor(
     }
 
     private fun androidx.datastore.preferences.core.MutablePreferences.write(s: AppSettings) {
-        this[K.dayStartHour] = s.dayStartHour
+        this[K.dayStartMinute] = s.dayStartMinute
         this[K.weekStartDay] = s.weekStartDay.value
         this[K.focus] = s.pomodoro.focusMinutes
         this[K.shortBreak] = s.pomodoro.shortBreakMinutes

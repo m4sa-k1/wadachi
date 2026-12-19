@@ -17,24 +17,24 @@ class DomainTest {
     private fun d(m: Int, day: Int) = LocalDate.of(2026, m, day)
 
     @Test fun dayBoundary() {
-        assertEquals(d(5, 9), StudyDays.dayOf(at(2026, 5, 10, 3, 59), zone, 4))
-        assertEquals(d(5, 10), StudyDays.dayOf(at(2026, 5, 10, 4, 0), zone, 4))
+        assertEquals(d(5, 9), StudyDays.dayOf(at(2026, 5, 10, 3, 59), zone, 240))
+        assertEquals(d(5, 10), StudyDays.dayOf(at(2026, 5, 10, 4, 0), zone, 240))
     }
 
     @Test fun splitAcrossBoundary() {
         // 3:00〜5:00 の2時間 → 前の日1時間、新しい日1時間
-        val r = StudyDays.splitByDay(at(2026, 5, 10, 3), at(2026, 5, 10, 5), 7200, zone, 4)
+        val r = StudyDays.splitByDay(at(2026, 5, 10, 3), at(2026, 5, 10, 5), 7200, zone, 240)
         assertEquals(3600L, r[d(5, 9)])
         assertEquals(3600L, r[d(5, 10)])
     }
 
     @Test fun splitKeepsTotal() {
-        val r = StudyDays.splitByDay(at(2026, 5, 10, 3, 30), at(2026, 5, 10, 4, 40), 3001, zone, 4)
+        val r = StudyDays.splitByDay(at(2026, 5, 10, 3, 30), at(2026, 5, 10, 4, 40), 3001, zone, 240)
         assertEquals(3001L, r.values.sum())
     }
 
     @Test fun noSplitWithinDay() {
-        val r = StudyDays.splitByDay(at(2026, 5, 10, 10), at(2026, 5, 10, 11), 3600, zone, 4)
+        val r = StudyDays.splitByDay(at(2026, 5, 10, 10), at(2026, 5, 10, 11), 3600, zone, 240)
         assertEquals(mapOf(d(5, 10) to 3600L), r)
     }
 

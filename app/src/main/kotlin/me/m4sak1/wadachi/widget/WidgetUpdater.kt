@@ -2,15 +2,11 @@ package me.m4sak1.wadachi.widget
 
 import android.content.Context
 import android.os.Build
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.core.content.edit
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.updateAll
 import kotlin.reflect.KClass
-import kotlinx.coroutines.flow.first
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -39,7 +35,6 @@ class WidgetUpdater @Inject constructor(
     private val subjects: SubjectRepository,
     private val goals: GoalRepository,
     private val settings: SettingsRepository,
-    private val store: DataStore<Preferences>,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -68,13 +63,15 @@ class WidgetUpdater @Inject constructor(
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
         val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode }.getOrDefault(0L)
         val manager = GlanceAppWidgetManager(context)
+        // 端末ごとの印なので、自動バックアップに含めない SharedPreferences に置く（機種変更したら、新しい端末で登録し直す）
+        val local = context.getSharedPreferences("widget_local", Context.MODE_PRIVATE)
         val receivers: List<KClass<out GlanceAppWidgetReceiver>> =
             listOf(WidgetSmallReceiver::class, WidgetMediumReceiver::class, WidgetLargeReceiver::class)
         for (r in receivers) {
-            val key = longPreferencesKey("widget_preview_${r.simpleName}")
-            if (store.data.first()[key] == version) continue
+            val key = "preview_${r.simpleName}"
+            if (local.getLong(key, -1L) == version) continue
             val ok = runCatching { manager.setWidgetPreviews(r) == GlanceAppWidgetManager.SET_WIDGET_PREVIEWS_RESULT_SUCCESS }.getOrDefault(false)
-            if (ok) store.edit { it[key] = version } else break
+            if (ok) local.edit { putLong(key, version) } else break
         }
     }
 

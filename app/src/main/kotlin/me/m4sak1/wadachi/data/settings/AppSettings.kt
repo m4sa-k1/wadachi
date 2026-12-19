@@ -16,8 +16,8 @@ data class PomodoroSettings(
 
 /** 設定（docs/spec.md §6）。DataStore に保存する。 */
 data class AppSettings(
-    /** 1日が始まる時刻（時）。既定は午前4時。 */
-    val dayStartHour: Int = 4,
+    /** 1日が始まる時刻（0時からの分）。既定は午前4時（240）。1分単位で選べる。 */
+    val dayStartMinute: Int = 240,
     val weekStartDay: DayOfWeek = DayOfWeek.MONDAY,
     val pomodoro: PomodoroSettings = PomodoroSettings(),
     /** 目標を達成したときのお祝いを見せる。 */
