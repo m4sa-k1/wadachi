@@ -134,6 +134,7 @@ fun SettingsScreen(
             Item(Sym.School, stringResource(R.string.see_howto), stringResource(R.string.set_howto_sub), primary = false, onClick = onOnboarding),
             Item(Sym.Description, stringResource(R.string.licenses), stringResource(R.string.set_lic_sub), primary = false, onClick = onLicenses),
             Item(Sym.PrivacyTip, stringResource(R.string.privacy), stringResource(R.string.set_privacy_sub), primary = false, external = true, onClick = { open("https://m4sak1.me/app/wadachi/privacy") }),
+            Item(Sym.Delete, stringResource(R.string.data_deletion), stringResource(R.string.set_data_deletion_sub), primary = false, external = true, onClick = { open("https://m4sak1.me/app/wadachi/data-deletion/") }),
             Item(Sym.Info, stringResource(R.string.version), "", "v${BuildConfig.VERSION_NAME}", primary = false),
         ),
     )

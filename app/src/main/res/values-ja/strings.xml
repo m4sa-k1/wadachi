@@ -65,6 +65,7 @@
     <string name="contact">お問い合わせ</string>
     <string name="copy">コピー</string>
     <string name="count_n">%1$d件</string>
+    <string name="data_deletion">データの削除</string>
     <string name="date">日付</string>
     <string name="day_cd">%1$d日 %2$s</string>
     <string name="days_n">%1$d日</string>
@@ -283,6 +284,7 @@
     <string name="set_backup_sub">書き出しと読み込み</string>
     <string name="set_count">セット数</string>
     <string name="set_count_sub">このセット数ごとに長い休憩</string>
+    <string name="set_data_deletion_sub">記録と設定を消す方法</string>
     <string name="set_daystart_sub">深夜の勉強を前の日に数える</string>
     <string name="set_fab_sub">開始ボタンの色</string>
     <string name="set_goal_sub">1日と1週間の目標時間</string>

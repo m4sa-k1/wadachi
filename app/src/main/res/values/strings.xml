@@ -66,6 +66,7 @@
     <string name="contact">Contact</string>
     <string name="copy">Copy</string>
     <string name="count_n">%1$d</string>
+    <string name="data_deletion">Data deletion</string>
     <string name="date">Date</string>
     <string name="day_cd">Day %1$d, %2$s</string>
     <string name="days_n">%1$d days</string>
@@ -284,6 +285,7 @@
     <string name="set_backup_sub">Export and import</string>
     <string name="set_count">Sets</string>
     <string name="set_count_sub">Long break after this many sets</string>
+    <string name="set_data_deletion_sub">How to erase your records and settings</string>
     <string name="set_daystart_sub">Count late-night study toward the previous day</string>
     <string name="set_fab_sub">Color of the start button</string>
     <string name="set_goal_sub">Daily and weekly goal time</string>

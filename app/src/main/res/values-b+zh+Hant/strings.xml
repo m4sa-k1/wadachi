@@ -65,6 +65,7 @@
     <string name="contact">聯絡我們</string>
     <string name="copy">複製</string>
     <string name="count_n">%1$d 個</string>
+    <string name="data_deletion">資料刪除</string>
     <string name="date">日期</string>
     <string name="day_cd">%1$d 日 %2$s</string>
     <string name="days_n">%1$d 天</string>
@@ -283,6 +284,7 @@
     <string name="set_backup_sub">匯出與匯入</string>
     <string name="set_count">組數</string>
     <string name="set_count_sub">每完成這些組後長休息</string>
+    <string name="set_data_deletion_sub">如何刪除記錄和設定</string>
     <string name="set_daystart_sub">深夜的學習計入前一天</string>
     <string name="set_fab_sub">開始按鈕的顏色</string>
     <string name="set_goal_sub">每日和每週目標時間</string>
