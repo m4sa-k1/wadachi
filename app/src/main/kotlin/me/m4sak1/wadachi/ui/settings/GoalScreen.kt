@@ -135,11 +135,13 @@ fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewMo
             targetState = kind,
             transitionSpec = {
                 val sign = if (targetState == GoalKind.WEEKLY) 1 else -1
-                val slide = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
+                // M3 のフェードスルー: 古いカードの中身が先に消え、新しい中身が少し横から入る。高さは切り取りながら変わる（重ならない）
+                val emph = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
                 androidx.compose.animation.ContentTransform(
-                    targetContentEnter = androidx.compose.animation.slideInHorizontally(slide) { sign * it / 6 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240, 60)),
-                    initialContentExit = androidx.compose.animation.slideOutHorizontally(slide) { -sign * it / 6 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)),
-                    sizeTransform = androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.spring(0.85f, androidx.compose.animation.core.Spring.StiffnessMediumLow) },
+                    targetContentEnter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(210, 90, emph)) +
+                        androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(300, 90, emph)) { sign * it / 12 },
+                    initialContentExit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)),
+                    sizeTransform = androidx.compose.animation.SizeTransform(clip = true) { _, _ -> androidx.compose.animation.core.spring(1f, androidx.compose.animation.core.Spring.StiffnessMediumLow) },
                 )
             },
             label = "goalKind",

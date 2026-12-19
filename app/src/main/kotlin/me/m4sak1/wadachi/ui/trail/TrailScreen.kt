@@ -176,25 +176,38 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
         }
         }
         if (part != 1) {
-        if (st.period == Period.YEAR && st.monthTotals.isNotEmpty()) item(key = "months") {
-            // 年のときだけ出るカード。出入りはふわっと、下のカードはなめらかにずれる
-            Card(Modifier.animateItem()) {
-                Text("月ごとの合計", style = MaterialTheme.typography.titleMedium)
-                val max = (st.monthTotals.maxOrNull() ?: 0L).coerceAtLeast(1L)
-                val appear = rememberAppear(st.title, 700)
-                Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
-                    st.monthTotals.forEachIndexed { i, v ->
-                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.fillMaxWidth().height((88f * v / max).coerceAtLeast(2f).dp).rise(appear, i, st.monthTotals.size).clip(RoundedCornerShape(6.dp))
-                                .background(if (v == max && v > 0) colors.primary else Color(0xFFFFB59C)))
-                            Text("${i + 1}", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
+        item(key = "breakdown") {
+          Column {
+            // 年のときだけ出る「月ごとの合計」。高さを伸び縮みさせて出入りし、下の内訳はその高さに合わせて動く（重ならない）
+            val showMonths = st.period == Period.YEAR && st.monthTotals.isNotEmpty()
+            val lastMonths = remember { mutableStateOf(st.monthTotals to st.title) }
+            if (showMonths) lastMonths.value = st.monthTotals to st.title
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showMonths,
+                enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.spring(1f, androidx.compose.animation.core.Spring.StiffnessMediumLow), expandFrom = Alignment.Top) +
+                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(210, 90)),
+                exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.spring(1f, androidx.compose.animation.core.Spring.StiffnessMediumLow), shrinkTowards = Alignment.Top) +
+                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)),
+            ) {
+                val (monthTotals, title) = lastMonths.value
+                Box(Modifier.padding(bottom = 20.dp)) {
+                    Card {
+                        Text("月ごとの合計", style = MaterialTheme.typography.titleMedium)
+                        val max = (monthTotals.maxOrNull() ?: 0L).coerceAtLeast(1L)
+                        val appear = rememberAppear(title, 700)
+                        Row(Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
+                            monthTotals.forEachIndexed { i, v ->
+                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box(Modifier.fillMaxWidth().height((88f * v / max).coerceAtLeast(2f).dp).rise(appear, i, monthTotals.size).clip(RoundedCornerShape(6.dp))
+                                        .background(if (v == max && v > 0) colors.primary else Color(0xFFFFB59C)))
+                                    Text("${i + 1}", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
+                                }
+                            }
                         }
                     }
                 }
             }
-        }
-        item(key = "breakdown") {
-            Card(Modifier.animateItem()) {
+            Card {
                 Text("科目ごとの内訳", style = MaterialTheme.typography.titleMedium)
                 if (st.breakdown.isEmpty()) Text("この期間の記録はありません", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 else {
@@ -213,9 +226,10 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
                     }
                 }
             }
+          }
         }
         if (!st.hasAnalysis) item(key = "analysisHint") {
-            Card(Modifier.animateItem()) {
+            Card {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(Sym.Insights, null, tint = colors.onSurfaceVariant)
                     Column {
@@ -225,10 +239,10 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
                 }
             }
         } else {
-            item(key = "goal") { Box(Modifier.animateItem()) { GoalCard(st) } }
-            item(key = "hour") { Box(Modifier.animateItem()) { HourCard(st) } }
-            item(key = "weekday") { Box(Modifier.animateItem()) { WeekdayCard(st) } }
-            item(key = "focus") { Box(Modifier.animateItem()) { FocusCards(st) } }
+            item(key = "goal") { GoalCard(st) }
+            item(key = "hour") { HourCard(st) }
+            item(key = "weekday") { WeekdayCard(st) }
+            item(key = "focus") { FocusCards(st) }
         }
         }
     }
@@ -246,13 +260,16 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
 
 /** 期間の切り替え（週→月→年は左へ、戻るときは右へ）。高さはバネでなめらかに変わる。 */
 private fun periodTransform(from: Period, to: Period): androidx.compose.animation.ContentTransform {
+    // M3 の「フェードスルー」: 古い中身が先に消えてから、新しい中身が少し横から入る。重なって見えないようにする。
+    // 高さの変化はカードの animateContentSize に任せ、ここでは大きさを動かさない（二重に動かすとずれる）
     val sign = if (to.ordinal >= from.ordinal) 1 else -1
-    val slide = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
+    val emph = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
     return androidx.compose.animation.ContentTransform(
-        targetContentEnter = androidx.compose.animation.slideInHorizontally(slide) { sign * it / 8 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240, 60)) +
-            androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)), 0.96f),
-        initialContentExit = androidx.compose.animation.slideOutHorizontally(slide) { -sign * it / 8 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)),
-        sizeTransform = androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.spring(0.85f, androidx.compose.animation.core.Spring.StiffnessMediumLow) },
+        targetContentEnter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(210, 90, emph)) +
+            androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(300, 90, emph)) { sign * it / 12 } +
+            androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(300, 90, emph), 0.96f),
+        initialContentExit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)),
+        sizeTransform = null,
     )
 }
 
