@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.timer
 
+import me.m4sak1.wadachi.R
+import androidx.compose.ui.res.stringResource
 import me.m4sak1.wadachi.ui.common.Sym
 
 import androidx.activity.compose.BackHandler
@@ -91,11 +93,17 @@ fun TimerScreen(
         val d = timer.phaseDurationMs ?: 1L
         (timer.phaseElapsedMs(now).toFloat() / d).coerceIn(0f, 1f)
     } else (timer.focusMs(now) % 60_000L) / 60_000f
+    val timeCd = stringResource(if (pomodoro) R.string.tm_left_cd else R.string.tm_elapsed_cd)
+    val setsCd = stringResource(R.string.tm_sets_cd, timer.plan.sets, timer.setIndex)
+    val next = if (pomodoro) nextText(timer) else ""
+    val todayPrefix = stringResource(R.string.today_total_prefix)
+    val finishCd = stringResource(R.string.tm_finish_save_cd)
+    val skipCd = stringResource(if (timer.phase == Phase.FOCUS) R.string.tm_to_break_cd else R.string.tm_to_focus_cd)
     val title = when {
-        timer.awaitingNext -> if (timer.phase == Phase.FOCUS) "集中が終わりました" else "休憩が終わりました"
-        timer.isPaused -> "一時停止中"
-        timer.phase == Phase.FOCUS -> "集中しています"
-        else -> "休憩しています"
+        timer.awaitingNext -> stringResource(if (timer.phase == Phase.FOCUS) R.string.tm_focus_done else R.string.tm_break_done)
+        timer.isPaused -> stringResource(R.string.paused)
+        timer.phase == Phase.FOCUS -> stringResource(R.string.tm_focusing)
+        else -> stringResource(R.string.tm_breaking)
     }
 
     val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
@@ -104,13 +112,13 @@ fun TimerScreen(
             IconButton(
                 onClick = onBack, modifier = Modifier.size(48.dp),
                 colors = IconButtonDefaults.iconButtonColors(containerColor = colors.surfaceContainer, contentColor = colors.onSurfaceVariant),
-            ) { Icon(Sym.KeyboardArrowDown, contentDescription = "ホームに戻る（計測は続きます）") }
+            ) { Icon(Sym.KeyboardArrowDown, contentDescription = stringResource(R.string.tm_home_cd)) }
             Row(
                 Modifier.height(40.dp).clip(CircleShape).background(colors.primaryContainer).padding(start = 14.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(SubjectColors.color(subject?.colorKey ?: SubjectColors.DEFAULT_KEY, dark)))
-                Text(subject?.name ?: "科目なし", style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer)
+                Text(subject?.name ?: stringResource(R.string.no_subject), style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer)
             }
             Spacer(Modifier.width(48.dp))
         }
@@ -184,7 +192,7 @@ fun TimerScreen(
                 style = WadachiTheme.text.hero.copy(fontSize = 72.sp, lineHeight = 76.sp),
                 color = colors.onPrimaryContainer,
                 modifier = Modifier.semantics {
-                    contentDescription = if (pomodoro) "残り${clockText(shownMs)}" else "経過${clockText(shownMs)}"
+                    contentDescription = timeCd.format(clockText(shownMs))
                 },
             )
         }
@@ -195,7 +203,7 @@ fun TimerScreen(
             if (pomodoro) {
                 // セットの進み（設計書 Timer.dc.html）: 6つの丸い出っ張りの小さなクッキー形。
                 // 済んだセットは塗り、今のセットは薄い色に縁取り、これからのセットは灰色
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.semantics { contentDescription = "${timer.plan.sets}セット中${timer.setIndex}セット目" }) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.semantics { contentDescription = setsCd }) {
                     for (i in 1..timer.plan.sets) {
                         val done = i < timer.setIndex || (i == timer.setIndex && timer.phase != Phase.FOCUS)
                         val current = !done && i == timer.setIndex
@@ -222,8 +230,8 @@ fun TimerScreen(
             val todayText = hmText(todaySavedSec + timer.focusMs(now) / 1000)
             Text(
                 androidx.compose.ui.text.buildAnnotatedString {
-                    if (pomodoro) { append(nextText(timer)); append(" · ") }
-                    append("今日の合計 ")
+                    if (pomodoro) { append(next); append(" · ") }
+                    append(todayPrefix)
                     pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = colors.onSurface))
                     append(todayText)
                     pop()
@@ -238,7 +246,7 @@ fun TimerScreen(
             Box(
                 Modifier.width(92.dp).fillMaxSize().clip(RoundedCornerShape(40.dp, 16.dp, 16.dp, 40.dp))
                     .background(colors.surfaceContainerHigh).clickable { showFinish = true }
-                    .semantics { contentDescription = "終了して保存する" },
+                    .semantics { contentDescription = finishCd },
                 contentAlignment = Alignment.Center,
             ) { Icon(Sym.Stop, null, Modifier.size(30.dp)) }
             Row(
@@ -247,9 +255,9 @@ fun TimerScreen(
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
             ) {
                 val (icon, label) = when {
-                    timer.awaitingNext -> Sym.PlayArrow to (if (timer.phase == Phase.FOCUS) "休憩を始める" else "集中を始める")
-                    timer.isPaused -> Sym.PlayArrow to "再開"
-                    else -> Sym.Pause to "一時停止"
+                    timer.awaitingNext -> Sym.PlayArrow to stringResource(if (timer.phase == Phase.FOCUS) R.string.n_start_break else R.string.n_start_focus)
+                    timer.isPaused -> Sym.PlayArrow to stringResource(R.string.resume)
+                    else -> Sym.Pause to stringResource(R.string.pause)
                 }
                 Icon(icon, null, Modifier.size(34.dp), tint = colors.onPrimary)
                 Spacer(Modifier.width(10.dp))
@@ -259,7 +267,7 @@ fun TimerScreen(
                 Modifier.width(92.dp).fillMaxSize().clip(RoundedCornerShape(16.dp, 40.dp, 40.dp, 16.dp))
                     .background(if (pomodoro) colors.surfaceContainerHigh else colors.surfaceContainerLow)
                     .clickable(enabled = pomodoro, onClick = onNextPhase)
-                    .semantics { contentDescription = if (timer.phase == Phase.FOCUS) "休憩へ進む" else "集中へ進む" },
+                    .semantics { contentDescription = skipCd },
                 contentAlignment = Alignment.Center,
             ) { if (pomodoro) Icon(Sym.SkipNext, null, Modifier.size(30.dp)) }
         }
@@ -307,7 +315,7 @@ fun TimerScreen(
         val zone = java.time.ZoneId.systemDefault()
         val cur = java.time.Instant.ofEpochMilli(endAt ?: now).atZone(zone).toLocalTime()
         me.m4sak1.wadachi.ui.log.TimeDialog(
-            title = "終了時刻", initial = cur.hour * 60 + cur.minute,
+            title = stringResource(R.string.end_time), initial = cur.hour * 60 + cur.minute,
             onDismiss = { pickEnd = false },
             onOk = { minute ->
                 pickEnd = false
@@ -320,9 +328,10 @@ fun TimerScreen(
     }
 }
 
+@Composable
 private fun nextText(t: ActiveTimer): String = when {
-    t.phase == Phase.FOCUS -> "次は ${if (t.setIndex >= t.plan.sets) t.plan.longBreakMinutes else t.plan.shortBreakMinutes}分 の休憩"
-    else -> "次は ${t.plan.focusMinutes}分 の集中"
+    t.phase == Phase.FOCUS -> stringResource(R.string.n_next_break, if (t.setIndex >= t.plan.sets) t.plan.longBreakMinutes else t.plan.shortBreakMinutes)
+    else -> stringResource(R.string.n_next_focus, t.plan.focusMinutes)
 }
 
 /**
@@ -345,6 +354,7 @@ private fun FinishPage(
     onSave: (String?, String?) -> Unit,
     onDiscard: () -> Unit,
 ) {
+    val selectedSuffix = stringResource(R.string.selected_suffix)
     val colors = MaterialTheme.colorScheme
     val dark = isSystemInDarkTheme()
     var subjectId by remember { mutableStateOf(initialSubjectId) }
@@ -363,21 +373,21 @@ private fun FinishPage(
             Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            me.m4sak1.wadachi.ui.common.ScreenHeader("計測を終える", "FINISH", onDismiss)
+            me.m4sak1.wadachi.ui.common.ScreenHeader(stringResource(R.string.tm_finish_title), "FINISH", onDismiss)
 
             // この計測
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.primaryContainer).padding(horizontal = 24.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text("この計測", style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer)
+                Text(stringResource(R.string.tm_this_session), style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer)
                 Row(verticalAlignment = Alignment.Bottom) {
                     val h = focusSec / 3600; val m = focusSec % 3600 / 60
                     val big = WadachiTheme.text.hero.copy(fontSize = 64.sp, lineHeight = 68.sp)
                     val unit = MaterialTheme.typography.titleLarge
                     if (short) {
                         Text("$focusSec", style = big, color = colors.onPrimaryContainer)
-                        Text("秒", style = unit, color = colors.onPrimaryContainer, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
+                        Text(stringResource(R.string.sec_unit), style = unit, color = colors.onPrimaryContainer, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp))
                     } else {
                         if (h > 0) {
                             Text("$h", style = big, color = colors.onPrimaryContainer)
@@ -388,12 +398,12 @@ private fun FinishPage(
                     }
                 }
                 Text("${hm(startedAt)} 〜 ${hm(endAt)}", style = MaterialTheme.typography.bodyMedium, color = colors.onPrimaryContainer)
-                if (short) Text("1分未満の記録です。保存するか選んでください", style = MaterialTheme.typography.bodySmall, color = colors.onPrimaryContainer, modifier = Modifier.padding(top = 4.dp))
+                if (short) Text(stringResource(R.string.tm_short), style = MaterialTheme.typography.bodySmall, color = colors.onPrimaryContainer, modifier = Modifier.padding(top = 4.dp))
             }
 
             // 終了時刻
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                me.m4sak1.wadachi.ui.common.GroupTitle("終了時刻")
+                me.m4sak1.wadachi.ui.common.GroupTitle(stringResource(R.string.end_time))
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.surfaceContainerLow)
                         .clickable(onClick = onPickEnd).padding(horizontal = 16.dp, vertical = 14.dp),
@@ -403,17 +413,17 @@ private fun FinishPage(
                         Icon(Sym.Schedule, null, Modifier.size(22.dp), tint = colors.onPrimaryContainer)
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(if (endFixed) "${hm(endAt)} に終えた" else "いま終える", style = MaterialTheme.typography.titleMedium)
-                        Text("止め忘れたときは、終えた時刻に直せます", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        Text(if (endFixed) stringResource(R.string.tm_ended_at, hm(endAt)) else stringResource(R.string.tm_end_now), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.tm_end_fix_desc), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
-                    Text("直す", style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                    Text(stringResource(R.string.fix), style = MaterialTheme.typography.labelLarge, color = colors.primary)
                 }
-                if (endError) Text("開始より前の時刻は選べません", style = MaterialTheme.typography.bodySmall, color = colors.error, modifier = Modifier.padding(horizontal = 4.dp))
+                if (endError) Text(stringResource(R.string.tm_end_error), style = MaterialTheme.typography.bodySmall, color = colors.error, modifier = Modifier.padding(horizontal = 4.dp))
             }
 
             // 科目
             if (subjects.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                me.m4sak1.wadachi.ui.common.GroupTitle("科目")
+                me.m4sak1.wadachi.ui.common.GroupTitle(stringResource(R.string.subject))
                 FlowRow(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.surfaceContainerLow).padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -425,7 +435,7 @@ private fun FinishPage(
                         Row(
                             Modifier.height(40.dp).clip(CircleShape).background(bg)
                                 .clickable { subjectId = if (on) null else sj.id }
-                                .semantics { contentDescription = sj.name + if (on) "（選択中）" else "" }
+                                .semantics { contentDescription = sj.name + if (on) selectedSuffix else "" }
                                 .padding(start = 12.dp, end = 16.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
@@ -439,10 +449,10 @@ private fun FinishPage(
 
             // メモ
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                me.m4sak1.wadachi.ui.common.GroupTitle("メモ")
+                me.m4sak1.wadachi.ui.common.GroupTitle(stringResource(R.string.memo))
                 androidx.compose.material3.TextField(
                     memo, { memo = it },
-                    placeholder = { Text("やったこと、気づいたこと（任意）") },
+                    placeholder = { Text(stringResource(R.string.tm_memo_hint)) },
                     modifier = Modifier.fillMaxWidth(), minLines = 2, maxLines = 5,
                     shape = RoundedCornerShape(20.dp),
                     colors = androidx.compose.material3.TextFieldDefaults.colors(
@@ -463,11 +473,11 @@ private fun FinishPage(
             ) {
                 Icon(Sym.Check, null, Modifier.size(24.dp), tint = colors.onPrimary)
                 Spacer(Modifier.width(10.dp))
-                Text("保存する", style = MaterialTheme.typography.titleMedium, color = colors.onPrimary)
+                Text(stringResource(R.string.save), style = MaterialTheme.typography.titleMedium, color = colors.onPrimary)
             }
             Row(Modifier.fillMaxWidth().height(52.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                FinishChoice(Sym.PlayArrow, "続ける", colors.onSurface, RoundedCornerShape(26.dp, 10.dp, 10.dp, 26.dp), Modifier.weight(1f), onDismiss)
-                FinishChoice(Sym.Delete, "捨てる", colors.error, RoundedCornerShape(10.dp, 26.dp, 26.dp, 10.dp), Modifier.weight(1f), onDiscard)
+                FinishChoice(Sym.PlayArrow, stringResource(R.string.keep), colors.onSurface, RoundedCornerShape(26.dp, 10.dp, 10.dp, 26.dp), Modifier.weight(1f), onDismiss)
+                FinishChoice(Sym.Delete, stringResource(R.string.discard), colors.error, RoundedCornerShape(10.dp, 26.dp, 26.dp, 10.dp), Modifier.weight(1f), onDiscard)
             }
         }
     }

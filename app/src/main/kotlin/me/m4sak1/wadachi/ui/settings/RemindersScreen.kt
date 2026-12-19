@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.settings
 
+import me.m4sak1.wadachi.R
+import androidx.compose.ui.res.stringResource
 import me.m4sak1.wadachi.ui.common.barsPadding
 import me.m4sak1.wadachi.ui.common.Sym
 
@@ -71,6 +73,9 @@ class RemindersViewModel @Inject constructor(private val repo: ReminderRepositor
 /** リマインダー（docs/spec.md §3 F8、§4.3）。 */
 @Composable
 fun RemindersScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: RemindersViewModel = hiltViewModel()) {
+    val locale = me.m4sak1.wadachi.ui.common.currentLocale()
+    val changeCd = stringResource(R.string.rem_change_cd)
+    val weekdaysCd = stringResource(R.string.weekdays_cd)
     val list by vm.reminders.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -88,9 +93,9 @@ fun RemindersScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Remin
             Modifier.fillMaxSize(), contentPadding = barsPadding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item { ScreenHeader("リマインダー", "REMINDERS", onBack) }
+            item { ScreenHeader(stringResource(R.string.reminders), "REMINDERS", onBack) }
             if (list.isEmpty()) item {
-                Text("リマインダーはまだありません。下の「リマインダーを追加」から足せます。", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                Text(stringResource(R.string.rem_none), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
             }
             items(list.size, key = { list[it].id }) { i ->
                 val r = list[i]
@@ -100,16 +105,17 @@ fun RemindersScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Remin
                         Text(
                             "%d:%02d".format(r.minuteOfDay / 60, r.minuteOfDay % 60),
                             style = WadachiTheme.text.hero.copy(fontSize = 56.sp, lineHeight = 60.sp), color = fg,
-                            modifier = Modifier.clickable { editing = r }.semantics { contentDescription = "${r.minuteOfDay / 60}時${r.minuteOfDay % 60}分を変える" },
+                            modifier = Modifier.clickable { editing = r }.semantics { contentDescription = changeCd.format(r.minuteOfDay / 60, r.minuteOfDay % 60) },
                         )
                         Switch(
                             r.enabled, { v -> vm.save(r.copy(enabled = v)); if (v) askPermission() },
                             thumbContent = if (r.enabled) ({ Icon(Sym.Check, null, Modifier.size(16.dp)) }) else null,
                         )
                     }
-                    Row(Modifier.fillMaxWidth().semantics { contentDescription = "曜日" }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        "月火水木金土日".forEachIndexed { d, label ->
+                    Row(Modifier.fillMaxWidth().semantics { contentDescription = weekdaysCd }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (0 until 7).forEach { d ->
                             val day = DayOfWeek.of(d + 1)
+                            val label = me.m4sak1.wadachi.ui.common.weekdayNarrow(day, locale)
                             val on = ReminderTime.isOn(r.daysOfWeek, day)
                             me.m4sak1.wadachi.ui.common.ShapeToggle(
                                 "$label", on, { vm.save(r.copy(daysOfWeek = ReminderTime.toggle(r.daysOfWeek, day))) },
@@ -120,40 +126,55 @@ fun RemindersScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Remin
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         val next = if (r.enabled) ReminderTime.next(r.minuteOfDay, r.daysOfWeek, java.time.Instant.now(), java.time.ZoneId.systemDefault()) else null
                         Text(
-                            ReminderTime.label(r.daysOfWeek) + " · " + when {
-                                !r.enabled -> "オフ"
-                                next == null -> "曜日を選んでください"
-                                next.toLocalDate() == java.time.LocalDate.now() -> "次は今日 %d:%02d".format(next.hour, next.minute)
-                                else -> "次は ${next.monthValue}/${next.dayOfMonth} %d:%02d".format(next.hour, next.minute)
+                            daysLabel(r.daysOfWeek) + " · " + when {
+                                !r.enabled -> stringResource(R.string.off)
+                                next == null -> stringResource(R.string.rem_pick_days)
+                                next.toLocalDate() == java.time.LocalDate.now() -> stringResource(R.string.rem_next_today, "%d:%02d".format(next.hour, next.minute))
+                                else -> stringResource(R.string.rem_next, me.m4sak1.wadachi.ui.common.monthDay(next.toLocalDate(), locale), "%d:%02d".format(next.hour, next.minute))
                             },
                             style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
                         )
-                        TextButton({ vm.delete(r.id) }) { Text("削除") }
+                        TextButton({ vm.delete(r.id) }) { Text(stringResource(R.string.delete_short)) }
                     }
                 }
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GroupTitle("届く通知")
+                    GroupTitle(stringResource(R.string.rem_preview))
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colors.surfaceContainerLow).padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("wadachi", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
-                        Text("今日の轍をのばしましょう", style = MaterialTheme.typography.titleSmall)
-                        Text("今日は 1h 10m。目標の 3h まで、あと 1h 50m です。", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                        Text(stringResource(R.string.rem_title), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.rem_preview_body), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 4.dp)) {
-                            Text("始める", style = MaterialTheme.typography.labelLarge, color = colors.primary)
-                            Text("あとで", style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                            Text(stringResource(R.string.start_short), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+                            Text(stringResource(R.string.later), style = MaterialTheme.typography.labelLarge, color = colors.primary)
                         }
                     }
-                    Text("「始める」を押すと、計測開始シートが開きます。目標に届いた日は通知しません（目標の設定で変えられます）。", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    Text(stringResource(R.string.rem_note), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
                 }
             }
         }
         Button(
             onClick = { adding = true },
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).height(56.dp),
-        ) { Icon(Sym.AddAlarm, null); Text("リマインダーを追加", Modifier.padding(start = 8.dp)) }
+        ) { Icon(Sym.AddAlarm, null); Text(stringResource(R.string.add_reminder), Modifier.padding(start = 8.dp)) }
     }
 
-    if (adding) TimeDialog("時刻", 19 * 60, { adding = false }) { m -> vm.add(m); adding = false; askPermission() }
-    editing?.let { r -> TimeDialog("時刻", r.minuteOfDay, { editing = null }) { m -> vm.save(r.copy(minuteOfDay = m)); editing = null } }
+    if (adding) TimeDialog(stringResource(R.string.time_of_day), 19 * 60, { adding = false }) { m -> vm.add(m); adding = false; askPermission() }
+    editing?.let { r -> TimeDialog(stringResource(R.string.time_of_day), r.minuteOfDay, { editing = null }) { m -> vm.save(r.copy(minuteOfDay = m)); editing = null } }
+}
+
+/** 「平日」「土日」「毎日」「月・水」のような短い言い方（表示言語に合わせる）。 */
+@Composable
+private fun daysLabel(mask: Int): String {
+    val m = mask and ReminderTime.ALL
+    val locale = me.m4sak1.wadachi.ui.common.currentLocale()
+    return when (m) {
+        ReminderTime.ALL -> stringResource(R.string.every_day)
+        ReminderTime.WEEKDAYS -> stringResource(R.string.weekdays)
+        ReminderTime.WEEKEND -> stringResource(R.string.weekend)
+        0 -> stringResource(R.string.no_days)
+        else -> (0 until 7).filter { m and (1 shl it) != 0 }
+            .joinToString(stringResource(R.string.list_sep)) { me.m4sak1.wadachi.ui.common.weekdayNarrow(DayOfWeek.of(it + 1), locale) }
+    }
 }

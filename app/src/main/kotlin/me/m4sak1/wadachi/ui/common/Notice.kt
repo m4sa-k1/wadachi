@@ -63,6 +63,7 @@ fun NoticeHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
 /** アプリのお知らせの見た目。角丸の明るい面に、丸いアイコンと文言、右に丸いボタン。左右にはらうと消える。 */
 @Composable
 private fun Notice(data: SnackbarData) {
+    val closeLabel = androidx.compose.ui.res.stringResource(me.m4sak1.wadachi.R.string.close)
     val colors = MaterialTheme.colorScheme
     val v = data.visuals
     val icon = (v as? NoticeVisuals)?.icon ?: Sym.Info
@@ -95,7 +96,7 @@ private fun Notice(data: SnackbarData) {
                     }
                 },
             )
-            .semantics { customActions = listOf(androidx.compose.ui.semantics.CustomAccessibilityAction("閉じる") { data.dismiss(); true }) }
+            .semantics { customActions = listOf(androidx.compose.ui.semantics.CustomAccessibilityAction(closeLabel) { data.dismiss(); true }) }
             .clip(shape).background(colors.primaryContainer)
             .border(1.dp, colors.primary.copy(alpha = 0.18f), shape)
             .semantics { liveRegion = LiveRegionMode.Polite }

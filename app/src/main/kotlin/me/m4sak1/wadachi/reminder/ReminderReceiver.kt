@@ -65,7 +65,7 @@ class ReminderReceiver : BroadcastReceiver() {
         if (s.muteRemindersWhenGoalMet && Stats.isGoalMet(total, g.dailyMinutes)) return
 
         val nm = context.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "リマインダー", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.reminders), NotificationManager.IMPORTANCE_DEFAULT))
         fun hm(sec: Long) = if (sec >= 3600) "${sec / 3600}h ${sec % 3600 / 60}m" else "${sec / 60}m"
         val left = (g.dailyMinutes * 60L - total).coerceAtLeast(0)
         val start = PendingIntent.getActivity(
@@ -77,10 +77,10 @@ class ReminderReceiver : BroadcastReceiver() {
         )
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_wadachi).setColor(0xFFA8330F.toInt())
-            .setContentTitle("今日の轍をのばしましょう")
-            .setContentText("今日は ${hm(total)}。目標の ${hm(g.dailyMinutes * 60L)} まで、あと ${hm(left)} です。")
+            .setContentTitle(context.getString(R.string.rem_title))
+            .setContentText(context.getString(R.string.rem_body, hm(total), hm(g.dailyMinutes * 60L), hm(left)))
             .setContentIntent(start).setAutoCancel(true)
-            .addAction(0, "始める", start).addAction(0, "あとで", later)
+            .addAction(0, context.getString(R.string.start_short), start).addAction(0, context.getString(R.string.later), later)
             .build()
         nm.notify(NOTIF_ID, n)
     }

@@ -1,5 +1,6 @@
 package me.m4sak1.wadachi.ui.home
 
+import me.m4sak1.wadachi.R
 import androidx.compose.foundation.layout.heightIn
 import me.m4sak1.wadachi.ui.common.Sym
 
@@ -70,6 +71,9 @@ fun HomeScreen(
     val goalSec = st.goalMinutes * 60L
     val remainMin = ((goalSec - st.todaySec).coerceAtLeast(0) / 60)
     val progress = if (goalSec > 0) (st.todaySec.toFloat() / goalSec).coerceIn(0f, 1f) else 0f
+    val todayCd = stringResource(R.string.home_today_cd)
+    val hmCd = if (h > 0) stringResource(R.string.duration_cd_hm, h.toInt(), m.toInt()) else stringResource(R.string.duration_cd_m, m.toInt())
+    val pctCd = stringResource(R.string.home_goal_pct_cd, (progress * 100).toInt())
 
     // part: 0 = 1列、1 = 左の列、2 = 右の列（広い画面）
     val content: androidx.compose.foundation.lazy.LazyListScope.(Int) -> Unit = { part ->
@@ -88,7 +92,7 @@ fun HomeScreen(
                     colors = IconButtonDefaults.iconButtonColors(
                         containerColor = colors.surfaceContainer, contentColor = colors.onSurfaceVariant,
                     ),
-                ) { Icon(Sym.Settings, contentDescription = "設定") }
+                ) { Icon(Sym.Settings, contentDescription = stringResource(R.string.settings)) }
             }
         }
         update?.let { u ->
@@ -104,8 +108,8 @@ fun HomeScreen(
                 ) {
                     Icon(Sym.SystemUpdate, null, tint = colors.onPrimaryContainer)
                     Column(Modifier.weight(1f)) {
-                        Text("新しい版があります", style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer)
-                        Text(u.version + "（タップで開く）", style = MaterialTheme.typography.bodySmall, color = colors.onPrimaryContainer)
+                        Text(stringResource(R.string.home_new_version), style = MaterialTheme.typography.titleSmall, color = colors.onPrimaryContainer)
+                        Text(u.version + stringResource(R.string.tap_to_open), style = MaterialTheme.typography.bodySmall, color = colors.onPrimaryContainer)
                     }
                 }
             }
@@ -113,12 +117,12 @@ fun HomeScreen(
         item {
             Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(eyebrowDate(st.today), style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
-                Text("TODAY", style = WadachiTheme.text.screenTitle, modifier = Modifier.semantics { contentDescription = "今日の勉強" })
+                Text("TODAY", style = WadachiTheme.text.screenTitle, modifier = Modifier.semantics { contentDescription = todayCd })
                 Row(
                     verticalAlignment = Alignment.Bottom,
                     modifier = Modifier
                         .then(if (onOpenTimer != null) Modifier.clickable(onClick = onOpenTimer) else Modifier)
-                        .semantics { contentDescription = "${h}時間${m}分" },
+                        .semantics { contentDescription = hmCd },
                 ) {
                     if (h > 0) {
                         Text("$h", style = WadachiTheme.text.hero)
@@ -130,7 +134,7 @@ fun HomeScreen(
                 LinearWavyProgressIndicator(
                     progress = { progress },
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp).semantics {
-                        contentDescription = "1日の目標の${(progress * 100).toInt()}%"
+                        contentDescription = pctCd
                     },
                     color = colors.primary,
                     trackColor = colors.surfaceContainerHighest,
@@ -138,8 +142,8 @@ fun HomeScreen(
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
-                        if (st.todaySec >= goalSec && goalSec > 0) "目標 ${hmText(goalSec)} を達成しました"
-                        else "目標 ${hmText(goalSec)} まで、あと ${hmText(remainMin * 60)}",
+                        if (st.todaySec >= goalSec && goalSec > 0) stringResource(R.string.home_goal_met, hmText(goalSec))
+                        else stringResource(R.string.home_goal_left, hmText(goalSec), hmText(remainMin * 60)),
                         style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
                     )
                     Text("${(progress * 100).toInt()}%", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
@@ -151,9 +155,9 @@ fun HomeScreen(
         item { WeekCard(st) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SectionTitle("すぐに始める")
+                SectionTitle(stringResource(R.string.home_quick))
                 if (st.subjects.isEmpty()) {
-                    Text("設定で科目を追加すると、ここから始められます", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    Text(stringResource(R.string.home_quick_empty), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         st.subjects.forEach { s ->
@@ -171,10 +175,10 @@ fun HomeScreen(
                 }
             }
         }
-        item { SectionTitle("今日の記録") }
+        item { SectionTitle(stringResource(R.string.home_today_records)) }
         if (st.todaySessions.isEmpty()) {
             item {
-                Text("まだ記録がありません", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                Text(stringResource(R.string.home_no_records), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
             }
         } else {
             val names = st.subjects.associate { it.id to it }
@@ -196,7 +200,7 @@ fun HomeScreen(
                 ) {
                     me.m4sak1.wadachi.ui.common.SessionBadge(SubjectColors.color(subject?.colorKey, dark), s.source)
                     Column(Modifier.weight(1f)) {
-                        Text(subject?.name ?: "未分類", style = MaterialTheme.typography.titleMedium)
+                        Text(subject?.name ?: stringResource(R.string.uncategorized), style = MaterialTheme.typography.titleMedium)
                         Text(sessionMeta(s), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                     Text(hmText(s.durationSec), style = MaterialTheme.typography.titleMedium)
@@ -224,21 +228,26 @@ fun HomeScreen(
 private fun SectionTitle(text: String) =
     Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp))
 
+@Composable
 private fun sessionMeta(s: me.m4sak1.wadachi.data.db.SessionEntity): String {
     val src = when (s.source) {
-        me.m4sak1.wadachi.data.db.SessionSource.STOPWATCH -> "ストップウォッチ"
-        me.m4sak1.wadachi.data.db.SessionSource.POMODORO -> "ポモドーロ"
-        me.m4sak1.wadachi.data.db.SessionSource.MANUAL -> return "手動入力"
+        me.m4sak1.wadachi.data.db.SessionSource.STOPWATCH -> stringResource(R.string.stopwatch)
+        me.m4sak1.wadachi.data.db.SessionSource.POMODORO -> stringResource(R.string.pomodoro)
+        me.m4sak1.wadachi.data.db.SessionSource.MANUAL -> return stringResource(R.string.manual_input)
     }
     val zone = ZoneId.systemDefault()
     fun t(ms: Long): String = LocalTime.ofInstant(Instant.ofEpochMilli(ms), zone).let { "%d:%02d".format(it.hour, it.minute) }
-    val sets = if (s.source == me.m4sak1.wadachi.data.db.SessionSource.POMODORO && (s.completedSets ?: 0) > 0) "${s.completedSets}セット · " else ""
-    return "$src · $sets${t(s.startedAt)}〜${t(s.endedAt)}"
+    val sets = if (s.source == me.m4sak1.wadachi.data.db.SessionSource.POMODORO && (s.completedSets ?: 0) > 0) stringResource(R.string.sets_n, s.completedSets ?: 0) + " · " else ""
+    return "$src · $sets${t(s.startedAt)}–${t(s.endedAt)}"
 }
 
 @Composable
 private fun WeekCard(st: HomeState) {
     val colors = MaterialTheme.colorScheme
+    val todayDay = stringResource(R.string.home_today_day)
+    val upcomingL = stringResource(R.string.upcoming)
+    val restL = stringResource(R.string.rest_day)
+    val studiedL = stringResource(R.string.studied_day)
     val levels = listOf(
         colors.surfaceContainerHighest, Color(0xFFFFB59C), Color(0xFFE9805A), Color(0xFFC9522A), Color(0xFFA8330F),
     )
@@ -249,15 +258,15 @@ private fun WeekCard(st: HomeState) {
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column {
-                Text("今週の轍", style = MaterialTheme.typography.titleLarge, color = colors.onPrimaryContainer)
+                Text(stringResource(R.string.home_week_trail), style = MaterialTheme.typography.titleLarge, color = colors.onPrimaryContainer)
                 Text("THIS WEEK", style = WadachiTheme.text.eyebrow, color = colors.onPrimaryContainer)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text("${st.streak}", style = WadachiTheme.text.statNumber, color = colors.onPrimaryContainer)
-                    Text(" 日連続", style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer, modifier = Modifier.padding(bottom = 4.dp))
+                    Text(stringResource(R.string.home_streak_unit), style = MaterialTheme.typography.labelLarge, color = colors.onPrimaryContainer, modifier = Modifier.padding(bottom = 4.dp))
                 }
-                Text("おまもり ${st.omamori}", style = MaterialTheme.typography.labelMedium, color = colors.onPrimaryContainer)
+                Text(stringResource(R.string.home_charms, st.omamori), style = MaterialTheme.typography.labelMedium, color = colors.onPrimaryContainer)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -269,10 +278,10 @@ private fun WeekCard(st: HomeState) {
                             .background(if (c.isFuture) colors.surfaceContainerLow else levels[c.level])
                             .semantics {
                                 contentDescription = when {
-                                    c.isToday -> "今日（${c.date.dayOfMonth}日）"
-                                    c.isFuture -> "これから"
-                                    c.level == 0 -> "お休み"
-                                    else -> "勉強した日"
+                                    c.isToday -> todayDay.format(c.date.dayOfMonth)
+                                    c.isFuture -> upcomingL
+                                    c.level == 0 -> restL
+                                    else -> studiedL
                                 }
                             },
                         contentAlignment = Alignment.Center,

@@ -39,6 +39,10 @@ class MainActivity : ComponentActivity() {
 
     private val settingsLoaded = MutableStateFlow(false)
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(me.m4sak1.wadachi.i18n.AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // 設定を読み込むまで、OS の起動画面を出したままにする
         installSplashScreen().setKeepOnScreenCondition { !settingsLoaded.value }

@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui
 
+import me.m4sak1.wadachi.R
+import androidx.compose.ui.res.stringResource
 import me.m4sak1.wadachi.ui.common.Sym
 import me.m4sak1.wadachi.ui.common.notice
 
@@ -101,16 +103,18 @@ private fun tabTransition(from: Tab, to: Tab): androidx.compose.animation.Conten
 
 private enum class SubScreen { NONE, SETTINGS, SUBJECTS, GOAL, POMODORO, REMINDERS, BACKUP, LICENSES }
 
-private enum class Tab(val label: String, val icon: ImageVector) {
-    HOME("ホーム", Sym.Home),
-    LOG("記録", Sym.History),
-    TRAIL("統計", Sym.DirectionsWalk),
+private enum class Tab(val label: Int, val icon: ImageVector) {
+    HOME(R.string.tab_home, Sym.Home),
+    LOG(R.string.tab_log, Sym.History),
+    TRAIL(R.string.tab_trail, Sym.DirectionsWalk),
 }
 
 /** 画面の入り口。下部のナビと FAB、計測開始シート、計測画面をつなぐ。 */
 @Composable
 fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {}, adjustSignal: Int = 0, openTimerSignal: Int = 0, vm: TimerViewModel = hiltViewModel()) {
     val timer by vm.timer.collectAsStateWithLifecycle()
+    val msgRecorded = stringResource(R.string.n_recorded)
+    val msgDiscarded = stringResource(R.string.n_discarded)
     val subjects by vm.subjects.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val todaySaved by vm.todaySavedSec.collectAsStateWithLifecycle()
@@ -211,7 +215,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                     onTogglePause = vm::togglePause, onNextPhase = vm::nextPhase,
                     onFinish = { save, sid, memo, endAt ->
                         vm.finish(save, sid, memo, endAt)
-                        rootScope.launch { rootSnackbar.notice(if (save) "記録しました" else "記録を捨てました", if (save) Sym.Check else Sym.Delete) }
+                        rootScope.launch { rootSnackbar.notice(if (save) msgRecorded else msgDiscarded, if (save) Sym.Check else Sym.Delete) }
                     },
                     adjustSignal = adjustSignal,
                 )
@@ -300,6 +304,7 @@ private fun NavRail(
     onFab: () -> Unit, modifier: Modifier = Modifier, onFabBounds: (androidx.compose.ui.geometry.Rect) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
+    val fabCd = stringResource(if (!running) R.string.start_studying else R.string.open_timer)
     val fabOn = if (fabColor.luminance() > 0.55f) Color(0xFF1F1A16) else Color.White
     androidx.compose.foundation.layout.Column(
         modifier.fillMaxHeight().padding(horizontal = 16.dp, vertical = 20.dp),
@@ -309,7 +314,7 @@ private fun NavRail(
         val fabShape = RoundedCornerShape(28.dp)
         Box(
             Modifier.size(80.dp).onGloballyPositioned { onFabBounds(it.boundsInRoot()) }.shadow(6.dp, fabShape).clip(fabShape).background(fabColor).clickable(onClick = onFab)
-                .semantics { contentDescription = if (!running) "勉強を始める" else "計測画面を開く" },
+                .semantics { contentDescription = fabCd },
             contentAlignment = Alignment.Center,
         ) { Icon(if (running) Sym.Timer else Sym.PlayArrow, null, Modifier.size(44.dp), tint = fabOn) }
         androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -324,6 +329,7 @@ private fun BottomBar(
     onFab: () -> Unit, modifier: Modifier = Modifier, onFabBounds: (androidx.compose.ui.geometry.Rect) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
+    val fabCd = stringResource(if (!running) R.string.start_studying else R.string.open_timer)
     val fabOn = if (fabColor.luminance() > 0.55f) Color(0xFF1F1A16) else Color.White
     Row(
         modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 24.dp),
@@ -336,7 +342,7 @@ private fun BottomBar(
         val fabShape = RoundedCornerShape(32.dp)
         Box(
             Modifier.size(104.dp).onGloballyPositioned { onFabBounds(it.boundsInRoot()) }.shadow(6.dp, fabShape).clip(fabShape).background(fabColor).clickable(onClick = onFab)
-                .semantics { contentDescription = if (!running) "勉強を始める" else "計測画面を開く" },
+                .semantics { contentDescription = fabCd },
             contentAlignment = Alignment.Center,
         ) {
             Icon(if (running) Sym.Timer else Sym.PlayArrow, null, Modifier.size(52.dp), tint = fabOn)
@@ -382,6 +388,7 @@ private fun Color.luminance(): Float = 0.299f * red + 0.587f * green + 0.114f * 
 @Composable
 private fun NavTabButton(t: Tab, index: Int, count: Int, on: Boolean, vertical: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val tabCd = stringResource(t.label)
     val sp = androidx.compose.animation.core.spring<androidx.compose.ui.unit.Dp>(0.65f, 420f)
     fun corner(outer: Boolean) = if (on || outer) 32.dp else 12.dp
     val first = index == 0
@@ -398,7 +405,7 @@ private fun NavTabButton(t: Tab, index: Int, count: Int, on: Boolean, vertical: 
     Box(
         Modifier.size(64.dp).shadow(2.dp, shape).clip(shape).background(bg)
             .clickable(onClick = onClick)
-            .semantics { contentDescription = t.label },
+            .semantics { contentDescription = tabCd },
         contentAlignment = Alignment.Center,
     ) { Icon(t.icon, null, tint = fg) }
 }

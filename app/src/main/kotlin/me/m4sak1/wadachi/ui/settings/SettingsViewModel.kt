@@ -18,17 +18,13 @@ class SettingsViewModel @Inject constructor(
     subjects: SubjectRepository,
     reminders: me.m4sak1.wadachi.data.repo.ReminderRepository,
 ) : ViewModel() {
-    /** 設定の行に出す、リマインダーの時刻。なければ「なし」。 */
-    val reminderLabel: StateFlow<String> = kotlinx.coroutines.flow.flow {
+    /** 設定の行に出す、リマインダーの時刻（最初の時刻と、ほかの件数）。なければ null。 */
+    val reminderLabel: StateFlow<Pair<Int, Int>?> = kotlinx.coroutines.flow.flow {
         reminders.all.collect { l ->
             val on = l.filter { it.enabled }.sortedBy { it.minuteOfDay }
-            emit(when {
-                on.isEmpty() -> "なし"
-                on.size == 1 -> "%d:%02d".format(on[0].minuteOfDay / 60, on[0].minuteOfDay % 60)
-                else -> "%d:%02d ほか${on.size - 1}件".format(on[0].minuteOfDay / 60, on[0].minuteOfDay % 60)
-            })
+            emit(if (on.isEmpty()) null else on[0].minuteOfDay to on.size - 1)
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val settings: StateFlow<AppSettings> =
         repo.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())

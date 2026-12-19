@@ -92,6 +92,10 @@ private fun palette(c: WidgetConfig): Palette {
     }
 }
 
+/** 表示言語の文字。 */
+@androidx.compose.runtime.Composable
+private fun str(id: Int, vararg args: Any): String = LocalContext.current.getString(id, *args)
+
 private fun hm(sec: Long): String { val h = sec / 3600; val m = sec % 3600 / 60; return if (h > 0) "${h}h ${m}m" else "${m}m" }
 
 private val SubjectIdKey = ActionParameters.Key<String>("subject_id")
@@ -137,7 +141,7 @@ abstract class BaseWidget(private val size: WidgetSize) : GlanceAppWidget() {
 
     /** 選ぶ画面に出すプレビュー（Android 15 以上）。設計書と同じ見本の値で描く。 */
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        provideContent { WidgetContent(size, WidgetSnapshot.sample(), WidgetConfig()) }
+        provideContent { WidgetContent(size, WidgetSnapshot.sample(context), WidgetConfig()) }
     }
 }
 
@@ -247,24 +251,24 @@ private fun Today(s: WidgetSnapshot, c: WidgetConfig, ui: Ui, width: Dp, spread:
             Text("TODAY", style = style(p.sub, 10f, bold = true, mono = true))
         }
         Gap(spread, 2.dp)
-        Hero(s.todaySec, ui, "今日の合計 ${hm(s.todaySec)}")
+        Hero(s.todaySec, ui, str(me.m4sak1.wadachi.R.string.n_today, hm(s.todaySec)))
         if (showGoal) {
             Gap(spread, 6.dp)
             val left = (s.goalMinutes * 60L - s.todaySec).coerceAtLeast(0)
             val pct = (s.progress * 100).toInt()
             Image(
                 ImageProvider(WidgetImages.wave(width.value, s.progress, p.accent.toArgb(), p.track.toArgb(), ui.d)),
-                "目標の $pct%", GlanceModifier.fillMaxWidth().height(12.dp), contentScale = ContentScale.FillBounds,
+                str(me.m4sak1.wadachi.R.string.w_goal_pct_cd, pct), GlanceModifier.fillMaxWidth().height(12.dp), contentScale = ContentScale.FillBounds,
             )
             Spacer(GlanceModifier.height(2.dp))
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (left == 0L) "目標を達成" else "あと ${hm(left)}", GlanceModifier.defaultWeight(), style = style(p.sub, ui.smallSp), maxLines = 1)
+                Text(if (left == 0L) str(me.m4sak1.wadachi.R.string.w_goal_done) else str(me.m4sak1.wadachi.R.string.w_left, hm(left)), GlanceModifier.defaultWeight(), style = style(p.sub, ui.smallSp), maxLines = 1)
                 Text("$pct%", style = style(p.sub, ui.smallSp, bold = true, mono = true))
             }
         }
         if (showStreak && s.streak > 0) {
             Gap(spread, 6.dp)
-            Text("${s.streak}日連続", style = style(p.sub, ui.smallSp, bold = true))
+            Text(str(me.m4sak1.wadachi.R.string.w_streak_days, s.streak), style = style(p.sub, ui.smallSp, bold = true))
         }
     }
 }
@@ -307,16 +311,16 @@ private fun Running(s: WidgetSnapshot, t: WidgetTimer, ui: Ui, spread: Boolean) 
         }
         Gap(spread, 2.dp)
         // 経過時間は秒を進めず、分単位で更新する（電池のため）
-        Hero(t.focusSec, ui, "経過 ${hm(t.focusSec)}")
+        Hero(t.focusSec, ui, str(me.m4sak1.wadachi.R.string.w_elapsed, hm(t.focusSec)))
         Gap(spread, 6.dp)
         if (t.sets > 0) {
             val n = t.sets.coerceIn(1, 12)
             Image(
                 ImageProvider(WidgetImages.sets(n, t.done, t.current, p.accent.toArgb(), p.track.toArgb(), ui.d)),
-                "${t.sets}セット中 ${t.done}セット終わり", GlanceModifier.width((n * 10 + (n - 1) * 5).dp).height(10.dp),
+                str(me.m4sak1.wadachi.R.string.w_sets_cd, t.sets, t.done), GlanceModifier.width((n * 10 + (n - 1) * 5).dp).height(10.dp),
             )
         } else {
-            Text("今日の合計 ${hm(s.todaySec + t.focusSec)}", style = style(p.sub, ui.smallSp), maxLines = 1)
+            Text(str(me.m4sak1.wadachi.R.string.n_today, hm(s.todaySec + t.focusSec)), style = style(p.sub, ui.smallSp), maxLines = 1)
         }
     }
 }
@@ -338,7 +342,7 @@ private fun SubjectButtons(s: WidgetSnapshot, c: WidgetConfig, ui: Ui) {
         if (list.isEmpty()) {
             ShapedButton(GlanceModifier.fillMaxWidth().defaultWeight(), R.drawable.widget_btn_single, p.btnBg,
                 actionStartActivity(Intent(LocalContext.current, MainActivity::class.java))) {
-                Text("科目を足すと、ここから始められます", GlanceModifier.padding(horizontal = 12.dp), style = style(p.btnFg, 12f, bold = true))
+                Text(str(me.m4sak1.wadachi.R.string.w_add_subjects), GlanceModifier.padding(horizontal = 12.dp), style = style(p.btnFg, 12f, bold = true))
             }
         }
         list.forEachIndexed { i, sub ->
@@ -372,7 +376,7 @@ private fun RunningButtons(t: WidgetTimer, ui: Ui, height: Dp) {
             Row(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
                 Image(ImageProvider(if (t.paused) R.drawable.widget_ic_play else R.drawable.widget_ic_pause), null, GlanceModifier.size(26.dp), colorFilter = ColorFilter.tint(ColorProvider(p.onAccent)))
                 Spacer(GlanceModifier.width(6.dp))
-                Text(if (t.paused) "再開" else "一時停止", style = style(p.onAccent, 13f, bold = true), maxLines = 1)
+                Text(str(if (t.paused) me.m4sak1.wadachi.R.string.resume else me.m4sak1.wadachi.R.string.pause), style = style(p.onAccent, 13f, bold = true), maxLines = 1)
             }
         }
         Spacer(GlanceModifier.height(3.dp))
@@ -380,7 +384,7 @@ private fun RunningButtons(t: WidgetTimer, ui: Ui, height: Dp) {
             Row(GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
                 Image(ImageProvider(R.drawable.widget_ic_stop), null, GlanceModifier.size(20.dp), colorFilter = ColorFilter.tint(ColorProvider(p.btnFg)))
                 Spacer(GlanceModifier.width(6.dp))
-                Text("終了", style = style(p.btnFg, 13f, bold = true), maxLines = 1)
+                Text(str(me.m4sak1.wadachi.R.string.finish), style = style(p.btnFg, 13f, bold = true), maxLines = 1)
             }
         }
     }
@@ -392,13 +396,13 @@ private fun Heat(s: WidgetSnapshot, c: WidgetConfig, ui: Ui, width: Dp) {
     val p = ui.p
     Column(GlanceModifier.fillMaxWidth()) {
         Row(GlanceModifier.fillMaxWidth().height(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("轍", GlanceModifier.defaultWeight(), style = style(p.fg, 13f, bold = true))
-            if (c.showStreak) Text("${s.streak}日連続 · 最長 ${s.best}日", style = style(p.sub, 12f, bold = true), maxLines = 1)
+            Text(str(me.m4sak1.wadachi.R.string.w_trail), GlanceModifier.defaultWeight(), style = style(p.fg, 13f, bold = true))
+            if (c.showStreak) Text(str(me.m4sak1.wadachi.R.string.w_streak_best, s.streak, s.best), style = style(p.sub, 12f, bold = true), maxLines = 1)
         }
         Spacer(GlanceModifier.height(8.dp))
         Image(
             ImageProvider(WidgetImages.heat(width.value, s.heat, s.todayIndex, p.empty.toArgb(), p.track.toArgb(), ui.d)),
-            "直近5週間の轍", GlanceModifier.fillMaxWidth().height(106.dp), contentScale = ContentScale.FillBounds,
+            str(me.m4sak1.wadachi.R.string.w_heat_cd), GlanceModifier.fillMaxWidth().height(106.dp), contentScale = ContentScale.FillBounds,
         )
     }
 }

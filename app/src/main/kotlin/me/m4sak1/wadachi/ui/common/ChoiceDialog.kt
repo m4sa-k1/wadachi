@@ -63,7 +63,7 @@ fun <T> ChoiceDialog(
                     }
                 }
                 Text(
-                    "閉じる", style = MaterialTheme.typography.labelLarge, color = colors.primary, textAlign = TextAlign.Center,
+                    androidx.compose.ui.res.stringResource(me.m4sak1.wadachi.R.string.close), style = MaterialTheme.typography.labelLarge, color = colors.primary, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).clickable(onClick = onDismiss)
                         .padding(vertical = 14.dp),
                 )

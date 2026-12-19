@@ -1,5 +1,9 @@
 package me.m4sak1.wadachi.ui.log
 
+import me.m4sak1.wadachi.ui.common.monthDayWeek
+import me.m4sak1.wadachi.ui.common.appLocale
+import me.m4sak1.wadachi.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import me.m4sak1.wadachi.ui.common.Sym
@@ -83,7 +87,9 @@ fun EditSheet(
     val now = remember { System.currentTimeMillis() }
 
     var subjectId by remember { mutableStateOf(existing?.subjectId) }
-    var date by remember { mutableStateOf(existing?.let { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() } ?: defaultDate) }
+    // 追加のときは、追加するその日（暦の日付）を既定にする
+    val today = remember { LocalDate.now(zone) }
+    var date by remember { mutableStateOf(existing?.let { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() } ?: today) }
     var startMin by remember {
         mutableStateOf(existing?.let { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalTime().let { t -> t.hour * 60 + t.minute } }
             ?: ((LocalTime.now(zone).hour - 1).coerceAtLeast(0) * 60))
@@ -114,19 +120,19 @@ fun EditSheet(
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column {
-                    Text(if (existing == null) "記録を追加" else "記録の編集", style = MaterialTheme.typography.headlineSmall)
+                    Text(stringResource(if (existing == null) R.string.edit_add_title else R.string.edit_title), style = MaterialTheme.typography.headlineSmall)
                     Text(if (existing == null) "ADD" else "EDIT · ${eyebrowDate(date)}", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
                 }
                 if (existing != null && onDelete != null) {
                     IconButton(
                         { confirmDelete = true },
                         colors = IconButtonDefaults.iconButtonColors(containerColor = colors.errorContainer, contentColor = colors.onErrorContainer),
-                    ) { Icon(Sym.Delete, "この記録を削除") }
+                    ) { Icon(Sym.Delete, stringResource(R.string.edit_delete_cd)) }
                 }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("科目", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.subject), style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     subjects.forEach { s ->
                         val on = s.id == subjectId
@@ -150,12 +156,13 @@ fun EditSheet(
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column {
-                        Text("時間", style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold))
+                        Text(stringResource(R.string.time), style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold))
                         Text("TIME", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
                     }
                     val num = WadachiTheme.text.hero.copy(fontSize = 40.sp, lineHeight = 44.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = (-1).sp)
+                    val cdHm = stringResource(R.string.duration_cd_hm, h.toInt(), m.toInt()); val cdM = stringResource(R.string.duration_cd_m, m.toInt())
                     val unit = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                    Row(Modifier.semantics(mergeDescendants = true) { contentDescription = if (h > 0) "${h}時間${m}分" else "${m}分" }) {
+                    Row(Modifier.semantics(mergeDescendants = true) { contentDescription = if (h > 0) cdHm else cdM }) {
                         if (h > 0) {
                             Text("$h", Modifier.alignByBaseline(), style = num)
                             Text("h ", Modifier.alignByBaseline(), style = unit, color = colors.onSurfaceVariant)
@@ -164,22 +171,23 @@ fun EditSheet(
                         Text("m", Modifier.alignByBaseline(), style = unit, color = colors.onSurfaceVariant)
                     }
                 }
+                if (existing == null) {
+                    // 何日の記録か。押すと日付を選べる（既定は追加する日）
+                    DateButton(date, today) { pickDate = true }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TimeButton("開始", startMin, RoundedCornerShape(24.dp, 10.dp, 10.dp, 24.dp), Modifier.weight(1f)) { pickTime = true }
-                    TimeButton("終了", endMin, RoundedCornerShape(10.dp, 24.dp, 24.dp, 10.dp), Modifier.weight(1f)) { pickTime = false }
+                    TimeButton(stringResource(R.string.start), startMin, RoundedCornerShape(24.dp, 10.dp, 10.dp, 24.dp), Modifier.weight(1f)) { pickTime = true }
+                    TimeButton(stringResource(R.string.end), endMin, RoundedCornerShape(10.dp, 24.dp, 24.dp, 10.dp), Modifier.weight(1f)) { pickTime = false }
                 }
                 if (existing?.source == SessionSource.POMODORO && !timesChanged) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Sym.Timer, null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
-                        Text("ポモドーロ（休憩は含みません）", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        Text(stringResource(R.string.edit_pomodoro_note), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
-                }
-                if (existing == null) {
-                    TextButton({ pickDate = true }) { Text("日付 ${date.monthValue}/${date.dayOfMonth}") }
                 }
             }
 
-            OutlinedTextField(memo, { memo = it }, label = { Text("メモ") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(memo, { memo = it }, label = { Text(stringResource(R.string.memo)) }, minLines = 2, modifier = Modifier.fillMaxWidth())
 
             Button(
                 onClick = {
@@ -187,7 +195,7 @@ fun EditSheet(
                 },
                 enabled = shownSec > 0,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-            ) { Text("保存する") }
+            ) { Text(stringResource(R.string.save)) }
         }
     }
     if (inline) body() else ModalBottomSheet(
@@ -198,7 +206,7 @@ fun EditSheet(
 
     pickTime?.let { isStart ->
         TimeDialog(
-            title = if (isStart) "開始時刻" else "終了時刻",
+            title = stringResource(if (isStart) R.string.start_time else R.string.end_time),
             initial = if (isStart) startMin else endMin,
             onDismiss = { pickTime = null },
             onOk = { v -> if (isStart) startMin = v else endMin = v; pickTime = null },
@@ -212,17 +220,40 @@ fun EditSheet(
                 TextButton({
                     state.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneId.of("UTC")).toLocalDate() }
                     pickDate = false
-                }) { Text("決定") }
+                }) { Text(stringResource(R.string.ok)) }
             },
-            dismissButton = { TextButton({ pickDate = false }) { Text("キャンセル") } },
+            dismissButton = { TextButton({ pickDate = false }) { Text(stringResource(R.string.cancel)) } },
         ) { DatePicker(state) }
     }
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
-        title = { Text("この記録を削除しますか？") },
-        confirmButton = { TextButton({ confirmDelete = false; onDelete?.invoke() }) { Text("削除する") } },
-        dismissButton = { TextButton({ confirmDelete = false }) { Text("やめる") } },
+        title = { Text(stringResource(R.string.edit_delete_confirm)) },
+        confirmButton = { TextButton({ confirmDelete = false; onDelete?.invoke() }) { Text(stringResource(R.string.delete)) } },
+        dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.stop)) } },
     )
+}
+
+@Composable
+private fun DateButton(date: LocalDate, today: LocalDate, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val locale = me.m4sak1.wadachi.ui.common.currentLocale()
+    val rel = when (date) { today -> stringResource(R.string.today); today.minusDays(1) -> stringResource(R.string.yesterday); else -> null }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(colors.surfaceContainerHigh)
+            .clickable(onClickLabel = stringResource(R.string.change_date), onClick = onClick).padding(vertical = 12.dp, horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(Sym.CalendarMonth, null, tint = colors.primary)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.date), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(monthDayWeek(date, locale), style = MaterialTheme.typography.titleLarge)
+                if (rel != null) Text(rel, Modifier.clip(CircleShape).background(colors.primaryContainer).padding(horizontal = 10.dp, vertical = 2.dp),
+                    style = MaterialTheme.typography.labelMedium, color = colors.onPrimaryContainer)
+            }
+        }
+        Icon(Sym.Edit, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
+    }
 }
 
 @Composable
@@ -266,8 +297,8 @@ fun TimeDialog(title: String, initial: Int, onDismiss: () -> Unit, onOk: (Int) -
                 )
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onDismiss) { Text("キャンセル") }
-                    TextButton({ onOk(state.hour * 60 + state.minute) }) { Text("決定") }
+                    TextButton(onDismiss) { Text(stringResource(R.string.cancel)) }
+                    TextButton({ onOk(state.hour * 60 + state.minute) }) { Text(stringResource(R.string.ok)) }
                 }
             }
         }

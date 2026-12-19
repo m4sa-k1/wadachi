@@ -40,7 +40,7 @@ class TimerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        notifier = TimerNotifier(this) { id -> id?.let(names::get) ?: "科目なし" }
+        notifier = TimerNotifier(this) { id -> id?.let(names::get) ?: getString(me.m4sak1.wadachi.R.string.no_subject) }
         notifier.createChannels()
 
         // 通知が出るまでの間に落ちないよう、まず仮の通知を出す
