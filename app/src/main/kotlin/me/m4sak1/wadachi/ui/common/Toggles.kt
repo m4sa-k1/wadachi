@@ -9,7 +9,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -40,14 +39,20 @@ fun <T> ConnectedToggleGroup(
                 onCheckedChange = { onSelect(value) },
                 modifier = Modifier.weight(1f).height(height).semantics { role = Role.RadioButton },
                 shapes = when {
-                    options.size == 1 -> ToggleButtonDefaults.shapes()
+                    options.size == 1 -> androidx.compose.material3.ToggleButtonShapes(
+                        shape = androidx.compose.foundation.shape.CircleShape,
+                        pressedShape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                        checkedShape = androidx.compose.foundation.shape.CircleShape,
+                    )
                     i == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                     i == options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
-                colors = ToggleButtonDefaults.toggleButtonColors(
+                colors = androidx.compose.material3.ToggleButtonColors(
                     containerColor = colors.surfaceContainerHigh,
                     contentColor = colors.onSurface,
+                    disabledContainerColor = colors.onSurface.copy(alpha = 0.1f),
+                    disabledContentColor = colors.onSurface.copy(alpha = 0.38f),
                     checkedContainerColor = colors.primary,
                     checkedContentColor = colors.onPrimary,
                 ),
@@ -74,10 +79,17 @@ fun ShapeToggle(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier,
-        shapes = ToggleButtonDefaults.shapes(),
-        colors = ToggleButtonDefaults.toggleButtonColors(
+        // M3 Expressive のトグル: オフは丸、押すとつぶれ、オンは角の丸い四角
+        shapes = androidx.compose.material3.ToggleButtonShapes(
+            shape = androidx.compose.foundation.shape.CircleShape,
+            pressedShape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            checkedShape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        ),
+        colors = androidx.compose.material3.ToggleButtonColors(
             containerColor = colors.surfaceContainerHigh,
             contentColor = colors.onSurfaceVariant,
+            disabledContainerColor = colors.onSurface.copy(alpha = 0.1f),
+            disabledContentColor = colors.onSurface.copy(alpha = 0.38f),
             checkedContainerColor = if (dimmed) colors.outline.copy(alpha = 0.4f) else colors.primary,
             checkedContentColor = if (dimmed) colors.onSurfaceVariant else colors.onPrimary,
         ),
