@@ -114,48 +114,45 @@ fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewMo
             ) { kind = it }
         }
         item {
-          // 1日と1週間を切り替えると、カードの中身が横にずれながら入れ替わり、高さもなめらかに変わる
-          androidx.compose.animation.AnimatedContent(
-            targetState = kind,
-            transitionSpec = {
-                val sign = if (targetState == GoalKind.WEEKLY) 1 else -1
-                // M3 のフェードスルー: 古いカードの中身が先に消え、新しい中身が少し横から入る。高さは切り取りながら変わる（重ならない）
-                val emph = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-                androidx.compose.animation.ContentTransform(
-                    targetContentEnter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(210, 90, emph)) +
-                        androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(300, 90, emph)) { sign * it / 12 },
-                    initialContentExit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(90)),
-                    sizeTransform = androidx.compose.animation.SizeTransform(clip = true) { _, _ -> androidx.compose.animation.core.spring(1f, androidx.compose.animation.core.Spring.StiffnessMediumLow) },
-                )
-            },
-            label = "goalKind",
-          ) { k ->
-            if (k == GoalKind.DAILY) {
-                val units = st.goals.dailyMinutes / 5
-                DialCard(
-                    stringResource(R.string.goal_daily), "DAILY",
-                    bigText = { BigHm(st.goals.dailyMinutes) },
-                    dial = { RotaryDial(units, 1..144, 12, { vm.setDaily(it * 5) }, stringResource(R.string.goal_daily)) },
-                    footer = {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-                            Icon(Sym.Insights, null, tint = colors.onSurfaceVariant)
-                            Text(
-                                if (st.studiedDays == 0) stringResource(R.string.goal_avg_none)
-                                else stringResource(R.string.goal_avg, hmText(st.avgSec), st.studiedDays, st.metDays),
-                                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
-                            )
-                        }
-                    },
-                )
-            } else {
-                val hours = st.goals.weeklyMinutes / 60
-                DialCard(
-                    stringResource(R.string.goal_weekly), "WEEKLY",
-                    bigText = { BigHm(st.goals.weeklyMinutes) },
-                    dial = { RotaryDial(hours, 1..80, 5, { vm.setWeekly(it * 60) }, stringResource(R.string.goal_weekly)) },
-                )
-            }
-          }
+          // 1日と1週間を切り替えると、ポモドーロの設定と同じく、大きな数字が上下に入れ替わり、目盛りが新しい値まで回る。
+          // 見出しはその場でふわっと替わり、1日だけの平均の行は高さを伸び縮みさせて出入りする
+          val daily = kind == GoalKind.DAILY
+          DialCard(
+              if (daily) stringResource(R.string.goal_daily) else stringResource(R.string.goal_weekly), if (daily) "DAILY" else "WEEKLY",
+              bigText = {
+                  me.m4sak1.wadachi.ui.common.SwapByOrder(kind) { k ->
+                      BigHm(if (k == GoalKind.DAILY) st.goals.dailyMinutes else st.goals.weeklyMinutes)
+                  }
+              },
+              dial = {
+                  // 同じダイヤルを使い続ける（作り直すと、新しい値まで回る動きが出ない）。1日は5分刻み、1週間は1時間刻み
+                  val k = kind
+                  RotaryDial(
+                      value = if (k == GoalKind.DAILY) st.goals.dailyMinutes / 5 else st.goals.weeklyMinutes / 60,
+                      range = if (k == GoalKind.DAILY) 1..144 else 1..80,
+                      majorEvery = if (k == GoalKind.DAILY) 12 else 5,
+                      onValueChange = { v -> if (k == GoalKind.DAILY) vm.setDaily(v * 5) else vm.setWeekly(v * 60) },
+                      label = stringResource(if (k == GoalKind.DAILY) R.string.goal_daily else R.string.goal_weekly),
+                      key = k,
+                  )
+              },
+              footer = {
+                  androidx.compose.animation.AnimatedVisibility(
+                      visible = daily,
+                      enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.spring(1f, androidx.compose.animation.core.Spring.StiffnessMediumLow)) + androidx.compose.animation.fadeIn(),
+                      exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.spring(1f, androidx.compose.animation.core.Spring.StiffnessMediumLow)) + androidx.compose.animation.fadeOut(),
+                  ) {
+                      Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                          Icon(Sym.Insights, null, tint = colors.onSurfaceVariant)
+                          Text(
+                              if (st.studiedDays == 0) stringResource(R.string.goal_avg_none)
+                              else stringResource(R.string.goal_avg, hmText(st.avgSec), st.studiedDays, st.metDays),
+                              style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+                          )
+                      }
+                  }
+              },
+          )
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

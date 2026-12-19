@@ -156,15 +156,20 @@ fun TimerScreen(
                 val end = start + progress * 2 * Math.PI
                 val gap = 0.12
                 val tr = androidx.compose.ui.graphics.drawscope.Stroke(strokePx, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                // ストップウォッチは終わりがないので、進みの波は出さず、外周は1本の静かな輪にする
+                if (!pomodoro) {
+                    drawCircle(trackColor, r, androidx.compose.ui.geometry.Offset(cx, cy), style = tr)
+                }
                 // 残りの道
-                if (progress < 0.97f) {
+                if (pomodoro && progress < 0.97f) {
                     val a0 = end + gap; val a1 = start + 2 * Math.PI - gap
                     drawArc(
                         trackColor, Math.toDegrees(a0).toFloat(), Math.toDegrees(a1 - a0).toFloat(), false,
                         androidx.compose.ui.geometry.Offset(cx - r, cy - r), androidx.compose.ui.geometry.Size(2 * r, 2 * r), style = tr,
                     )
                 }
-                // 進んだ道（波）。進みが小さくても、はじめから波打つ
+                // 進んだ道（波。ポモドーロだけ）。進みが小さくても、はじめから波打つ
+                if (pomodoro) {
                 val n = (400 * progress).toInt().coerceAtLeast(2)
                 val path = androidx.compose.ui.graphics.Path()
                 for (i in 0..n) {
@@ -174,6 +179,7 @@ fun TimerScreen(
                     if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
                 }
                 drawPath(path, ringColor, style = androidx.compose.ui.graphics.drawscope.Stroke(strokePx, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                }
                 // 真ん中のクッキー形（9つの丸い出っ張り）
                 rotate(spin, androidx.compose.ui.geometry.Offset(cx, cy)) {
                     val cookie = androidx.compose.ui.graphics.Path()
@@ -232,7 +238,8 @@ fun TimerScreen(
             Text(
                 androidx.compose.ui.text.buildAnnotatedString {
                     if (pomodoro) { append(next); append(" · ") }
-                    append(todayPrefix)
+                    // 見出しと時間のあいだは、ここで空白を入れる（文字の資源の末尾の空白は、ビルドで消える）
+                    append(todayPrefix.trim()); append(" ")
                     pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = colors.onSurface))
                     append(todayText)
                     pop()

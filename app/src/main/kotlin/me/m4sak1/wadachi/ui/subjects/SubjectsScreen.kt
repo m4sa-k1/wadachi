@@ -67,7 +67,6 @@ import me.m4sak1.wadachi.ui.common.hmText
 import me.m4sak1.wadachi.ui.theme.SubjectColors
 import me.m4sak1.wadachi.ui.theme.WadachiTheme
 
-private val suggestions = listOf(R.string.subj_chemistry, R.string.subj_biology, R.string.subj_jp_history, R.string.subj_world_history, R.string.subj_geography, R.string.subj_it)
 
 /** 科目の画面（docs/spec.md §4.3）。 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -294,21 +293,6 @@ fun SubjectEditorSheet(
                 name, { name = it }, label = { Text(stringResource(R.string.name)) },
                 placeholder = { Text(stringResource(R.string.subj_name_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             )
-            if (existing == null) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.subj_suggest), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        suggestions.forEach { sr ->
-                            val s = stringResource(sr)
-                            Text(
-                                s, style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.clip(CircleShape).background(colors.surfaceContainerHigh)
-                                    .clickable { name = s }.padding(horizontal = 16.dp, vertical = 10.dp),
-                            )
-                        }
-                    }
-                }
-            }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 GroupTitle(stringResource(R.string.color))
                 FlowRow(

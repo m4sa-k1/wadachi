@@ -207,15 +207,14 @@ private fun StartSheetContent(
                         }
                         Text(" min", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
                     }
-                    // 項目ごとに別のダイヤルにする。同じダイヤルを使い回すと、はじいて滑っている途中で項目を切り替えたとき、
-                    // 滑りの続きが切り替え先の時間に書き込まれてしまう（切り替え先が切り替え前と同じ時間になる）
-                    androidx.compose.runtime.key(dial) {
-                        val target = dial
-                        RotaryDial(
-                            value = value, range = target.range, majorEvery = 5, label = stringResource(target.time),
-                            onValueChange = { v -> when (target) { Dial.FOCUS -> focus = v; Dial.SHORT -> short = v; Dial.LONG -> long = v } },
-                        )
-                    }
+                    // 項目を切り替えると、目盛りが新しい時間まで回る。はじいて滑っている途中で切り替えても、
+                    // 滑りは止まり、切り替え先の時間には書き込まない（key に項目を渡す）
+                    val target = dial
+                    RotaryDial(
+                        value = value, range = target.range, majorEvery = 5, label = stringResource(target.time),
+                        onValueChange = { v -> when (target) { Dial.FOCUS -> focus = v; Dial.SHORT -> short = v; Dial.LONG -> long = v } },
+                        key = target,
+                    )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         me.m4sak1.wadachi.ui.common.ConnectedToggleGroup(
                             // 項目名と分を2段にする（英語の「Long break」などでも分が切れない）

@@ -171,6 +171,14 @@ class ScreenshotTest {
     /** 小さい端末・ふつう・大きい端末の枠。 */
     private val stages = listOf("s" to (280.dp to 330.dp), "m" to (328.dp to 420.dp), "l" to (379.dp to 520.dp))
 
+    /** 起動画面（轍が敷かれている途中と、落ち着いたところ）。 */
+    @Test
+    fun splash() {
+        listOf("mid" to 0.36f, "end" to 0.58f).forEach { (n, t) ->
+            shot("splash-$n") { WadachiTheme(darkTheme = false) { me.m4sak1.wadachi.ui.splash.SplashContent({ t }) } }
+        }
+    }
+
     @Test
     fun onboardingAndLogos() {
         stages.forEach { (n, wh) -> shot("ja-onb-start-$n") { onbStart(wh.first, wh.second) } }
