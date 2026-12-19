@@ -76,7 +76,9 @@ private enum class Route(val depth: Int, val sub: Boolean = false) {
 }
 
 /** 画面の入れ替え。深いほうへ進むときは右から入り、戻るときは右へ抜ける。それ以外は、ふわっと切り替える。 */
-private fun routeTransition(from: Route, to: Route): androidx.compose.animation.ContentTransform {
+private fun routeTransition(from: Route, to: Route, reduce: Boolean = false): androidx.compose.animation.ContentTransform {
+    // 動きを減らすときは、動かさずにふわっと替える
+    if (reduce) return androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150))
     val dp = 36
     val slide = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
     val fade = androidx.compose.animation.core.tween<Float>(220)
@@ -94,7 +96,8 @@ private fun routeTransition(from: Route, to: Route): androidx.compose.animation.
 }
 
 /** タブの切り替え。進む向きに合わせて、横にずれながら入れ替わる。 */
-private fun tabTransition(from: Tab, to: Tab): androidx.compose.animation.ContentTransform {
+private fun tabTransition(from: Tab, to: Tab, reduce: Boolean = false): androidx.compose.animation.ContentTransform {
+    if (reduce) return androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150))
     val sign = if (to.ordinal > from.ordinal) 1 else -1
     val slide = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(300, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
     return (androidx.compose.animation.slideInHorizontally(slide) { sign * it / 8 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240, 40))) togetherWith
@@ -147,6 +150,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
     LaunchedEffect(timer == null) { if (timer == null) showTimer = false }
 
     val celebrating by vm.celebration.pending.collectAsStateWithLifecycle()
+    val reduce = me.m4sak1.wadachi.ui.theme.reduceMotion()
     val sideInsets = androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         val t = timer
@@ -166,7 +170,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
         }
         androidx.compose.animation.AnimatedContent(
             targetState = route,
-            transitionSpec = { routeTransition(initialState, targetState) },
+            transitionSpec = { routeTransition(initialState, targetState, reduce) },
             label = "route",
         ) { r ->
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -241,7 +245,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
                 Box(Modifier.windowInsetsPadding(sideInsets).fillMaxSize().then(if (!rail) Modifier.hazeSource(haze) else Modifier)) {
                     androidx.compose.animation.AnimatedContent(
                         targetState = tab,
-                        transitionSpec = { tabTransition(initialState, targetState) },
+                        transitionSpec = { tabTransition(initialState, targetState, reduce) },
                         label = "tab",
                     ) { tb ->
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {

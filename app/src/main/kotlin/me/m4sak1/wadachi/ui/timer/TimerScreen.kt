@@ -128,7 +128,8 @@ fun TimerScreen(
 
     }
     val calm = timer.isPaused || timer.awaitingNext
-    val waveAmp by androidx.compose.animation.core.animateFloatAsState(if (calm) 0f else 4f, androidx.compose.animation.core.tween(500), label = "waveAmp")
+    // 動きを減らすときは、波を立てない
+    val waveAmp by androidx.compose.animation.core.animateFloatAsState(if (calm || me.m4sak1.wadachi.ui.theme.reduceMotion()) 0f else 4f, androidx.compose.animation.core.tween(500), label = "waveAmp")
     val infinite = androidx.compose.animation.core.rememberInfiniteTransition(label = "timerRing")
     // 波は流れて見える速さで進む（1.6秒で1波長ぶん。実機で遅すぎると指摘があり、9秒から速めた）。クッキーは60秒で1周する
     val wavePhase by infinite.animateFloat(

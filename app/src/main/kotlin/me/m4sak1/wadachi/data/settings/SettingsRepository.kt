@@ -44,6 +44,7 @@ class SettingsRepository @Inject constructor(
         val updateCheck = booleanPreferencesKey("update_check")
         val lastUpdateCheck = longPreferencesKey("last_update_check_at")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
+        val reduceMotion = booleanPreferencesKey("reduce_motion")
     }
 
     private fun Preferences.toSettings(): AppSettings {
@@ -70,6 +71,7 @@ class SettingsRepository @Inject constructor(
             updateCheckEnabled = this[K.updateCheck] ?: d.updateCheckEnabled,
             lastUpdateCheckAt = this[K.lastUpdateCheck] ?: d.lastUpdateCheckAt,
             onboardingDone = this[K.onboardingDone] ?: d.onboardingDone,
+            reduceMotion = this[K.reduceMotion],
         )
     }
 
@@ -92,5 +94,7 @@ class SettingsRepository @Inject constructor(
         this[K.updateCheck] = s.updateCheckEnabled
         this[K.lastUpdateCheck] = s.lastUpdateCheckAt
         this[K.onboardingDone] = s.onboardingDone
+        // 選んでいないあいだは保存せず、端末の設定に合わせ続ける
+        if (s.reduceMotion == null) remove(K.reduceMotion) else this[K.reduceMotion] = s.reduceMotion
     }
 }

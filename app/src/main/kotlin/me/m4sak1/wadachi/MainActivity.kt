@@ -1,5 +1,6 @@
 package me.m4sak1.wadachi
 
+import me.m4sak1.wadachi.ui.theme.systemReducesMotion
 import android.os.Bundle
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -61,7 +62,10 @@ class MainActivity : ComponentActivity() {
                 DarkMode.LIGHT -> false
                 DarkMode.DARK -> true
             }
-            WadachiTheme(darkTheme = dark) {
+            // 画面の動きを減らす。選んでいなければ、端末の「アニメーションを削除」に合わせる
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val reduce = settings.reduceMotion ?: androidx.compose.runtime.remember(ctx) { ctx.systemReducesMotion() }
+            WadachiTheme(darkTheme = dark, reduceMotion = reduce) {
                 WadachiRoot(openStart = openStart, onOpenStartHandled = { openStart = false }, adjustSignal = adjustSignal, openTimerSignal = openTimerSignal)
                 if (loaded && !splashDone) {
                     if (settings.splash) me.m4sak1.wadachi.ui.splash.SplashOverlay(onFinished = { splashDone = true })

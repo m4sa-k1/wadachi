@@ -84,7 +84,7 @@ fun CelebrationScreen(c: Celebration, onHome: () -> Unit, onContinue: () -> Unit
     val context = LocalContext.current
     var share by remember { mutableStateOf(false) }
     // 「動きを減らす」のときは止める
-    val still = remember { android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val still = me.m4sak1.wadachi.ui.theme.reduceMotion()
     val t = rememberInfiniteTransition(label = "celebrate")
     val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(40_000, easing = LinearEasing), RepeatMode.Restart), label = "spin")
     val drift by t.animateFloat(0f, 1f, infiniteRepeatable(tween(4_000), RepeatMode.Reverse), label = "drift")

@@ -120,6 +120,8 @@ fun SettingsScreen(
             Item(Sym.Language, stringResource(R.string.language), stringResource(R.string.set_lang_sub), me.m4sak1.wadachi.i18n.AppLanguage.nativeName(lang) ?: stringResource(R.string.lang_system), onClick = { picker = Picker.LANGUAGE }),
             Item(Sym.DarkMode, stringResource(R.string.theme), stringResource(R.string.set_theme_sub), stringResource(themeLabel(s.darkMode)), onClick = { picker = Picker.THEME }),
             Item(Sym.Animation, stringResource(R.string.splash), stringResource(R.string.set_splash_sub), primary = false, switch = s.splash, onSwitch = { v -> vm.update { it.copy(splash = v) } }),
+            // 選んでいないあいだは、端末の「アニメーションを削除」に合わせた状態を出す
+            Item(Sym.Pause, stringResource(R.string.reduce_motion), stringResource(R.string.set_reduce_sub), primary = false, switch = me.m4sak1.wadachi.ui.theme.reduceMotion(), onSwitch = { v -> vm.update { it.copy(reduceMotion = v) } }),
             Item(Sym.RadioButtonChecked, stringResource(R.string.fab_color), stringResource(R.string.set_fab_sub), swatches = true),
         ),
         stringResource(R.string.grp_data) to listOf(

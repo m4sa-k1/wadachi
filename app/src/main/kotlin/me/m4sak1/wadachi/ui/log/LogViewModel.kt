@@ -50,6 +50,8 @@ data class LogState(
     val filter: String? = null,
     val hasAny: Boolean = false,
     val dayStartMinute: Int = 240,
+    /** 1日の目標（分）。その日の画面で、目標に対する割合を出す。 */
+    val dailyGoalMinutes: Int = 0,
 )
 
 @HiltViewModel
@@ -97,6 +99,7 @@ class LogViewModel @Inject constructor(
             totals = active.map { SubjectTotal(it, monthTotals[it.id] ?: 0L) },
             uncategorizedSec = monthTotals[null] ?: 0L,
             filter = f, hasAny = all.isNotEmpty(), dayStartMinute = s.dayStartMinute,
+            dailyGoalMinutes = goal.dailyMinutes,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LogState(today = LocalDate.now(clock)))
 

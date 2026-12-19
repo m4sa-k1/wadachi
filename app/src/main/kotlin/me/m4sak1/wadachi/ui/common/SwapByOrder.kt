@@ -21,9 +21,12 @@ import androidx.compose.ui.unit.IntOffset
  */
 @Composable
 fun <T : Enum<T>> SwapByOrder(target: T, content: @Composable (T) -> Unit) {
+    val reduce = me.m4sak1.wadachi.ui.theme.reduceMotion()
     AnimatedContent(
         targetState = target,
         transitionSpec = {
+            // 動きを減らすときは、動かさずに替える
+            if (reduce) return@AnimatedContent fadeIn(spring(stiffness = 1600f)) togetherWith fadeOut(spring(stiffness = 1600f))
             val down = targetState.ordinal > initialState.ordinal
             val move = spring<IntOffset>(dampingRatio = 0.8f, stiffness = 380f)
             val fade = spring<Float>(dampingRatio = 1f, stiffness = 1600f)

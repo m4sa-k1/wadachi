@@ -67,7 +67,18 @@
     <string name="count_n">%1$d件</string>
     <string name="data_deletion">データの削除</string>
     <string name="date">日付</string>
+    <string name="day_by_subject">科目ごと</string>
     <string name="day_cd">%1$d日 %2$s</string>
+    <string name="day_edit_cd">%1$s %2$s の記録を直す</string>
+    <string name="day_goal_met">目標 %1$s に届きました</string>
+    <string name="day_goal_pct">目標 %1$s の %2$d%%</string>
+    <string name="day_longest">最長</string>
+    <string name="day_open_cd">%1$s の記録を開く</string>
+    <string name="day_sessions">記録</string>
+    <string name="day_share_cd">この日を画像で共有</string>
+    <string name="day_share_text">%1$s は %2$s 勉強しました #wadachi</string>
+    <string name="day_span">時間帯</string>
+    <string name="day_timeline">タイムライン</string>
     <string name="days_n">%1$d日</string>
     <string name="days_unit"> 日</string>
     <string name="daystart">日付が変わる時刻</string>
@@ -259,6 +270,7 @@
     <string name="prev">前へ</string>
     <string name="preview">プレビュー</string>
     <string name="privacy">プライバシーポリシー</string>
+    <string name="reduce_motion">画面の動きを減らす</string>
     <string name="rem_body">今日は %1$s。目標の %2$s まで、あと %3$s です。</string>
     <string name="rem_change_cd">%1$d時%2$d分を変える</string>
     <string name="rem_more">%1$s ほか%2$d件</string>
@@ -294,6 +306,7 @@
     <string name="set_overrun_sub">長く計測が続いたら通知で確かめる</string>
     <string name="set_pomo_sub">集中・休憩・セット数</string>
     <string name="set_privacy_sub">記録は端末の中だけに保存します</string>
+    <string name="set_reduce_sub">飾りの動きを止めます。はじめは端末の設定に合わせます</string>
     <string name="set_rem_sub">目標を達成した日は通知しない</string>
     <string name="set_source_sub">GitHub のリポジトリ</string>
     <string name="set_splash_sub">起動するときにロゴの動きを見せる</string>

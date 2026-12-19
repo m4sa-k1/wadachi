@@ -212,8 +212,7 @@ private tailrec fun android.content.Context.findActivity(): android.app.Activity
 /** 動きを減らす設定（アニメーションの倍率が 0）のときは、動かさず完成した形を見せる。 */
 @Composable
 private fun loop(durationMs: Int, mode: RepeatMode = RepeatMode.Restart): State<Float> {
-    val context = LocalContext.current
-    val reduce = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val reduce = me.m4sak1.wadachi.ui.theme.reduceMotion()
     if (reduce) return remember { mutableStateOf(1f) }
     return rememberInfiniteTransition(label = "loop").animateFloat(0f, 1f, infiniteRepeatable(tween(durationMs, easing = LinearEasing), mode), label = "p")
 }

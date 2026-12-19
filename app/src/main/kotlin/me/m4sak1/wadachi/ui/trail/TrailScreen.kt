@@ -65,11 +65,9 @@ private fun dow(d: DayOfWeek): String = me.m4sak1.wadachi.ui.common.weekdayNarro
  * 値はラムダで渡し、描画（graphicsLayer・Canvas）の中で読むので、進むあいだに組み直しは起きない。
  */
 @Composable
-private fun rememberAppear(key: Any?, durationMs: Int): () -> Float {
-    val a = androidx.compose.runtime.remember(key) { androidx.compose.animation.core.Animatable(0f) }
-    androidx.compose.runtime.LaunchedEffect(key) { a.animateTo(1f, androidx.compose.animation.core.tween(durationMs, easing = androidx.compose.animation.core.LinearEasing)) }
-    return { a.value }
-}
+private fun rememberAppear(key: Any?, durationMs: Int): () -> Float =
+    // 動きを減らすときは、はじめから出来上がった形にする
+    me.m4sak1.wadachi.ui.theme.rememberAppear(key, durationMs)
 
 private val riseEasing = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 private val stampEasing = androidx.compose.animation.core.CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)

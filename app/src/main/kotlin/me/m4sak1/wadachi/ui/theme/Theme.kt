@@ -99,6 +99,8 @@ object WadachiTheme {
 @Composable
 fun WadachiTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    /** 画面の動きを減らす（[LocalReduceMotion]）。 */
+    reduceMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val resources = LocalContext.current.resources
@@ -107,10 +109,11 @@ fun WadachiTheme(
     val typography = remember(fonts) { wadachiTypography(fonts) }
     val textStyles = remember(fonts) { wadachiTextStyles(fonts) }
 
-    CompositionLocalProvider(LocalTextStyles provides textStyles) {
+    CompositionLocalProvider(LocalTextStyles provides textStyles, LocalReduceMotion provides reduceMotion) {
         MaterialExpressiveTheme(
             colorScheme = if (darkTheme) DarkColors else LightColors,
-            motionScheme = MotionScheme.expressive(),
+            // 動きを減らすときは、弾まない標準の動きにする
+            motionScheme = if (reduceMotion) MotionScheme.standard() else MotionScheme.expressive(),
             shapes = WadachiShapes,
             typography = typography,
             content = content,
