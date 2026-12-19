@@ -2,6 +2,7 @@ package me.m4sak1.wadachi.ui.trail
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.using
 import me.m4sak1.wadachi.ui.common.Sym
 
 import androidx.compose.foundation.Canvas

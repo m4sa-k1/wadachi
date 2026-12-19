@@ -1,6 +1,7 @@
 package me.m4sak1.wadachi.ui.settings
 
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.using
 import me.m4sak1.wadachi.ui.common.barsPadding
 import me.m4sak1.wadachi.ui.common.Sym
 
