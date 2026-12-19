@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.trail
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.togetherWith
 import me.m4sak1.wadachi.ui.common.Sym
 
 import androidx.compose.foundation.Canvas
@@ -111,13 +113,23 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
                     Text(st.title, style = MaterialTheme.typography.titleMedium)
                     IconButton({ vm.move(1) }, enabled = st.canNext) { Icon(Sym.ChevronRight, "次へ") }
                 }
-                when (st.period) {
-                    Period.WEEK -> WeekBars(st, dark)
-                    Period.MONTH -> MonthGrid(st)
-                    Period.YEAR -> YearGrid(st)
+                // 期間を切り替えると、グラフはふわっと入れ替わり、カードの高さはなめらかに変わる
+                androidx.compose.animation.AnimatedContent(
+                    targetState = st,
+                    contentKey = { it.period },
+                    transitionSpec = { periodTransform(initialState.period, targetState.period) },
+                    label = "trailChart",
+                ) { s ->
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        when (s.period) {
+                            Period.WEEK -> WeekBars(s, dark)
+                            Period.MONTH -> MonthGrid(s)
+                            Period.YEAR -> YearGrid(s)
+                        }
+                        if (s.period != Period.WEEK) Legend()
+                        if (s.period == Period.YEAR) Text("勉強した日 ${s.studiedDaysInRange}日 / ${s.daysInRange}日", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    }
                 }
-                if (st.period != Period.WEEK) Legend()
-                if (st.period == Period.YEAR) Text("勉強した日 ${st.studiedDaysInRange}日 / ${st.daysInRange}日", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
         }
         item {
@@ -135,29 +147,38 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
                         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                     )
                 }
-                if (st.period == Period.WEEK) {
-                    val pct = if (st.weeklyGoalMin > 0) (st.totalSec / 60f / st.weeklyGoalMin * 100).toInt() else 0
-                    StatCard("週の目標", "WEEKLY GOAL", Modifier.weight(1f)) {
+                androidx.compose.animation.AnimatedContent(
+                    targetState = st,
+                    contentKey = { it.period == Period.WEEK },
+                    transitionSpec = { periodTransform(initialState.period, targetState.period) },
+                    modifier = Modifier.weight(1f),
+                    label = "trailStat",
+                ) { x ->
+                if (x.period == Period.WEEK) {
+                    val pct = if (x.weeklyGoalMin > 0) (x.totalSec / 60f / x.weeklyGoalMin * 100).toInt() else 0
+                    StatCard("週の目標", "WEEKLY GOAL", Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text("$pct", style = WadachiTheme.text.statNumber); Text("%", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 4.dp))
                         }
-                        val left = (st.weeklyGoalMin * 60L - st.totalSec).coerceAtLeast(0)
-                        Text("${hmText(st.weeklyGoalMin * 60L)} まで あと ${hmText(left)}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        val left = (x.weeklyGoalMin * 60L - x.totalSec).coerceAtLeast(0)
+                        Text("${hmText(x.weeklyGoalMin * 60L)} まで あと ${hmText(left)}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                 } else {
-                    StatCard("連続記録", "STREAK", Modifier.weight(1f)) {
+                    StatCard("連続記録", "STREAK", Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.Bottom) {
-                            Text("${st.streak}", style = WadachiTheme.text.statNumber); Text(" 日", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 4.dp))
+                            Text("${x.streak}", style = WadachiTheme.text.statNumber); Text(" 日", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 4.dp))
                         }
-                        Text("最長 ${st.best}日 · おまもり ${st.omamori}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        Text("最長 ${x.best}日 · おまもり ${x.omamori}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
+                }
                 }
             }
         }
         }
         if (part != 1) {
-        if (st.period == Period.YEAR && st.monthTotals.isNotEmpty()) item {
-            Card {
+        if (st.period == Period.YEAR && st.monthTotals.isNotEmpty()) item(key = "months") {
+            // 年のときだけ出るカード。出入りはふわっと、下のカードはなめらかにずれる
+            Card(Modifier.animateItem()) {
                 Text("月ごとの合計", style = MaterialTheme.typography.titleMedium)
                 val max = (st.monthTotals.maxOrNull() ?: 0L).coerceAtLeast(1L)
                 val appear = rememberAppear(st.title, 700)
@@ -172,8 +193,8 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
                 }
             }
         }
-        item {
-            Card {
+        item(key = "breakdown") {
+            Card(Modifier.animateItem()) {
                 Text("科目ごとの内訳", style = MaterialTheme.typography.titleMedium)
                 if (st.breakdown.isEmpty()) Text("この期間の記録はありません", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 else {
@@ -193,8 +214,8 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
                 }
             }
         }
-        if (!st.hasAnalysis) item {
-            Card {
+        if (!st.hasAnalysis) item(key = "analysisHint") {
+            Card(Modifier.animateItem()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(Sym.Insights, null, tint = colors.onSurfaceVariant)
                     Column {
@@ -204,10 +225,10 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
                 }
             }
         } else {
-            item { GoalCard(st) }
-            item { HourCard(st) }
-            item { WeekdayCard(st) }
-            item { FocusCards(st) }
+            item(key = "goal") { Box(Modifier.animateItem()) { GoalCard(st) } }
+            item(key = "hour") { Box(Modifier.animateItem()) { HourCard(st) } }
+            item(key = "weekday") { Box(Modifier.animateItem()) { WeekdayCard(st) } }
+            item(key = "focus") { Box(Modifier.animateItem()) { FocusCards(st) } }
         }
         }
     }
@@ -223,10 +244,22 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
     }
 }
 
+/** 期間の切り替え（週→月→年は左へ、戻るときは右へ）。高さはバネでなめらかに変わる。 */
+private fun periodTransform(from: Period, to: Period): androidx.compose.animation.ContentTransform {
+    val sign = if (to.ordinal >= from.ordinal) 1 else -1
+    val slide = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
+    return ((androidx.compose.animation.slideInHorizontally(slide) { sign * it / 8 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240, 60)) +
+        androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)), 0.96f)) togetherWith
+        (androidx.compose.animation.slideOutHorizontally(slide) { -sign * it / 8 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140))))
+        .using(androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.spring(0.85f, androidx.compose.animation.core.Spring.StiffnessMediumLow) })
+}
+
 @Composable
-private fun Card(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+private fun Card(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(20.dp),
+        modifier.fillMaxWidth()
+            .animateContentSize(androidx.compose.animation.core.spring(0.85f, androidx.compose.animation.core.Spring.StiffnessMediumLow))
+            .clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
     )
 }
