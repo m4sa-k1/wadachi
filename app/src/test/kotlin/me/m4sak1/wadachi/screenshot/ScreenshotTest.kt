@@ -38,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(application = android.app.Application::class, qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(application = android.app.Application::class, qualifiers = "ja-w411dp-h891dp-xxhdpi")
 class ScreenshotTest {
     private val out = File("build/outputs/screenshots").apply { mkdirs() }
 
