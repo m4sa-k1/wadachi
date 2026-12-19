@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 自動で作ったファイル。ウィジェットを選ぶ画面のプレビュー（設計書 design/canvas/WidgetCard.dc.html の見本）。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFB59C" />
+    <corners android:radius="5dp" />
+</shape>

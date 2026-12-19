@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 自動で作ったファイル。ウィジェットを選ぶ画面のプレビュー（設計書 design/canvas/WidgetCard.dc.html の見本）。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_preview_bg" android:padding="18dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal"><LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="vertical"><LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/widget_preview_logo" android:importantForAccessibility="no" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="TODAY" android:textSize="10sp" android:textColor="#54463D" android:textStyle="bold" android:fontFamily="monospace" android:includeFontPadding="false" android:maxLines="1" android:layout_marginStart="6dp" android:letterSpacing="0.14" />
+</LinearLayout><FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" /><LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="true">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="2" android:textSize="32sp" android:textColor="#1F1A16" android:textStyle="bold" android:fontFamily="sans-serif" android:includeFontPadding="false" android:maxLines="1" android:letterSpacing="-0.025" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="h" android:textSize="15sp" android:textColor="#54463D" android:textStyle="bold" android:fontFamily="sans-serif" android:includeFontPadding="false" android:maxLines="1" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=" 30" android:textSize="32sp" android:textColor="#1F1A16" android:textStyle="bold" android:fontFamily="sans-serif" android:includeFontPadding="false" android:maxLines="1" android:letterSpacing="-0.025" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="m" android:textSize="15sp" android:textColor="#54463D" android:textStyle="bold" android:fontFamily="sans-serif" android:includeFontPadding="false" android:maxLines="1" />
+</LinearLayout><FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" /><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <ImageView android:layout_width="match_parent" android:layout_height="12dp" android:src="@drawable/widget_preview_wave" android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:orientation="horizontal">
+        <TextView android:layout_height="wrap_content" android:text="あと 30m" android:textSize="12sp" android:textColor="#54463D" android:textStyle="normal" android:fontFamily="sans-serif" android:includeFontPadding="false" android:maxLines="1" android:layout_weight="1" android:layout_width="0dp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="83%" android:textSize="12sp" android:textColor="#54463D" android:textStyle="bold" android:fontFamily="monospace" android:includeFontPadding="false" android:maxLines="1" />
+    </LinearLayout>
+</LinearLayout><FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="18日連続" android:textSize="12sp" android:textColor="#54463D" android:textStyle="bold" android:fontFamily="sans-serif" android:includeFontPadding="false" android:maxLines="1" /></LinearLayout></LinearLayout>
+</FrameLayout>

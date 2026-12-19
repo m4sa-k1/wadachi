@@ -72,7 +72,20 @@ data class WidgetConfig(
 
 data class WidgetSubject(val id: String, val name: String, val colorKey: String)
 
-data class WidgetTimer(val subjectName: String, val focusSec: Long, val label: String, val paused: Boolean)
+/**
+ * 計測中の様子。sets は ポモドーロのセット数（ストップウォッチは 0）。
+ * done は集中を終えたセット、current は いま集中しているセット（休憩中は -1）。どちらも0から数える。
+ */
+data class WidgetTimer(
+    val subjectName: String,
+    val subjectColorKey: String?,
+    val focusSec: Long,
+    val label: String,
+    val paused: Boolean,
+    val sets: Int = 0,
+    val done: Int = 0,
+    val current: Int = -1,
+)
 
 data class WidgetSnapshot(
     val todaySec: Long, val goalMinutes: Int,
@@ -83,6 +96,20 @@ data class WidgetSnapshot(
     val timer: WidgetTimer?,
 ) {
     val progress: Float get() = if (goalMinutes > 0) (todaySec / 60f / goalMinutes).coerceIn(0f, 1f) else 0f
+
+    companion object {
+        /** ウィジェットを選ぶ画面のプレビューに出す見本（設計書 design/canvas/WidgetCard.dc.html と同じ値）。 */
+        fun sample(running: Boolean = false): WidgetSnapshot {
+            val levels = listOf(0, 0, 2, 3, 1, 4, 3, 0, 2, 3, 3, 2, 4, 0, 1, 3, 4, 2, 0, 3, 2, 3, 1, 4, 3, 0, 2, 3, 3, 4, 2, 1, 4)
+            val subjects = listOf(WidgetSubject("s1", "数学", "terracotta"), WidgetSubject("s2", "英語", "teal"), WidgetSubject("s3", "物理", "purple"))
+            return WidgetSnapshot(
+                todaySec = 9000, goalMinutes = 180, streak = 18, best = 41,
+                heat = levels + listOf(-1, -1), todayIndex = 32,
+                recent = subjects, all = subjects,
+                timer = if (running) WidgetTimer("数学", "terracotta", 18 * 60L, "集中", paused = false, sets = 4, done = 2, current = 2) else null,
+            )
+        }
+    }
 }
 
 suspend fun Context.loadSnapshot(): WidgetSnapshot {
@@ -119,7 +146,14 @@ suspend fun Context.loadSnapshot(): WidgetSnapshot {
             }
             else -> "計測中"
         }
-        WidgetTimer(byId[it.subjectId]?.name ?: "科目なし", it.focusMs(now) / 1000, label, it.isPaused)
+        val pomodoro = it.mode == TimerMode.POMODORO
+        val done = if (!pomodoro) 0 else ((it.setIndex - 1) + if (it.phase != Phase.FOCUS) 1 else 0).coerceIn(0, it.plan.sets)
+        val sub = byId[it.subjectId]
+        WidgetTimer(
+            sub?.name ?: "科目なし", sub?.colorKey, it.focusMs(now) / 1000, label, it.isPaused,
+            sets = if (pomodoro) it.plan.sets else 0, done = done,
+            current = if (pomodoro && it.phase == Phase.FOCUS) it.setIndex - 1 else -1,
+        )
     }
     return WidgetSnapshot(
         totals[today] ?: 0L, g.dailyMinutes, streak.current, streak.best, heat,
