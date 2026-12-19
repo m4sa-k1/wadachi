@@ -173,18 +173,23 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
         if (r == Route.LOADING) {
             // 設定を読み込むまで、何も出さない
         } else if (r == Route.ONBOARD) {
+            // 設定から見返しているときは、最初のページで戻ると設定に戻る（2ページ目以降は使い方の中で1つ前へ）
+            androidx.activity.compose.BackHandler(enabled = r == route && replay) { replay = false }
             Box(Modifier.safeDrawingPadding()) {
                 me.m4sak1.wadachi.ui.onboarding.OnboardingScreen(onFinished = { replay = false; screen = SubScreen.NONE })
             }
         } else if (r == Route.CELEBRATION) {
+            val leave = {
+                val replaying = (cel ?: lastCel)?.replay == true
+                vm.celebration.dismiss()
+                // 記録から見返したときは、記録の画面のまま
+                if (!replaying) { tab = Tab.HOME; screen = SubScreen.NONE }
+            }
+            // 戻るは「ホームへ」と同じ（アプリは閉じない）
+            androidx.activity.compose.BackHandler(enabled = r == route) { leave() }
             CelebrationScreen(
                 c = (cel ?: lastCel)!!,
-                onHome = {
-                    val replaying = (cel ?: lastCel)?.replay == true
-                    vm.celebration.dismiss()
-                    // 記録から見返したときは、記録の画面のまま
-                    if (!replaying) { tab = Tab.HOME; screen = SubScreen.NONE }
-                },
+                onHome = leave,
                 onContinue = { vm.celebration.dismiss(); startSubject = null; showStart = true },
             )
         } else if (r.sub) {
@@ -222,6 +227,8 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
             }
         } else {
             val rail = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+            // 記録・軌跡のタブで戻ると、まずホームのタブに戻る。ホームで戻ったときだけアプリを閉じる
+            androidx.activity.compose.BackHandler(enabled = r == route && tab != Tab.HOME) { tab = Tab.HOME }
             val fabClick = { if (t != null) showTimer = true else { startSubject = null; showStart = true } }
             Row(Modifier.fillMaxSize()) {
               if (rail) NavRail(

@@ -97,6 +97,8 @@ fun LogScreen(
 
     val widthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
     val wide = widthDp >= 840
+    // 広い画面で右に出している編集は、戻るで閉じる（狭い画面はシートが自分で閉じる）
+    androidx.activity.compose.BackHandler(enabled = wide && (adding || editing != null)) { adding = false; editing = null }
     Row(modifier.fillMaxSize()) {
     Box(Modifier.weight(1f).fillMaxSize()) {
         val topBar = me.m4sak1.wadachi.ui.common.topInset()
