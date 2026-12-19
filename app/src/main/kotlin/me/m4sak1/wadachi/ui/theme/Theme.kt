@@ -102,7 +102,8 @@ fun WadachiTheme(
     content: @Composable () -> Unit,
 ) {
     val resources = LocalContext.current.resources
-    val fonts = remember(resources) { WadachiFonts(resources) }
+    val chinese = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "zh"
+    val fonts = remember(resources, chinese) { WadachiFonts(resources, chinese) }
     val typography = remember(fonts) { wadachiTypography(fonts) }
     val textStyles = remember(fonts) { wadachiTextStyles(fonts) }
 

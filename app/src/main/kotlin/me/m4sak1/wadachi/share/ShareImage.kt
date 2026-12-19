@@ -47,8 +47,14 @@ object ShareImage {
     fun render(context: Context, c: Celebration, shape: ShareShape): Bitmap {
         val bmp = Bitmap.createBitmap(shape.width, shape.height, Bitmap.Config.ARGB_8888)
         val cv = Canvas(bmp)
-        val bold = ResourcesCompat.getFont(context, R.font.line_seed_jp_bold) ?: Typeface.DEFAULT_BOLD
-        val extra = ResourcesCompat.getFont(context, R.font.line_seed_jp_extrabold) ?: bold
+        val locale = context.resources.configuration.locales[0]
+        // 中国語のときは、日本の字形の LINE Seed JP ではなく、端末の中国語の書体（SC / TC）で描く
+        val chinese = locale.language == "zh"
+        val bold = if (chinese) Typeface.create(Typeface.SANS_SERIF, 700, false)
+            else ResourcesCompat.getFont(context, R.font.line_seed_jp_bold) ?: Typeface.DEFAULT_BOLD
+        val extra = if (chinese) Typeface.create(Typeface.SANS_SERIF, 900, false)
+            else ResourcesCompat.getFont(context, R.font.line_seed_jp_extrabold) ?: bold
+        textLocales = android.os.LocaleList(locale)
         val mono = ResourcesCompat.getFont(context, R.font.google_sans_code) ?: Typeface.MONOSPACE
         val f = Faces(bold, extra, mono)
 
@@ -71,8 +77,11 @@ object ShareImage {
     private class Faces(val bold: Typeface, val extra: Typeface, val mono: Typeface)
     private class Texts(val total: String, val title: String, val sub: String, val week: String, val date: String, val locale: java.util.Locale)
 
+    /** 文字の言語（中国語の簡体字・繁体字で、OS が正しい字形を選ぶため）。 */
+    private var textLocales: android.os.LocaleList = android.os.LocaleList.getDefault()
+
     private fun paint(color: Int, size: Float, face: Typeface, align: Paint.Align = Paint.Align.CENTER) =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; textSize = size; typeface = face; textAlign = align }
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; textSize = size; typeface = face; textAlign = align; textLocales = this@ShareImage.textLocales }
 
     /** 幅 [maxWidth] に収まるまで文字を小さくする。 */
     private fun Paint.fit(text: String, maxWidth: Float): Paint {

@@ -122,7 +122,7 @@
   - 記録の追加: 時間のカードの中に日付の行。既定は暦の今日。
   - 4言語（`docs/i18n.md`）: 文字はすべて strings.xml。言語は `i18n/AppLanguage.kt`。はじめての説明は1枚目が言語、「はじめの設定」は削除。設定の「見た目」に言語。
   - 見た目のテスト（`docs/screenshots.md`）。Robolectric と Roborazzi を testImplementation に追加。
-  - ソースコードの行に GitHub のアイコン（`res/drawable-nodpi/github_icon.png`、白い背景）。
+  - ソースコードの行に GitHub の公式ロゴ（`res/drawable/ic_github_mark.xml`、テーマに合わせて黒か白）。
 - v0.1.9: v0.1.8 のあとの直し（dev → main。実機未確認）:
   - ウィジェットが古い値のまま残っていた: `provideGlance` で読んだ値を `provideContent` が抱えたままだったので、ウィジェットが開いているあいだに `updateAll` しても描き直されなかった。値は `snapshotFlow()` と `WidgetConfig.flow()` の流れで受け取る（計測中は1分ごと、ほかは5分ごとにも読み直す）。日付が変わる時刻に `WidgetTickReceiver` で描き直す（アプリが閉じていても）。
   - ウィジェット設定画面: 開いたときに上から順に出る、大きさを変えるとプレビューの枠がバネで動き中身が入れ替わる、「ボタンに出す科目」の開け閉めと矢印の回転。
