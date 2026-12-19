@@ -132,7 +132,8 @@
   - お知らせ: アイコンを丸で囲まず控えめに。下のぼかしの帯（190dp）より上の 198dp に出す。
   - 設定の「開発を支援する」に Ko-fi のアイコン（ユーザーからもらった画像 `res/drawable-nodpi/kofi_icon.png`）。
 
-- v0.1.10（予定。dev にあり、まだ main に入れていない。実機未確認）:
+- v0.1.11（予定。dev にあり、まだ main に入れていない。実機未確認）: 起動画面の動きを Welcome にそろえる（`SplashContent`）、統計の小さなカードの入れ替え（`statTransform`）、ダイヤルの key（spec §11 の66〜68）。GitHub の Social preview 用の画像 `docs/images/social-preview.png`（設定はユーザーが手で行う）。
+- v0.1.10（2026-12-20 に出した。実機未確認）:
   - その日の画面（`ui/log/DayScreen.kt`、`DayReport.kt`）と共有画像（`share/DayShareImage.kt`）。共有シートの中身は `ShareSheetBody` で、お祝いと共通。
   - 画面の動きを減らす（`ui/theme/Motion.kt` の `LocalReduceMotion`。設定は `AppSettings.reduceMotion`、null は端末に合わせる）。開いたときの動きは `rememberAppear`・`riseIn`・`popIn`。
   - 端末の戻る（`WadachiRoot` と `LogScreen` の BackHandler）、データの削除の行、FAB の色の動き、ポモドーロの数字の入れ替え（`ui/common/SwapByOrder.kt`）と2段のボタン（`ConnectedToggleGroup` の `secondary`）、ダイヤルを項目ごとに分ける。
