@@ -33,7 +33,7 @@
 
 ## リリースの出し方
 
-1. `dev` で、`gradle.properties` の `appVersionName` を上げる（例: `0.1.2` → `0.1.3`）。
+1. `dev` で、`gradle.properties` の `appVersionName` を上げる（例: 試験版 `1.1.0-1` → `1.1.0-2`、正式版 `1.1.0`。`docs/versioning.md`）。
 2. 同じ版のリリース文 `docs/releases/v<版>.md` を書く。
 3. プレリリースにするかは `gradle.properties` の `appPrerelease`。既定は `true`（プレリリース）。正式にするときだけ `false` にし、出したあと `true` に戻す。
 4. `dev` から `main` へのプルリクエストを作り、CI が通ったらマージする。
@@ -41,7 +41,7 @@
    - タグがもうあれば何もしない。版を上げずに `main` へマージしても、リリースは出ない。
 6. 手で出したいときは、Actions の Release から Run workflow を押す（版を空にすると `gradle.properties` の版。プレリリースは「gradle.properties のとおり」「true」「false」から選べる）。
 
-- `versionCode` は版から作る（`1.2.3` → `10203`）。手で書かなくてよい。v0.1.1 までの APK は `versionCode` が 1 だった。
+- 版の付け方と `versionCode` は `docs/versioning.md`（必ず読む）。v0.1.0〜v0.1.11 は正式版の前の試験版で、最初の正式版は v1.0.0。
 - Claude（Duet のクラウドの作業環境）からは、Run workflow とタグの push はできない（403）。ブランチの push とプルリクエストはできるので、`main` へのマージでリリースが出るこの形にした。
 
 ## Release を速くするためにしたこと

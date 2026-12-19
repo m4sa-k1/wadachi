@@ -16,6 +16,13 @@ class UpdateLogicTest {
         assertFalse(UpdateLogic.isNewer("v1.0", "1.0.0"))
         assertFalse(UpdateLogic.isNewer("v0.9.0", "1.0.0"))
         assertFalse(UpdateLogic.isNewer("latest", "1.0.0"))
+        // ハイフン付きは、その版より前の試験版
+        assertTrue(UpdateLogic.isNewer("v0.1.0", "0.1.0-11"))
+        assertFalse(UpdateLogic.isNewer("v0.1.0-11", "0.1.0"))
+        assertTrue(UpdateLogic.isNewer("v0.1.0-11", "0.1.0-2"))
+        assertFalse(UpdateLogic.isNewer("v0.1.0-2", "0.1.0-11"))
+        assertTrue(UpdateLogic.isNewer("v0.1.1", "0.1.0"))
+        assertFalse(UpdateLogic.isNewer("v0.1.0", "0.1.0"))
     }
 
     @Test fun release() {

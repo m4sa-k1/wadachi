@@ -28,6 +28,14 @@ object UpdateLogic {
         return parts.takeIf { it.isNotEmpty() }
     }
 
+    /** ハイフンの後ろ（"0.1.0-11" の "11"）。無ければ null。 */
+    private fun pre(version: String): List<String>? =
+        version.trim().substringBefore('+').substringAfter('-', "").takeIf { it.isNotEmpty() }?.split('.')
+
+    /**
+     * [latest] が [current] より新しいか。SemVer と同じく、ハイフン付きはその版より前の試験版として扱う
+     * （0.1.0-11 < 0.1.0 < 0.1.1）。
+     */
     fun isNewer(latest: String, current: String): Boolean {
         val a = parse(latest) ?: return false
         val b = parse(current) ?: return false
@@ -35,6 +43,20 @@ object UpdateLogic {
             val x = a.getOrElse(i) { 0 }
             val y = b.getOrElse(i) { 0 }
             if (x != y) return x > y
+        }
+        val pa = pre(latest); val pb = pre(current)
+        if (pa == null || pb == null) return pa == null && pb != null
+        for (i in 0 until maxOf(pa.size, pb.size)) {
+            val x = pa.getOrNull(i) ?: return false
+            val y = pb.getOrNull(i) ?: return true
+            val xn = x.toIntOrNull(); val yn = y.toIntOrNull()
+            val c = when {
+                xn != null && yn != null -> xn.compareTo(yn)
+                xn != null -> -1
+                yn != null -> 1
+                else -> x.compareTo(y)
+            }
+            if (c != 0) return c > 0
         }
         return false
     }
