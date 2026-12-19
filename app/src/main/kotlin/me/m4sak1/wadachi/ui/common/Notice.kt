@@ -1,6 +1,7 @@
 package me.m4sak1.wadachi.ui.common
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.customActions
-import kotlinx.coroutines.launch
 
 /** お知らせの中身。標準の Snackbar の内容に、左のアイコンを足したもの。 */
 class NoticeVisuals(
@@ -67,33 +67,37 @@ private fun Notice(data: SnackbarData) {
     val v = data.visuals
     val icon = (v as? NoticeVisuals)?.icon ?: Sym.Info
     val shape = RoundedCornerShape(24.dp)
-    // 指で左右にはらうと消える。少しだけ動かして離したときは、元の位置へ戻る
-    val offset = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // 指で左右にはらうと消える。位置は指にそのまま付いていき、離したら速さを引き継いで抜けるか、元へ戻る
+    var dx by androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var width by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(1) }
-    val drag = androidx.compose.foundation.gestures.rememberDraggableState { d -> scope.launch { offset.snapTo(offset.value + d) } }
+    val drag = androidx.compose.foundation.gestures.rememberDraggableState { d -> dx += d }
     Row(
         Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(min = 56.dp)
             .onSizeChanged { width = it.width.coerceAtLeast(1) }
             .graphicsLayer {
-                translationX = offset.value
-                alpha = 1f - (kotlin.math.abs(offset.value) / width).coerceIn(0f, 1f) * 0.9f
+                translationX = dx
+                // 影は付けない（はらうときに影だけが残って見えるため）。少しずつ薄くする
+                alpha = 1f - (kotlin.math.abs(dx) / width).coerceIn(0f, 1f) * 0.7f
             }
             .draggable(
                 drag, androidx.compose.foundation.gestures.Orientation.Horizontal,
                 onDragStopped = { velocity ->
-                    val far = kotlin.math.abs(offset.value) > width * 0.3f || kotlin.math.abs(velocity) > 1200f
+                    val far = kotlin.math.abs(dx) > width * 0.25f || kotlin.math.abs(velocity) > 1000f
                     if (far) {
-                        val dir = if (offset.value + velocity * 0.05f >= 0f) 1f else -1f
-                        offset.animateTo(dir * width * 1.1f, androidx.compose.animation.core.tween(160))
+                        val dir = if (velocity != 0f && kotlin.math.abs(velocity) > 1000f) kotlin.math.sign(velocity) else kotlin.math.sign(dx).takeIf { it != 0f } ?: 1f
+                        androidx.compose.animation.core.animate(
+                            dx, dir * width * 1.2f, initialVelocity = velocity,
+                            animationSpec = androidx.compose.animation.core.tween(180, easing = androidx.compose.animation.core.LinearOutSlowInEasing),
+                        ) { v, _ -> dx = v }
                         data.dismiss()
                     } else {
-                        offset.animateTo(0f, androidx.compose.animation.core.spring(0.8f, 500f))
+                        androidx.compose.animation.core.animate(dx, 0f, initialVelocity = velocity, animationSpec = androidx.compose.animation.core.spring(0.8f, 600f)) { v, _ -> dx = v }
                     }
                 },
             )
             .semantics { customActions = listOf(androidx.compose.ui.semantics.CustomAccessibilityAction("閉じる") { data.dismiss(); true }) }
-            .shadow(6.dp, shape).clip(shape).background(colors.primaryContainer)
+            .clip(shape).background(colors.primaryContainer)
+            .border(1.dp, colors.primary.copy(alpha = 0.18f), shape)
             .semantics { liveRegion = LiveRegionMode.Polite }
             .padding(start = 10.dp, end = if (v.actionLabel != null) 8.dp else 20.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

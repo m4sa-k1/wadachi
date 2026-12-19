@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.gestures.draggable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -80,26 +82,45 @@ fun StartSheet(
     androidx.activity.compose.BackHandler(enabled = visible, onBack = onDismiss)
     val colors = MaterialTheme.colorScheme
     val to = colors.surfaceContainerLow
+    // 下へ引いた量（px）。シートは指にそのまま付いていき、離したときに閉じるか戻るかを決める
+    var dragY by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var sheetH by remember { androidx.compose.runtime.mutableIntStateOf(1) }
+    androidx.compose.runtime.LaunchedEffect(visible) { if (visible) dragY = 0f }
+    val dragState = androidx.compose.foundation.gestures.rememberDraggableState { d -> dragY = (dragY + d).coerceAtLeast(0f) }
+    val follow = 1f - (dragY / sheetH).coerceIn(0f, 1f)
     Box(Modifier.fillMaxSize()) {
         // 背後を暗くする。押すと閉じる
         Box(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f * p))
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f * p * follow))
                 .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, onClick = onDismiss),
         )
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().widthIn(max = 640.dp)
-                .graphicsLayer { translationY = size.height * (1f - p) }
+                .onSizeChanged { sheetH = it.height.coerceAtLeast(1) }
+                .graphicsLayer { translationY = size.height * (1f - p) + dragY }
+                // シートのどこを下へ引いても閉じられる（ダイヤルなど、中の部品が使う動きは中が優先）
+                .draggable(
+                    dragState, androidx.compose.foundation.gestures.Orientation.Vertical, enabled = visible,
+                    onDragStopped = { velocity ->
+                        if (dragY > sheetH * 0.25f || velocity > 1200f) {
+                            androidx.compose.animation.core.animate(
+                                dragY, sheetH.toFloat(), initialVelocity = velocity,
+                                animationSpec = androidx.compose.animation.core.tween(200, easing = androidx.compose.animation.core.LinearOutSlowInEasing),
+                            ) { v, _ -> dragY = v }
+                            onDismiss()
+                        } else {
+                            androidx.compose.animation.core.animate(dragY, 0f, initialVelocity = velocity, animationSpec = androidx.compose.animation.core.spring(0.85f, 600f)) { v, _ -> dragY = v }
+                        }
+                    },
+                )
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .background(to)
                 .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, onClick = {}),
         ) {
             Column {
-                // つまみ。下へ引くと閉じる
+                // つまみ（引いて閉じるのは、シート全体の draggable が受け持つ）
                 Box(
-                    Modifier.fillMaxWidth().height(32.dp).pointerInput(Unit) {
-                        var drag = 0f
-                        detectVerticalDragGestures(onDragStart = { drag = 0f }, onDragEnd = { if (drag > 60.dp.toPx()) onDismiss() }) { _, dy -> drag += dy }
-                    },
+                    Modifier.fillMaxWidth().height(32.dp),
                     contentAlignment = Alignment.Center,
                 ) { Box(Modifier.size(width = 32.dp, height = 4.dp).clip(CircleShape).background(colors.onSurfaceVariant.copy(alpha = 0.4f))) }
                 StartSheetContent(subjects, pomodoro, initialSubjectId, onDismiss, onStart)
