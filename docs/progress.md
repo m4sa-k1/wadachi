@@ -2,7 +2,7 @@
 
 最終更新: 2026-12-19
 
-仕様（`docs/spec.md` v1.0）と画面デザイン（`design/canvas/`）は確定済み。ここからは実装。
+仕様（`docs/spec.md` v1.0）と画面デザイン（Claude Design のキャンバス。リポジトリの中の HTML の写しは 2026-12-20 に削除）は確定済み。ここからは実装。
 1つ終えたら `[x]` にして、気づいたことを下の「メモ」に書く。
 
 ## 0. 準備
@@ -123,6 +123,10 @@
   - 4言語（`docs/i18n.md`）: 文字はすべて strings.xml。言語は `i18n/AppLanguage.kt`。はじめての説明は1枚目が言語、「はじめの設定」は削除。設定の「見た目」に言語。
   - 見た目のテスト（`docs/screenshots.md`）。Robolectric と Roborazzi を testImplementation に追加。
   - ソースコードの行に GitHub のアイコン（`res/drawable-nodpi/github_icon.png`、白い背景）。
+- v0.1.8 のあと（main に入れたが、まだリリースしていない）:
+  - ウィジェットが古い値のまま残っていた: `provideGlance` で読んだ値を `provideContent` が抱えたままだったので、ウィジェットが開いているあいだに `updateAll` しても描き直されなかった。値は `snapshotFlow()` と `WidgetConfig.flow()` の流れで受け取る（計測中は1分ごと、ほかは5分ごとにも読み直す）。日付が変わる時刻に `WidgetTickReceiver` で描き直す（アプリが閉じていても）。
+  - ウィジェット設定画面: 開いたときに上から順に出る、大きさを変えるとプレビューの枠がバネで動き中身が入れ替わる、「ボタンに出す科目」の開け閉めと矢印の回転。
+  - デザインの HTML（`design/canvas/*.dc.html` 48個、`design/tools/sub/*.html` 6個）をユーザーの指示で削除。`canvas.json` とスクリプトは残した。
   - 記録を足す画面の「時間 TIME」を設計書 Edit.dc.html の大きさとそろえ方に。
   - 手で足した・直した記録で目標に届いたら、お祝いを出す（その記録の日で判定。お祝いした日と週は `celebrated_days`・`celebrated_weeks` に残す）。記録の画面では、目標に届いた日の見出しのボタンから、その日のお祝いをもう一度見られる。
   - お知らせ: アイコンを丸で囲まず控えめに。下のぼかしの帯（190dp）より上の 198dp に出す。

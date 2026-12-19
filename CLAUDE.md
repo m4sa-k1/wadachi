@@ -14,8 +14,7 @@
 
 1. `docs/spec.md` — 仕様書 v1.0。すべて **[確定]**。迷ったらここに従う。
 2. `docs/progress.md` — 実装の進み具合と次にやること。作業のたびに更新する。
-3. `design/canvas/` — 画面デザイン（Claude Design のキャンバスの写し）。
-4. `docs/branches.md` — ブランチとリリースの出し方。
+3. `docs/branches.md` — ブランチとリリースの出し方。
 
 ## 進め方の決まり
 
@@ -29,9 +28,9 @@
 ## 画面デザイン
 
 - 正本は Claude Design のキャンバス: https://claude.ai/artifact/BofnU98RBugTJd1E47J8q8 （slug `577f8060-11e3-46b8-9300-f0ab1002220b`）
-- `design/canvas/` は、その `project/` フォルダーの写し（`*.dc.html` と `canvas.json`）。キャンバスを変えたら、この写しも更新する。
+- 2026-12-20 にリポジトリの中のデザインの HTML（`design/canvas/*.dc.html`、`design/tools/sub/*.html`）は消した（ユーザーの指示）。デザインはキャンバスで見る。`design/canvas/canvas.json` と `design/tools/` のスクリプトは残っている。コードのコメントにある「設計書 〇〇.dc.html」は、キャンバスの同じ名前のボードのこと。
 - キャンバスへの反映: 最新の `canvas.json` を読み直してから、変えたファイルだけを patch で送る（ページ側が `canvas.json` を書き換えていることがある）。
-- `design/tools/` は、一部の画面を作ったスクリプト（ダーク版の色の置き換え、設定の下の画面、通知、Trail の週・年、タブレット）。今の `design/canvas/` の HTML が正本で、スクリプトは参考。再実行すると、手で直した分が消えることがあるので注意。
+- `design/tools/` は、一部の画面を作ったスクリプト（ダーク版の色の置き換え、設定の下の画面、通知、Trail の週・年、タブレット）。HTML は消したので、スクリプトは参考。再実行すると、手で直した分が消えることがあるので注意。
 - 色・形・文言の決まりは `docs/spec.md` の §5（とくに §5.3）にまとめてある。
 
 ## 技術の要点（詳しくは spec §7〜§9）
