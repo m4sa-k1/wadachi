@@ -2,7 +2,6 @@ package me.m4sak1.wadachi.ui.trail
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.using
 import me.m4sak1.wadachi.ui.common.Sym
 
 import androidx.compose.foundation.Canvas
@@ -249,10 +248,12 @@ fun TrailScreen(modifier: Modifier = Modifier, vm: TrailViewModel = hiltViewMode
 private fun periodTransform(from: Period, to: Period): androidx.compose.animation.ContentTransform {
     val sign = if (to.ordinal >= from.ordinal) 1 else -1
     val slide = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
-    return ((androidx.compose.animation.slideInHorizontally(slide) { sign * it / 8 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240, 60)) +
-        androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)), 0.96f)) togetherWith
-        (androidx.compose.animation.slideOutHorizontally(slide) { -sign * it / 8 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140))))
-        .using(androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.spring(0.85f, androidx.compose.animation.core.Spring.StiffnessMediumLow) })
+    return androidx.compose.animation.ContentTransform(
+        targetContentEnter = androidx.compose.animation.slideInHorizontally(slide) { sign * it / 8 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240, 60)) +
+            androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)), 0.96f),
+        initialContentExit = androidx.compose.animation.slideOutHorizontally(slide) { -sign * it / 8 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)),
+        sizeTransform = androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.spring(0.85f, androidx.compose.animation.core.Spring.StiffnessMediumLow) },
+    )
 }
 
 @Composable
