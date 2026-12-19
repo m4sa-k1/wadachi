@@ -10,6 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -288,27 +289,44 @@ private fun FilterRow(st: LogState, open: Boolean, onToggle: () -> Unit, onPick:
             Box {
             Row(
                 Modifier.height(48.dp).clip(if (open) CircleShape else RoundedCornerShape(10.dp, 24.dp, 24.dp, 10.dp))
-                    .background(if (!allOn) colors.primary else colors.surfaceContainerHigh)
+                    .background(if (!allOn) colors.primary else if (open) colors.primaryContainer else colors.surfaceContainerHigh)
                     .clickable(onClick = onToggle).padding(start = 22.dp, end = 14.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(selName ?: "科目", style = MaterialTheme.typography.labelLarge, color = if (!allOn) colors.onPrimary else colors.onSurface)
-                Icon(
-                    Sym.ExpandMore, null,
-                    Modifier.size(20.dp).rotate(if (open) 180f else 0f),
-                    tint = if (!allOn) colors.onPrimary else colors.onSurface,
-                )
+                val fg = if (!allOn) colors.onPrimary else if (open) colors.onPrimaryContainer else colors.onSurface
+                Text(selName ?: "科目", style = MaterialTheme.typography.labelLarge, color = fg)
+                val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, androidx.compose.animation.core.tween(200), label = "chevron")
+                Icon(Sym.ExpandMore, null, Modifier.size(20.dp).rotate(turn), tint = fg)
             }
-            if (open) androidx.compose.ui.window.Popup(
-                alignment = Alignment.BottomStart,
-                offset = androidx.compose.ui.unit.IntOffset(0, with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.roundToPx() }),
-                onDismissRequest = onToggle,
+            // 開く・閉じる動きのあいだも出しておくため、表示の状態を別に持つ
+            val menuState = androidx.compose.runtime.remember { androidx.compose.animation.core.MutableTransitionState(false) }
+            menuState.targetState = open
+            if (menuState.currentState || menuState.targetState) androidx.compose.ui.window.Popup(
+                popupPositionProvider = with(androidx.compose.ui.platform.LocalDensity.current) {
+                    val px = Triple(8.dp.roundToPx(), 16.dp.roundToPx(), 12.dp.roundToPx())
+                    androidx.compose.runtime.remember(px) { BelowAnchor(px.first, px.second, px.third) }
+                },
+                // 閉じる動きのあいだに外を押しても、開き直さない
+                onDismissRequest = { if (open) onToggle() },
                 properties = androidx.compose.ui.window.PopupProperties(focusable = true),
             ) {
-                // 浮かぶメニュー（デザインの LogMenu）。下の内容は動かさない
+                // 浮かぶメニュー（デザインの Log の科目メニュー）。ボタンのすぐ下に出し、下の内容は動かさない
+                androidx.compose.animation.AnimatedVisibility(
+                    visibleState = menuState,
+                    enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) +
+                        androidx.compose.animation.scaleIn(
+                            androidx.compose.animation.core.spring(0.8f, 600f), initialScale = 0.85f,
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f),
+                        ),
+                    exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) +
+                        androidx.compose.animation.scaleOut(
+                            androidx.compose.animation.core.tween(120), targetScale = 0.92f,
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f),
+                        ),
+                ) {
                 Column(
-                    Modifier.width(232.dp).heightIn(max = 440.dp)
-                        .shadow(10.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x333B0900), spotColor = Color(0x333B0900)),
+                    // 影が切れないよう、まわりに12dp の余白を取る（位置はその分ずらす）
+                    Modifier.padding(12.dp).width(232.dp).heightIn(max = 440.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     MenuBlock(
@@ -322,6 +340,7 @@ private fun FilterRow(st: LogState, open: Boolean, onToggle: () -> Unit, onPick:
                         st.filter, onPick,
                     )
                 }
+                }
             }
             }
         }
@@ -332,7 +351,16 @@ private fun FilterRow(st: LogState, open: Boolean, onToggle: () -> Unit, onPick:
 private fun MenuBlock(shape: RoundedCornerShape, items: List<Pair<Triple<String, String, Color>, Long>>, selected: String?, onPick: (String?) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     if (items.isEmpty()) return
-    Column(modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    // 設計書は drop-shadow(0 6px 16px rgba(59,9,0,.16))。同じ色の記録の上に重なるので、影と細い縁で見分けられるようにする
+    val shadowColor = Color(0xFF3B0900)
+    Column(
+        modifier.fillMaxWidth()
+            .shadow(12.dp, shape, ambientColor = shadowColor, spotColor = shadowColor)
+            .clip(shape).background(colors.surfaceContainerLow)
+            .border(1.dp, colors.outline.copy(alpha = 0.16f), shape)
+            .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         items.forEach { (info, sec) ->
             val (key, name, color) = info
             val on = key == selected
@@ -375,5 +403,32 @@ private fun EmptyState(onStart: () -> Unit, onAdd: () -> Unit) {
                 Icon(Sym.Edit, null, Modifier.size(18.dp)); Text("手で足す", Modifier.padding(start = 8.dp))
             }
         }
+    }
+}
+
+/**
+ * ボタン（親）のすぐ下に出す。下に入りきらなければ上に出し、どちらも入らなければ画面の中に収める。
+ * 中身のまわりの影の余白（[insetPx]）の分だけ、位置をずらす。
+ */
+private class BelowAnchor(private val gapPx: Int, private val marginPx: Int, private val insetPx: Int) : androidx.compose.ui.window.PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: androidx.compose.ui.unit.IntRect,
+        windowSize: androidx.compose.ui.unit.IntSize,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        popupContentSize: androidx.compose.ui.unit.IntSize,
+    ): androidx.compose.ui.unit.IntOffset {
+        val w = popupContentSize.width
+        val h = popupContentSize.height
+        val minX = marginPx - insetPx
+        val maxX = (windowSize.width - w + insetPx - marginPx).coerceAtLeast(minX)
+        val x = (anchorBounds.left - insetPx).coerceIn(minX, maxX)
+        val below = anchorBounds.bottom + gapPx - insetPx
+        val above = anchorBounds.top - gapPx - h + insetPx
+        val y = when {
+            below + h - insetPx <= windowSize.height - marginPx -> below
+            above + insetPx >= marginPx -> above
+            else -> (windowSize.height - marginPx - h + insetPx).coerceAtLeast(marginPx - insetPx)
+        }
+        return androidx.compose.ui.unit.IntOffset(x, y)
     }
 }
