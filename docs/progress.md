@@ -68,7 +68,6 @@
 - 開始シートの広がり（FAB から広がる）、計測画面の円（波とクッキー）、計測中の FAB は「計測画面を開き直す」、通知から計測画面を開く、終了ダイアログの作り直し、「記録しました」の表示。spec §11 の 34〜38。
 - 記録の並び（Home はつながりを直した）と、記録の左の四角に記録のしかたのアイコン（ポモドーロ=timer、ストップウォッチ=schedule、手入力=edit）、ポモドーロのセット数の表示（`ui/common/SessionBadge.kt`）。
 - Log の科目メニューを、下の内容を動かさない浮かぶメニューに（`LogScreen.kt` の `FilterRow` の Popup）。
-- ウィジェットの「1h 01m」を、設計書の大きさ（数字大・単位小）に（`WadachiWidgets.kt` の `HeroHm`）。
 - Home の目標の波を遅く（`waveSpeed = 10.dp`）。
 - 画面の上下の帯をなくし、内容を状態バー・ナビバーの下まで流すように（`ui/common/Insets.kt` の `barsPadding`・`topInset`・`bottomInset`。root では横の insets だけを避ける。Log は見出しが固定なので、見出しを状態バーの分だけ下げる）。計測画面・はじめての説明はこれまでどおり。実機未確認。
 - 下のナビの後ろのぼかしの帯（設計書 `Main.dc.html` の `.pb`）。高さ190dp、下へ向かうほど強くぼかす（Haze 2.3.0。ぼかしは別モジュールなので `haze-blur` を依存に足した）。Home・Log・Trail のタブで、下のナビがある幅のときだけ。`WadachiRoot.kt` の `BottomBlurBand`。実機未確認。
@@ -90,6 +89,13 @@
   - お知らせ: はらう動きを指にそのまま付いていく形にし、離した速さを引き継いで抜ける。影をやめ、細い縁で見分ける。
   - 科目の並べ替え: 持ち上げた行の影を、角の丸い形どおりに出す（四角い影が出ていた）。
   - 計測開始シート: シートのどこを下へ引いても、指に付いて下がり、離すと閉じるか戻る。
+- ウィジェットの作り直し（ブランチ `feature/widgets` → dev。未リリース・実機未確認。spec §11 の 45〜46）:
+  - 小・中・大と計測中を、設計書 `design/canvas/WidgetCard.dc.html` の色（背景4種）・余白（小18dp、中大16dp、クッキー34dp）・角（28dp、丸み大は小がまん丸で中大56dp）・文字の大きさ（数字32/40sp、単位15/18sp）で描き直した（`widget/WadachiWidgets.kt` の `WidgetContent`）。
+  - 右の列は幅150dp。待機中はつながった科目ボタン3つ（再生アイコン・科目名・色の点）、計測中は「一時停止」（テラコッタ）と「終了」を 3:2 で。四隅で丸みが違うボタンは Glance の角丸で描けないので、形の drawable（`widget_btn_*`）を敷いて色を塗る。
+  - ロゴ・波線（進んだぶんは波、残りは平ら）・ポモドーロのセット・轍（7列5行、今日は丸、先の日は点線）・クッキー形は端末で画像にする（`WidgetImages.kt`）。幅に合わせるため `SizeMode.Exact`。
+  - 計測中の時間は spec どおり分単位（「18m」「1h 05m」）。設計書の「18:42」の秒は出さない。
+  - 選ぶ画面のプレビュー: Android 12 以上は `widget_*_info.xml` の `android:previewLayout`（`layout/widget_preview_*.xml`、設計書の見本の値）。Android 15 以上は Glance の生成プレビュー（`providePreview` と、起動時の `GlanceAppWidgetManager.setWidgetPreviews`。1時間に2回ほどの制限があるので、アプリの版ごとに1回だけ。`WidgetUpdater.publishPreviews`）。`previewLayout` は生成用スクリプトなしの手書き相当の XML なので、見た目を変えたらこの XML も直す。
+  - 設定画面（`WidgetConfigActivity.kt`）: 上のプレビューを本物と同じ Glance の描き方（`GlanceAppWidget.compose` で RemoteViews を作って表示）にした。設計書 `WidgetConfig.dc.html` どおり「プレビュー」（大きさ・表示の例）、「表示する内容」、「ボタンに出す科目」、「見た目」（背景の濃さは 25/50/75/100% のつながったボタン）、下に「ウィジェットを保存する」。
 
 **起動画面（12b2d1a で push 済み）**
 - 起動画面の動きを、デザイン（`design/canvas/Splash.dc.html`）の時間軸に合わせて作り直した（`ui/splash/SplashOverlay.kt`）。クッキーの回りながらのはね、轍が奥から敷かれて一瞬つぶれて戻る、全体のふくらみ、wadachi の現れ方。ビルドは通ったが、実機では未確認。
