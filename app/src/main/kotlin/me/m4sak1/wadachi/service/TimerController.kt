@@ -136,7 +136,7 @@ class TimerController @Inject constructor(
             val t = _state.value ?: return@launch
             finish(save = t.focusMs(now()) >= 60_000L)
             // アプリを閉じているときは、通知でお祝いを知らせる
-            celebration.pending.value?.let { TimerNotifier(context) { "" }.goalReached(it.kind == GoalKind.DAILY) }
+            celebration.pending.value?.let { TimerNotifier(context) { "" }.goalReached(it) }
         }
     }
 

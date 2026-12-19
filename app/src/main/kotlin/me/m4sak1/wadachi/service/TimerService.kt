@@ -79,7 +79,7 @@ class TimerService : Service() {
                         notifier.phaseChanged(e.timer, s.pomodoro.sound, s.vibration)
                         if (s.vibration) vibrate()
                     }
-                    TimerEvent.Overrun -> notifier.overrun(s.overrunCheckHours)
+                    TimerEvent.Overrun -> notifier.overrun(s.overrunCheckHours, controller.state.value?.subjectId)
                 }
             }
         }
