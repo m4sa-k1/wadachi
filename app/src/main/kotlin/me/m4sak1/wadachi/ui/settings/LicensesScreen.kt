@@ -103,12 +103,17 @@ fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     }
     BackHandler(open != null) { open = null }
 
-    val rows = remember(libraries) {
+    val tApp = stringResource(R.string.lic_app)
+    val tLibs = stringResource(R.string.lic_libs, libraries.size)
+    val tRefs = stringResource(R.string.lic_refs)
+    val tFonts = stringResource(R.string.lic_fonts)
+    val unreadable = stringResource(R.string.lic_unreadable)
+    val rows = remember(libraries, tApp) {
         listOf(
-            context.getString(R.string.lic_app) to appGroup,
-            context.getString(R.string.lic_libs, libraries.size) to libraries,
-            context.getString(R.string.lic_refs) to references,
-            context.getString(R.string.lic_fonts) to fonts,
+            tApp to appGroup,
+            tLibs to libraries,
+            tRefs to references,
+            tFonts to fonts,
         ).filter { it.second.isNotEmpty() }.flatMap { (title, list) ->
             listOf<LicenseRow>(LicenseRow.Title(title)) + list.mapIndexed { i, l -> LicenseRow.Item(l, i, list.size) }
         }
@@ -128,7 +133,7 @@ fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         if (current != null) {
             val text = remember(current) {
                 current.text ?: runCatching { context.assets.open("licenses/${current.file}").bufferedReader().use { it.readText() } }
-                    .getOrDefault(context.getString(R.string.lic_unreadable))
+                    .getOrDefault(unreadable)
             }
             LazyColumn(
                 Modifier.fillMaxSize(),
