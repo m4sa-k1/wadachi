@@ -95,7 +95,7 @@ fun RotaryDial(
                             target,
                             androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = androidx.compose.animation.core.Spring.StiffnessVeryLow),
                             initialVelocity = velocity,
-                        ) { set(value.coerceIn(lo, hi).roundToInt()) }
+                        ) { set(this.value.coerceIn(lo, hi).roundToInt()) }
                         set(target.roundToInt())
                         } finally { settling = false }
                     }

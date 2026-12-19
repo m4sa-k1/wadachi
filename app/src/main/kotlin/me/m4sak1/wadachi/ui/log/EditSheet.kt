@@ -254,7 +254,6 @@ fun TimeDialog(title: String, initial: Int, onDismiss: () -> Unit, onOk: (Int) -
                         containerColor = colors.surfaceContainerHigh,
                         periodSelectorSelectedContainerColor = colors.tertiaryContainer,
                         timeSelectorSelectedContainerColor = colors.primaryContainer,
-                        timeSelectorUnselectedContainerColor = colors.surfaceContainerHighest,
                     ),
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {

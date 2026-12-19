@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.imageResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.m4sak1.wadachi.BuildConfig
@@ -140,7 +141,7 @@ fun SettingsScreen(
                                 icon = {
                                     val a = it.avatar
                                     if (a != null) androidx.compose.foundation.Image(
-                                        androidx.compose.ui.res.painterResource(a), null,
+                                        androidx.compose.ui.graphics.ImageBitmap.imageResource(a), null,
                                         Modifier.size(40.dp),
                                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                                         // ドット絵なので、ぼかさずに拡大・縮小する
