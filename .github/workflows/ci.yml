@@ -10,6 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: リリース文があるか確かめる
+        # まだ出していない版なら、docs/releases/v<版>.md が無いと失敗する（main への反映を止める）
+        run: bash .github/scripts/release-info.sh
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
