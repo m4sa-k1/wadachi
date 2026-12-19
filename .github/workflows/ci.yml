@@ -32,6 +32,22 @@ jobs:
           else
             echo "::warning::ライセンス一覧（$f）が作られていません"
           fi
+      - name: 失敗したテストの中身
+        if: failure()
+        run: |
+          for f in app/build/test-results/testDebugUnitTest/*.xml; do
+            grep -q "<failure" "$f" && sed -n '/<failure/,/<\/failure>/p' "$f" | head -40
+          done || true
+      - name: 見た目の画像をログに出す
+        # 画像の保存先（artifact）を開けない環境からも見られるよう、PNG を base64 でログに出す
+        if: always()
+        run: |
+          for f in app/build/outputs/screenshots/*.png; do
+            [ -f "$f" ] || continue
+            echo "SHOT-BEGIN $(basename "$f")"
+            base64 -w 76 "$f"
+            echo "SHOT-END"
+          done
       - name: 見た目の画像を保存する
         uses: actions/upload-artifact@v4
         if: always()
