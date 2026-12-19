@@ -222,7 +222,7 @@ fun TimerScreen(
             val todayText = hmText(todaySavedSec + timer.focusMs(now) / 1000)
             Text(
                 androidx.compose.ui.text.buildAnnotatedString {
-                    if (pomodoro) append(nextText(timer)).append(" · ")
+                    if (pomodoro) { append(nextText(timer)); append(" · ") }
                     append("今日の合計 ")
                     pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = colors.onSurface))
                     append(todayText)

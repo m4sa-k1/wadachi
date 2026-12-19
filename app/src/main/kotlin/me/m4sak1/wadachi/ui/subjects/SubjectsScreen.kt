@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -101,6 +102,11 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
                     var dragDy by remember { mutableFloatStateOf(0f) }
                     var rowPx by remember { mutableFloatStateOf(0f) }
                     val gapPx = with(androidx.compose.ui.platform.LocalDensity.current) { 2.dp.toPx() }
+                    // 並べ替えで押しのけられた行と、離した行は、元の場所からなめらかに動く
+                    val scope = androidx.compose.runtime.rememberCoroutineScope()
+                    val shifts = remember { mutableMapOf<String, androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>>() }
+                    fun shiftOf(id: String) = shifts.getOrPut(id) { androidx.compose.animation.core.Animatable(0f) }
+                    val settle = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.85f, stiffness = 600f)
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         local.forEachIndexed { i, r ->
                             androidx.compose.runtime.key(r.subject.id) {
@@ -110,7 +116,12 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
                                     modifier = Modifier
                                         .onGloballyPositioned { if (rowPx == 0f) rowPx = it.size.height.toFloat() }
                                         .zIndex(if (dragging) 1f else 0f)
-                                        .graphicsLayer { translationY = if (dragging) dragDy else 0f; shadowElevation = if (dragging) 12f else 0f }
+                                        .graphicsLayer {
+                                            translationY = if (dragging) dragDy else shiftOf(r.subject.id).value
+                                            shadowElevation = if (dragging) 12f else 0f
+                                            val lift = if (dragging) 1.02f else 1f
+                                            scaleX = lift; scaleY = lift
+                                        }
                                         .semantics {
                                             customActions = listOf(
                                                 CustomAccessibilityAction("上へ") { vm.move(r.subject.id, -1); true },
@@ -136,12 +147,25 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
                                                             if (step > 0f && idx >= 0) {
                                                                 val target = (idx + (dragDy / step).roundToInt()).coerceIn(0, local.lastIndex)
                                                                 if (target != idx) {
+                                                                    // 押しのけられる行: 元の位置から始めて、新しい位置へ動かす
+                                                                    val dir = if (target > idx) 1 else -1
+                                                                    val moved = if (dir > 0) local.subList(idx + 1, target + 1) else local.subList(target, idx)
+                                                                    moved.map { it.subject.id }.forEach { id ->
+                                                                        val a = shiftOf(id)
+                                                                        scope.launch { a.snapTo(a.value + dir * step); a.animateTo(0f, settle) }
+                                                                    }
                                                                     local = local.toMutableList().also { it.add(target, it.removeAt(idx)) }
                                                                     dragDy -= (target - idx) * step
                                                                 }
                                                             }
                                                         },
-                                                        onDragEnd = { vm.reorder(local.map { it.subject.id }); dragId = null; dragDy = 0f },
+                                                        onDragEnd = {
+                                                            // 離した行は、指の位置から並びの位置へ吸い付く
+                                                            val id = r.subject.id; val from = dragDy
+                                                            val a = shiftOf(id)
+                                                            scope.launch { a.snapTo(from); dragId = null; dragDy = 0f; a.animateTo(0f, settle) }
+                                                            vm.reorder(local.map { it.subject.id })
+                                                        },
                                                         onDragCancel = { dragId = null; dragDy = 0f; local = st.active },
                                                     )
                                                 },

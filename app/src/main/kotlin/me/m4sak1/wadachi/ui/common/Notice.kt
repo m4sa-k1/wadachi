@@ -32,6 +32,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.customActions
+import kotlinx.coroutines.launch
 
 /** お知らせの中身。標準の Snackbar の内容に、左のアイコンを足したもの。 */
 class NoticeVisuals(
@@ -53,15 +60,39 @@ fun NoticeHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
     SnackbarHost(state, modifier) { Notice(it) }
 }
 
-/** アプリのお知らせの見た目。角丸の明るい面に、丸いアイコンと文言、右に丸いボタン。 */
+/** アプリのお知らせの見た目。角丸の明るい面に、丸いアイコンと文言、右に丸いボタン。左右にはらうと消える。 */
 @Composable
 private fun Notice(data: SnackbarData) {
     val colors = MaterialTheme.colorScheme
     val v = data.visuals
     val icon = (v as? NoticeVisuals)?.icon ?: Sym.Info
     val shape = RoundedCornerShape(24.dp)
+    // 指で左右にはらうと消える。少しだけ動かして離したときは、元の位置へ戻る
+    val offset = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var width by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(1) }
+    val drag = androidx.compose.foundation.gestures.rememberDraggableState { d -> scope.launch { offset.snapTo(offset.value + d) } }
     Row(
         Modifier.widthIn(max = 560.dp).fillMaxWidth().heightIn(min = 56.dp)
+            .onSizeChanged { width = it.width.coerceAtLeast(1) }
+            .graphicsLayer {
+                translationX = offset.value
+                alpha = 1f - (kotlin.math.abs(offset.value) / width).coerceIn(0f, 1f) * 0.9f
+            }
+            .draggable(
+                drag, androidx.compose.foundation.gestures.Orientation.Horizontal,
+                onDragStopped = { velocity ->
+                    val far = kotlin.math.abs(offset.value) > width * 0.3f || kotlin.math.abs(velocity) > 1200f
+                    if (far) {
+                        val dir = if (offset.value + velocity * 0.05f >= 0f) 1f else -1f
+                        offset.animateTo(dir * width * 1.1f, androidx.compose.animation.core.tween(160))
+                        data.dismiss()
+                    } else {
+                        offset.animateTo(0f, androidx.compose.animation.core.spring(0.8f, 500f))
+                    }
+                },
+            )
+            .semantics { customActions = listOf(androidx.compose.ui.semantics.CustomAccessibilityAction("閉じる") { data.dismiss(); true }) }
             .shadow(6.dp, shape).clip(shape).background(colors.primaryContainer)
             .semantics { liveRegion = LiveRegionMode.Polite }
             .padding(start = 10.dp, end = if (v.actionLabel != null) 8.dp else 20.dp, top = 8.dp, bottom = 8.dp),
