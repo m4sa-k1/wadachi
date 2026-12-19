@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">返回</string>
+    <string name="goal_reached_daily">今日目标已达成</string>
+    <string name="goal_reached_weekly">本周目标已达成</string>
+    <string name="lang_system">跟随系统</string>
+    <string name="lang_system_sub">使用手机的语言显示</string>
+    <string name="onb_begin">开始使用</string>
+    <string name="onb_demo_goal_left">距离 3h 目标还差 30m</string>
+    <string name="onb_demo_start">开始数学 25 分钟</string>
+    <string name="onb_goal_body">达到每日目标时会为你庆祝。可以做成图片分享到 Instagram 快拍或 X。</string>
+    <string name="onb_goal_title">达成目标</string>
+    <string name="onb_lang_body">应用使用的语言。之后可以随时在设置中更改。</string>
+    <string name="onb_lang_title">选择语言</string>
+    <string name="onb_next">下一步</string>
+    <string name="onb_skip">跳过</string>
+    <string name="onb_start_body">点右下角的 ▶，选择科目即可。可以用秒表或番茄钟计时。</string>
+    <string name="onb_start_title">点 ▶ 开始学习</string>
+    <string name="onb_trail_body">学习过的日子格子会变深。坚持的日子会变成一眼就能看出的车辙。每周休息一天也没关系。</string>
+    <string name="onb_trail_title">学习化作车辙</string>
+    <string name="onb_welcome_body">让每天的学习像车辙（wadachi）一样不断累积的应用。先来看看怎么使用吧。</string>
+    <string name="onb_welcome_title">欢迎使用 wadachi</string>
+    <string name="pomodoro">番茄钟</string>
+    <string name="rest_short">休</string>
+    <string name="start_studying">开始学习</string>
+    <string name="stopwatch">秒表</string>
+    <string name="streak_days">连续 %1$d 天</string>
+    <string name="subj_english">英语</string>
+    <string name="subj_math">数学</string>
+    <string name="subj_physics">物理</string>
+    <string name="today">今天</string>
+    <string name="widget_large_desc">在中号小组件的基础上加上车辙和连续记录</string>
+    <string name="widget_medium_desc">今日总计以及按科目立即开始计时的按钮</string>
+    <string name="widget_small_desc">今日总计与目标进度</string>
+    <string name="yesterday">昨天</string>
+</resources>

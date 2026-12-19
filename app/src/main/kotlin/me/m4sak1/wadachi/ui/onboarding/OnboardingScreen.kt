@@ -88,102 +88,63 @@ import me.m4sak1.wadachi.data.settings.SettingsRepository
 import me.m4sak1.wadachi.ui.common.GroupTitle
 import me.m4sak1.wadachi.ui.common.SettingRow
 import me.m4sak1.wadachi.ui.common.groupShape
-import me.m4sak1.wadachi.ui.settings.GoalScreen
-import me.m4sak1.wadachi.ui.settings.RemindersScreen
 import me.m4sak1.wadachi.ui.theme.SubjectColors
 import me.m4sak1.wadachi.ui.theme.WadachiTheme
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import me.m4sak1.wadachi.R
+import me.m4sak1.wadachi.i18n.AppLanguage
+import me.m4sak1.wadachi.i18n.LanguageList
 
 @HiltViewModel
 class OnboardingViewModel @Inject constructor(
     private val settings: SettingsRepository,
-    private val subjects: SubjectRepository,
-    goals: GoalRepository,
-    reminders: ReminderRepository,
 ) : ViewModel() {
     /** 設定を読み終えるまでは null。 */
     val done: StateFlow<Boolean?> =
         settings.settings.map<_, Boolean?> { it.onboardingDone }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val goalMinutes: StateFlow<Int> = goals.goals.map { it.dailyMinutes }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 180)
-    val reminderLabel: StateFlow<String> = reminders.all
-        .map { l -> l.firstOrNull { it.enabled }?.let { "%d:%02d".format(it.minuteOfDay / 60, it.minuteOfDay % 60) } ?: "なし" }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
 
-    /** 選んだ科目を足して、説明を終える。同じ名前の科目が既にあれば足さない。 */
-    fun finish(names: List<String>, onDone: () -> Unit) {
+    /** 説明を終える。科目・目標・通知は、あとから設定で決める。 */
+    fun finish(onDone: () -> Unit) {
         viewModelScope.launch {
-            val existing = subjects.active.first().map { it.name }.toSet()
-            val keys = SubjectColors.presets.map { it.key }
-            names.filter { it !in existing }.forEachIndexed { i, n ->
-                subjects.add(n, keys[(existing.size + i) % keys.size])
-            }
             settings.update { it.copy(onboardingDone = true) }
             onDone()
         }
     }
 }
 
-private class Page(val title: String, val label: String, val body: String, val bg: @Composable () -> Color, val shape: List<Int>)
+private class Page(@StringRes val title: Int, val label: String, @StringRes val body: Int, val bg: @Composable () -> Color, val shape: List<Int>)
 
 private val pages = listOf(
-    Page("wadachi へようこそ", "WELCOME", "毎日の勉強が、轍（わだち）のように積み重なっていくアプリです。まずは使い方を見てみましょう。", { MaterialTheme.colorScheme.primaryContainer }, listOf(200, 200, 48, 48)),
-    Page("▶ で勉強を始める", "START", "右下の ▶ を押して、科目を選ぶだけ。ストップウォッチとポモドーロのどちらでも計れます。", { MaterialTheme.colorScheme.surfaceContainer }, listOf(48, 48, 48, 48)),
-    Page("勉強が轍になる", "TRAIL", "勉強した日はマスが濃くなります。続けた日々が、ひと目で分かる轍になります。週に1日はお休みしても大丈夫です。", { MaterialTheme.colorScheme.primaryContainer }, listOf(48, 48, 120, 120)),
-    Page("目標を達成しよう", "GOAL", "1日の目標に届いたらお祝いします。画像にして、Instagram のストーリーや X に共有できます。", { MaterialTheme.colorScheme.surfaceContainer }, listOf(48, 48, 160, 160)),
-    Page("はじめの設定", "SETUP", "あとから設定でいつでも変えられます。", { MaterialTheme.colorScheme.background }, listOf(0, 0, 0, 0)),
+    Page(R.string.onb_lang_title, "LANGUAGE", R.string.onb_lang_body, { MaterialTheme.colorScheme.background }, listOf(0, 0, 0, 0)),
+    Page(R.string.onb_welcome_title, "WELCOME", R.string.onb_welcome_body, { MaterialTheme.colorScheme.primaryContainer }, listOf(200, 200, 48, 48)),
+    Page(R.string.onb_start_title, "START", R.string.onb_start_body, { MaterialTheme.colorScheme.surfaceContainer }, listOf(48, 48, 48, 48)),
+    Page(R.string.onb_trail_title, "TRAIL", R.string.onb_trail_body, { MaterialTheme.colorScheme.primaryContainer }, listOf(48, 48, 120, 120)),
+    Page(R.string.onb_goal_title, "GOAL", R.string.onb_goal_body, { MaterialTheme.colorScheme.surfaceContainer }, listOf(48, 48, 160, 160)),
 )
 
-private val subjectCandidates = listOf("数学", "英語", "国語", "物理", "化学", "生物")
-
-private enum class Sub { NONE, GOAL, REMINDERS }
-
-/** はじめての説明（docs/spec.md §5.3）。5枚。動きは「動きを減らす」がオンなら止める。 */
-@OptIn(ExperimentalLayoutApi::class)
+/** はじめての説明（docs/spec.md §5.3）。1枚目で言語を選び、続く4枚で使い方を見せる。動きは「動きを減らす」がオンなら止める。 */
 @Composable
 fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier, vm: OnboardingViewModel = hiltViewModel()) {
     var step by rememberSaveable { mutableStateOf(0) }
-    var sub by rememberSaveable { mutableStateOf(Sub.NONE) }
-    var picked by rememberSaveable { mutableStateOf(listOf("数学", "英語")) }
-    var custom by rememberSaveable { mutableStateOf(listOf<String>()) }
-    var adding by rememberSaveable { mutableStateOf(false) }
-    var newName by rememberSaveable { mutableStateOf("") }
     val colors = MaterialTheme.colorScheme
-    val goalMinutes by vm.goalMinutes.collectAsStateWithLifecycle()
-    val reminder by vm.reminderLabel.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val last = step == pages.lastIndex
+    val language = step == 0
+    var lang by remember { mutableStateOf(AppLanguage.current(context)) }
 
-    BackHandler { if (sub != Sub.NONE) sub = Sub.NONE else if (step > 0) step-- }
-
-    when (sub) {
-        Sub.GOAL -> { GoalScreen(onBack = { sub = Sub.NONE }, modifier = modifier); return }
-        Sub.REMINDERS -> { RemindersScreen(onBack = { sub = Sub.NONE }, modifier = modifier); return }
-        Sub.NONE -> Unit
-    }
-
-    if (adding) androidx.compose.material3.AlertDialog(
-        onDismissRequest = { adding = false },
-        title = { Text("科目を追加") },
-        text = { androidx.compose.material3.OutlinedTextField(newName, { newName = it.take(20) }, label = { Text("科目の名前") }, singleLine = true) },
-        confirmButton = {
-            TextButton({
-                val n = newName.trim()
-                if (n.isNotEmpty() && n !in subjectCandidates && n !in custom) { custom = custom + n; picked = picked + n }
-                else if (n in subjectCandidates && n !in picked) picked = picked + n
-                adding = false
-            }) { Text("追加する") }
-        },
-        dismissButton = { TextButton({ adding = false }) { Text("やめる") } },
-    )
+    BackHandler(enabled = step > 0) { step-- }
 
     Column(modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth().height(48.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             if (step > 0) IconButton(
                 { step-- }, Modifier.size(48.dp),
                 colors = IconButtonDefaults.iconButtonColors(containerColor = colors.surfaceContainer, contentColor = colors.onSurface),
-            ) { Icon(Sym.ArrowBack, "戻る") } else Box(Modifier.size(48.dp))
-            if (!last) TextButton({ step = pages.lastIndex }) { Text("スキップ") }
+            ) { Icon(Sym.ArrowBack, stringResource(R.string.back)) } else Box(Modifier.size(48.dp))
+            if (!last && !language) TextButton({ step = pages.lastIndex }) { Text(stringResource(R.string.onb_skip)) }
         }
 
-        if (!last) {
+        if (!language) {
             val p = pages[step]
             val bg by animateColorAsState(p.bg(), spring(stiffness = Spring.StiffnessLow), label = "stageBg")
             val tl by animateDpAsState(p.shape[0].dp, spring(0.6f, Spring.StiffnessLow), label = "tl")
@@ -195,84 +156,28 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier, vm: 
                 contentAlignment = Alignment.Center,
             ) {
                 when (step) {
-                    0 -> Welcome()
-                    1 -> StartDemo()
-                    2 -> TrailDemo()
+                    1 -> Welcome()
+                    2 -> StartDemo()
+                    3 -> TrailDemo()
                     else -> GoalDemo()
                 }
             }
         }
 
         Column(
-            Modifier.then(if (last) Modifier.weight(1f).verticalScroll(rememberScrollState()) else Modifier).padding(top = 20.dp),
+            Modifier.then(if (language) Modifier.weight(1f).verticalScroll(rememberScrollState()) else Modifier).padding(top = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(Modifier.padding(horizontal = 4.dp)) {
-                Text(pages[step].title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold))
+                Text(stringResource(pages[step].title), style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold))
                 Text(pages[step].label, style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
             }
-            Text(pages[step].body, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
-            if (last) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    GroupTitle("勉強")
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        SettingRow(
-                            groupShape(0, 2).let { RoundedCornerShape(20.dp, 20.dp, 4.dp, 4.dp) },
-                            { Icon(Sym.Book, null, tint = colors.onPrimaryContainer) },
-                            "科目", "勉強する科目を選ぶ",
-                            trailing = { Text("${picked.size}件", style = MaterialTheme.typography.labelLarge) },
-                        )
-                        FlowRow(
-                            Modifier.fillMaxWidth().background(colors.surfaceContainerLow).padding(start = 66.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            (subjectCandidates + custom).forEachIndexed { i, name ->
-                                val on = name in picked
-                                val radius by animateDpAsState(if (on) 12.dp else 20.dp, label = "chip")
-                                Row(
-                                    Modifier.height(40.dp).clip(RoundedCornerShape(radius))
-                                        .background(if (on) colors.primaryContainer else colors.surfaceContainerHigh)
-                                        .clickable { picked = if (on) picked - name else picked + name }
-                                        .padding(horizontal = 16.dp),
-                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Box(Modifier.size(12.dp).clip(CircleShape).background(SubjectColors.color(SubjectColors.presets[i % SubjectColors.presets.size].key, false)))
-                                    Text(name, style = MaterialTheme.typography.labelLarge, color = if (on) colors.onPrimaryContainer else colors.onSurface)
-                                }
-                            }
-                            Row(
-                                Modifier.height(40.dp).clip(CircleShape).clickable { newName = ""; adding = true }.padding(horizontal = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(Sym.Add, null, Modifier.size(18.dp), tint = colors.primary)
-                                Text("追加", style = MaterialTheme.typography.labelLarge, color = colors.primary)
-                            }
-                        }
-                                        SettingRow(
-                            RoundedCornerShape(4.dp, 4.dp, 20.dp, 20.dp),
-                            { Icon(Sym.Flag, null, tint = colors.onPrimaryContainer) },
-                            "目標", "1日の目標時間", onClick = { sub = Sub.GOAL },
-                            trailing = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("${goalMinutes / 60}h" + if (goalMinutes % 60 != 0) " ${goalMinutes % 60}m" else "", style = MaterialTheme.typography.labelLarge)
-                                    Icon(Sym.ChevronRight, null, tint = colors.onSurfaceVariant)
-                                }
-                            },
-                        )
-                    }
-                    GroupTitle("通知")
-                    SettingRow(
-                        RoundedCornerShape(20.dp),
-                        { Icon(Sym.Notifications, null, tint = colors.onPrimaryContainer) },
-                        "リマインダー", "目標を達成した日は通知しない", onClick = { sub = Sub.REMINDERS },
-                        trailing = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(reminder, style = MaterialTheme.typography.labelLarge)
-                                Icon(Sym.ChevronRight, null, tint = colors.onSurfaceVariant)
-                            }
-                        },
-                    )
-                }
+            Text(stringResource(pages[step].body), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+            if (language) {
+                LanguageList(lang, { t ->
+                    lang = t
+                    AppLanguage.set(context, t, context.findActivity())
+                }, Modifier.padding(top = 8.dp))
             }
         }
 
@@ -287,14 +192,20 @@ fun OnboardingScreen(onFinished: () -> Unit, modifier: Modifier = Modifier, vm: 
                 }
             }
             Button(
-                onClick = { if (last) vm.finish(picked, onFinished) else step++ },
+                onClick = { if (last) vm.finish(onFinished) else step++ },
                 modifier = Modifier.fillMaxWidth().height(60.dp),
             ) {
-                Text(if (last) "はじめる" else "次へ", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(if (last) R.string.onb_begin else R.string.onb_next), style = MaterialTheme.typography.titleMedium)
                 Icon(if (last) Sym.Check else Sym.ArrowForward, null, Modifier.padding(start = 8.dp))
             }
         }
     }
+}
+
+private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 /** 動きを減らす設定（アニメーションの倍率が 0）のときは、動かさず完成した形を見せる。 */
@@ -414,7 +325,7 @@ private fun StartDemo() {
                         drawLine(colors.surfaceContainerHighest, androidx.compose.ui.geometry.Offset(split + 10.dp.toPx(), mid), androidx.compose.ui.geometry.Offset(size.width - stroke, mid), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
                     }
                     Row(Modifier.padding(top = 6.dp).width(354.dp)) {
-                        Text("目標 3h まで、あと 30m", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                        Text(stringResource(R.string.onb_demo_goal_left), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                         Text("83%", style = WadachiTheme.text.eyebrow.copy(fontSize = 13.sp), color = colors.onSurfaceVariant)
                     }
                 }
@@ -448,11 +359,11 @@ private fun StartDemo() {
                 ) {
                     Box(Modifier.align(Alignment.CenterHorizontally).size(32.dp, 4.dp).clip(CircleShape).background(colors.outline))
                     Column(Modifier.padding(horizontal = 4.dp)) {
-                        Text("勉強を始める", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, lineHeight = 34.sp))
+                        Text(stringResource(R.string.start_studying), style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, lineHeight = 34.sp))
                         Text("START", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("数学" to 0xFFA8330F, "英語" to 0xFF2C6765, "物理" to 0xFF7A4E8F).forEachIndexed { i, (name, c) ->
+                        listOf(stringResource(R.string.subj_math) to 0xFFA8330F, stringResource(R.string.subj_english) to 0xFF2C6765, stringResource(R.string.subj_physics) to 0xFF7A4E8F).forEachIndexed { i, (name, c) ->
                             val on = i == 0
                             Row(
                                 Modifier.height(40.dp).clip(if (on) RoundedCornerShape(12.dp) else CircleShape)
@@ -474,14 +385,14 @@ private fun StartDemo() {
                             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(Sym.Timer, null, Modifier.size(20.dp))
-                            Text("ストップウォッチ", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(R.string.stopwatch), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge)
                         }
                         Box(Modifier.weight(1f).height(48.dp).clip(CircleShape).background(colors.primary), contentAlignment = Alignment.Center) {
-                            Text("ポモドーロ", style = MaterialTheme.typography.labelLarge, color = colors.onPrimary)
+                            Text(stringResource(R.string.pomodoro), style = MaterialTheme.typography.labelLarge, color = colors.onPrimary)
                         }
                     }
                     Box(Modifier.fillMaxWidth().height(56.dp).clip(CircleShape).background(colors.primary), contentAlignment = Alignment.Center) {
-                        Text("数学を 25分 始める", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.onPrimary)
+                        Text(stringResource(R.string.onb_demo_start), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.onPrimary)
                     }
                 }
             }
@@ -508,14 +419,14 @@ private fun TrailDemo() {
                             Modifier.size(if (today) 40.dp else 36.dp).scale(s).clip(if (today) CircleShape else RoundedCornerShape(10.dp)).background(levelColors[lv]),
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (lv == 0) Text("休", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                            if (today) Text("今日", style = MaterialTheme.typography.labelSmall, color = Color.White)
+                            if (lv == 0) Text(stringResource(R.string.rest_short), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                            if (today) Text(stringResource(R.string.today), style = MaterialTheme.typography.labelSmall, color = Color.White)
                         }
                     }
                 }
             }
         }
-        Text("連続 ${minOf(shown, levels.size)}日", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.primary)
+        Text(stringResource(R.string.streak_days, minOf(shown, levels.size)), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.primary)
     }
 }
 
@@ -533,7 +444,7 @@ private fun GoalDemo() {
             Box(Modifier.fillMaxSize().rotate(t * 360f * 10).clip(MaterialShapes.Cookie12Sided.toShape()).background(colors.primary))
             Text("3h 02m", style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.ExtraBold), color = Color.White)
         }
-        Text("今日の目標を達成", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold))
+        Text(stringResource(R.string.goal_reached_daily), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
             listOf("Instagram" to RoundedCornerShape(30.dp, 10.dp, 10.dp, 30.dp), "X" to RoundedCornerShape(10.dp, 30.dp, 30.dp, 10.dp)).forEach { (n, s) ->
                 Box(Modifier.weight(1f).height(52.dp).clip(s).background(colors.primaryContainer), contentAlignment = Alignment.Center) {

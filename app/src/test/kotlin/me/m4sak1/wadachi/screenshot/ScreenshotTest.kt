@@ -46,15 +46,14 @@ class ScreenshotTest {
     private var content by mutableStateOf<@Composable () -> Unit>({})
     private var started = false
 
-    /** 時計を止めたまま描く（お祝いの回転など、終わらない動きがあるため）。 */
+    /** 描いてから撮る。終わらない動き（お祝いの回転など）は、テストの仕組みが止めてくれる。 */
     private fun shot(name: String, ui: @Composable () -> Unit) {
         if (!started) {
-            rule.mainClock.autoAdvance = false
             rule.setContent { content() }
             started = true
         }
         content = ui
-        rule.mainClock.advanceTimeBy(600)
+        rule.waitForIdle()
         rule.onRoot().captureRoboImage("${out.path}/$name.png")
     }
 

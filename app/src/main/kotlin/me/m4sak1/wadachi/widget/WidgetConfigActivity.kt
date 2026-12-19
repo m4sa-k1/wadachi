@@ -82,6 +82,10 @@ import me.m4sak1.wadachi.ui.theme.WadachiTheme
  */
 @AndroidEntryPoint
 class WidgetConfigActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(me.m4sak1.wadachi.i18n.AppLanguage.wrap(newBase))
+    }
+
     @javax.inject.Inject lateinit var store: androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>
     @javax.inject.Inject lateinit var subjectRepo: me.m4sak1.wadachi.data.repo.SubjectRepository
 

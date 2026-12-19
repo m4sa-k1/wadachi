@@ -1,7 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">wadachi</string>
-    <string name="widget_small_desc">今日の合計と目標の達成度</string>
-    <string name="widget_medium_desc">今日の合計と、科目ですぐに計測を始めるボタン</string>
-    <string name="widget_large_desc">中の内容に、轍と連続記録を足したもの</string>
+    <string name="app_name" translatable="false">wadachi</string>
+    <string name="back">Back</string>
+    <string name="goal_reached_daily">Today\'s goal reached</string>
+    <string name="goal_reached_weekly">This week\'s goal reached</string>
+    <string name="lang_system">Use device language</string>
+    <string name="lang_system_sub">Show the app in your phone\'s language</string>
+    <string name="onb_begin">Get started</string>
+    <string name="onb_demo_goal_left">30m left to your 3h goal</string>
+    <string name="onb_demo_start">Start Math for 25 min</string>
+    <string name="onb_goal_body">When you reach your daily goal, we celebrate. Share it as an image to Instagram Stories or X.</string>
+    <string name="onb_goal_title">Reach your goal</string>
+    <string name="onb_lang_body">The language used in the app. You can change it anytime in Settings.</string>
+    <string name="onb_lang_title">Choose a language</string>
+    <string name="onb_next">Next</string>
+    <string name="onb_skip">Skip</string>
+    <string name="onb_start_body">Tap ▶ at the bottom right and pick a subject. You can time with a stopwatch or Pomodoro.</string>
+    <string name="onb_start_title">Start studying with ▶</string>
+    <string name="onb_trail_body">Days you study get darker squares. Your streak becomes a trail you can see at a glance. Taking one day off a week is fine.</string>
+    <string name="onb_trail_title">Study becomes a trail</string>
+    <string name="onb_welcome_body">An app where your daily study builds up like wheel tracks (wadachi). Let\'s take a quick look at how it works.</string>
+    <string name="onb_welcome_title">Welcome to wadachi</string>
+    <string name="pomodoro">Pomodoro</string>
+    <string name="rest_short">Off</string>
+    <string name="start_studying">Start studying</string>
+    <string name="stopwatch">Stopwatch</string>
+    <string name="streak_days">%1$d-day streak</string>
+    <string name="subj_english">English</string>
+    <string name="subj_math">Math</string>
+    <string name="subj_physics">Physics</string>
+    <string name="today">Today</string>
+    <string name="widget_large_desc">The medium widget plus your trail and streak</string>
+    <string name="widget_medium_desc">Today\'s total and buttons to start timing a subject</string>
+    <string name="widget_small_desc">Today\'s total and goal progress</string>
+    <string name="yesterday">Yesterday</string>
 </resources>

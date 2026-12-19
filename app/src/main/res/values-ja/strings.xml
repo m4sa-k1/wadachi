@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">戻る</string>
+    <string name="goal_reached_daily">今日の目標を達成</string>
+    <string name="goal_reached_weekly">今週の目標を達成</string>
+    <string name="lang_system">端末の設定に合わせる</string>
+    <string name="lang_system_sub">スマートフォンの言語で表示します</string>
+    <string name="onb_begin">はじめる</string>
+    <string name="onb_demo_goal_left">目標 3h まで、あと 30m</string>
+    <string name="onb_demo_start">数学を 25分 始める</string>
+    <string name="onb_goal_body">1日の目標に届いたらお祝いします。画像にして、Instagram のストーリーや X に共有できます。</string>
+    <string name="onb_goal_title">目標を達成しよう</string>
+    <string name="onb_lang_body">アプリで使う言語です。あとから設定でいつでも変えられます。</string>
+    <string name="onb_lang_title">言語を選ぶ</string>
+    <string name="onb_next">次へ</string>
+    <string name="onb_skip">スキップ</string>
+    <string name="onb_start_body">右下の ▶ を押して、科目を選ぶだけ。ストップウォッチとポモドーロのどちらでも計れます。</string>
+    <string name="onb_start_title">▶ で勉強を始める</string>
+    <string name="onb_trail_body">勉強した日はマスが濃くなります。続けた日々が、ひと目で分かる轍になります。週に1日はお休みしても大丈夫です。</string>
+    <string name="onb_trail_title">勉強が轍になる</string>
+    <string name="onb_welcome_body">毎日の勉強が、轍（わだち）のように積み重なっていくアプリです。まずは使い方を見てみましょう。</string>
+    <string name="onb_welcome_title">wadachi へようこそ</string>
+    <string name="pomodoro">ポモドーロ</string>
+    <string name="rest_short">休</string>
+    <string name="start_studying">勉強を始める</string>
+    <string name="stopwatch">ストップウォッチ</string>
+    <string name="streak_days">連続 %1$d日</string>
+    <string name="subj_english">英語</string>
+    <string name="subj_math">数学</string>
+    <string name="subj_physics">物理</string>
+    <string name="today">今日</string>
+    <string name="widget_large_desc">中の内容に、轍と連続記録を足したもの</string>
+    <string name="widget_medium_desc">今日の合計と、科目ですぐに計測を始めるボタン</string>
+    <string name="widget_small_desc">今日の合計と目標の達成度</string>
+    <string name="yesterday">昨日</string>
+</resources>
