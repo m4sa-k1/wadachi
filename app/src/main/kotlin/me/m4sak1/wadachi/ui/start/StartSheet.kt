@@ -183,8 +183,9 @@ private fun StartSheetContent(
 
             Column {
             Row(Modifier.fillMaxWidth().semantics { contentDescription = "計測方法" }, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                ModeButton("ストップウォッチ", mode == TimerMode.STOPWATCH, RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 8.dp, bottomEnd = 8.dp), Modifier.weight(1f)) { mode = TimerMode.STOPWATCH }
-                ModeButton("ポモドーロ", mode == TimerMode.POMODORO, RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 28.dp, bottomEnd = 28.dp), Modifier.weight(1f)) { mode = TimerMode.POMODORO }
+                me.m4sak1.wadachi.ui.common.ConnectedToggleGroup(
+                    listOf(TimerMode.STOPWATCH to "ストップウォッチ", TimerMode.POMODORO to "ポモドーロ"), mode, Modifier.weight(1f),
+                ) { mode = it }
             }
 
             androidx.compose.animation.AnimatedVisibility(
@@ -203,17 +204,10 @@ private fun StartSheetContent(
                         onValueChange = { v -> when (dial) { Dial.FOCUS -> focus = v; Dial.SHORT -> short = v; Dial.LONG -> long = v } },
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Dial.entries.forEachIndexed { i, d ->
-                            val v = when (d) { Dial.FOCUS -> focus; Dial.SHORT -> short; Dial.LONG -> long }
-                            ModeButton(
-                                "${d.label} ${v}m", dial == d,
-                                RoundedCornerShape(
-                                    topStart = if (i == 0) 28.dp else 8.dp, bottomStart = if (i == 0) 28.dp else 8.dp,
-                                    topEnd = if (i == 2) 28.dp else 8.dp, bottomEnd = if (i == 2) 28.dp else 8.dp,
-                                ),
-                                Modifier.weight(1f),
-                            ) { dial = d }
-                        }
+                        me.m4sak1.wadachi.ui.common.ConnectedToggleGroup(
+                            Dial.entries.map { d -> d to "${d.label} ${when (d) { Dial.FOCUS -> focus; Dial.SHORT -> short; Dial.LONG -> long }}m" },
+                            dial, Modifier.weight(1f),
+                        ) { dial = it }
                     }
                 }
             }
@@ -238,15 +232,3 @@ private fun StartSheetContent(
     }
 }
 
-@Composable
-private fun ModeButton(label: String, selected: Boolean, shape: RoundedCornerShape, modifier: Modifier, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        modifier.height(48.dp).clip(shape)
-            .background(if (selected) colors.primary else colors.surfaceContainerHigh)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) colors.onPrimary else colors.onSurface)
-    }
-}

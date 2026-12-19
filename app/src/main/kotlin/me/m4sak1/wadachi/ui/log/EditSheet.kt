@@ -232,7 +232,8 @@ private fun TimeButton(label: String, minute: Int, shape: RoundedCornerShape, mo
 }
 
 /**
- * 何時何分の時刻を選ぶ（時計の形。1分単位）。時の数字と分の数字を押して切り替え、時計の針を回して選ぶ。
+ * 何時何分の時刻を選ぶ（時計の形。24時間・1分単位）。時は内と外の2重の文字盤（外が0〜11時、内が12〜23時）。
+ * 時の数字と分の数字を押して切り替え、時計の針を回して選ぶ。
  * [initial] と結果は 0時からの分。
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -240,11 +241,14 @@ private fun TimeButton(label: String, minute: Int, shape: RoundedCornerShape, mo
 fun TimeDialog(title: String, initial: Int, onDismiss: () -> Unit, onOk: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val m = ((initial % 1440) + 1440) % 1440
-    val state = androidx.compose.material3.rememberTimePickerState(initialHour = m / 60, initialMinute = m % 60, is24Hour = false)
+    val state = androidx.compose.material3.rememberTimePickerState(initialHour = m / 60, initialMinute = m % 60, is24Hour = true)
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         androidx.compose.material3.Surface(shape = RoundedCornerShape(28.dp), color = colors.surfaceContainerHigh) {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Text(title, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                // アプリの displayLarge（96sp）のままだと時刻の数字が枠からはみ出すので、この画面だけ M3 の標準の大きさにする
+                val type = MaterialTheme.typography
+                MaterialTheme(typography = type.copy(displayLarge = type.displayLarge.copy(fontSize = 57.sp, lineHeight = 64.sp, letterSpacing = 0.sp))) {
                 androidx.compose.material3.TimePicker(
                     state = state,
                     modifier = Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally),
@@ -252,10 +256,10 @@ fun TimeDialog(title: String, initial: Int, onDismiss: () -> Unit, onOk: (Int) -
                         clockDialColor = colors.surfaceContainerHighest,
                         selectorColor = colors.primary,
                         containerColor = colors.surfaceContainerHigh,
-                        periodSelectorSelectedContainerColor = colors.tertiaryContainer,
                         timeSelectorSelectedContainerColor = colors.primaryContainer,
                     ),
                 )
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onDismiss) { Text("キャンセル") }
                     TextButton({ onOk(state.hour * 60 + state.minute) }) { Text("決定") }

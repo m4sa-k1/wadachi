@@ -67,29 +67,10 @@ fun DialCard(
     }
 }
 
-/** つながった2〜3個のボタンで切り替える。 */
+/** つながった2〜4個のボタンで切り替える（M3 Expressive の connected button group）。 */
 @Composable
-fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        options.forEachIndexed { i, (v, label) ->
-            val on = v == selected
-            val sp = androidx.compose.animation.core.spring<androidx.compose.ui.unit.Dp>(0.7f, 380f)
-            val inner = if (on) 28.dp else 8.dp
-            val ts by androidx.compose.animation.core.animateDpAsState(if (i == 0) 28.dp else inner, sp, label = "ts")
-            val te by androidx.compose.animation.core.animateDpAsState(if (i == options.lastIndex) 28.dp else inner, sp, label = "te")
-            val shape = RoundedCornerShape(topStart = ts, bottomStart = ts, topEnd = te, bottomEnd = te)
-            val bg by androidx.compose.animation.animateColorAsState(if (on) colors.primary else colors.surfaceContainerHigh, androidx.compose.animation.core.tween(220), label = "bg")
-            val fg by androidx.compose.animation.animateColorAsState(if (on) colors.onPrimary else colors.onSurface, androidx.compose.animation.core.tween(220), label = "fg")
-            Box(
-                Modifier.weight(1f).height(48.dp).clip(shape)
-                    .background(bg)
-                    .clickable { onSelect(v) },
-                contentAlignment = Alignment.Center,
-            ) { Text(label, style = MaterialTheme.typography.labelLarge, color = fg) }
-        }
-    }
-}
+fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) =
+    me.m4sak1.wadachi.ui.common.ConnectedToggleGroup(options, selected, onSelect = onSelect)
 
 @Composable
 fun SwitchRow(

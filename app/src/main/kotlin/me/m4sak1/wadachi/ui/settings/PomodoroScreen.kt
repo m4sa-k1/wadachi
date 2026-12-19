@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.settings
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import me.m4sak1.wadachi.ui.common.barsPadding
 import me.m4sak1.wadachi.ui.common.Sym
 
@@ -78,21 +80,7 @@ fun PomodoroScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Settin
                 },
                 dial = { RotaryDial(value(which), which.range, 5, { setValue(which, it) }, "${which.label}時間") },
                 footer = {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Which.entries.forEachIndexed { i, w ->
-                            val on = w == which
-                            val shape = RoundedCornerShape(
-                                topStart = if (i == 0) 28.dp else 8.dp, bottomStart = if (i == 0) 28.dp else 8.dp,
-                                topEnd = if (i == 2) 28.dp else 8.dp, bottomEnd = if (i == 2) 28.dp else 8.dp,
-                            )
-                            Box(
-                                Modifier.weight(1f).height(48.dp).clip(shape)
-                                    .background(if (on) colors.primary else colors.surfaceContainerHigh)
-                                    .clickableNoRipple { which = w },
-                                contentAlignment = Alignment.Center,
-                            ) { Text("${w.label} ${value(w)}m", style = MaterialTheme.typography.labelLarge, color = if (on) colors.onPrimary else colors.onSurface) }
-                        }
-                    }
+                    Segmented(Which.entries.map { it to "${it.label} ${value(it)}m" }, which) { which = it }
                 },
             )
         }
@@ -129,28 +117,57 @@ fun PomodoroScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Settin
     }
 }
 
-/** 1巡の流れの帯（集中・休憩・長い休憩を色で分ける）。 */
+/**
+ * 1巡の流れの帯（集中・休憩・長い休憩を色で分ける）。
+ * セット数や時間を変えると、増えた区切りは伸びて現れ、減った区切りは縮んで消える。長い休憩は新しい最後の位置へ色を変えながら移る。
+ * 合計の時間も数を数えるように変わる（M3 Expressive のバネの動き）。
+ */
 @Composable
 private fun Flow(focus: Int, short: Int, long: Int, sets: Int) {
     val colors = MaterialTheme.colorScheme
     val total = focus * sets + short * (sets - 1) + long
+    val spring = androidx.compose.animation.core.spring<Float>(0.8f, androidx.compose.animation.core.Spring.StiffnessMediumLow)
+    val focusTotal by androidx.compose.animation.core.animateIntAsState(focus * sets, androidx.compose.animation.core.tween(450), label = "focusTotal")
+    val allTotal by androidx.compose.animation.core.animateIntAsState(total, androidx.compose.animation.core.tween(450), label = "allTotal")
+    val breakColor = Color(0xFFFFB59C)
+    // 12セットまでの区切り（集中と、その後ろの休憩）を、それぞれの長さと色でなめらかに動かす
+    val max = 12
+    val segs = (0 until max).flatMap { i ->
+        val present = i < sets
+        val last = i == sets - 1
+        val fw by androidx.compose.animation.core.animateFloatAsState(if (present) focus.toFloat() else 0f, spring, label = "f$i")
+        val bw by androidx.compose.animation.core.animateFloatAsState(if (present) (if (last) long else short).toFloat() else 0f, spring, label = "b$i")
+        val bc by androidx.compose.animation.animateColorAsState(if (last) colors.surfaceContainerHighest else breakColor, androidx.compose.animation.core.tween(300), label = "c$i")
+        listOf(fw to colors.primary, bw to bc)
+    }
+    val targetSum = total.toFloat().coerceAtLeast(1f)
     Column(
         Modifier.fillMaxWidth().clip(groupShape(1, 2)).background(colors.surfaceContainerLow).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("1巡の流れ", style = MaterialTheme.typography.titleSmall)
-            Text("集中 ${fmt(focus * sets)} · 全体 ${fmt(total)}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text("集中 ${fmt(focusTotal)} · 全体 ${fmt(allTotal)}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
-        Row(Modifier.fillMaxWidth().height(16.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            for (i in 0 until sets) {
-                Box(Modifier.weight(focus.toFloat()).height(16.dp).clip(CircleShape).background(colors.primary))
-                val last = i == sets - 1
-                Box(Modifier.weight((if (last) long else short).toFloat()).height(16.dp).clip(CircleShape).background(if (last) colors.surfaceContainerHighest else Color(0xFFFFB59C)))
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(16.dp).semantics { contentDescription = "1巡の流れ。${sets}セット、全体 ${fmt(total)}" }) {
+            val gap = 2.dp.toPx()
+            val h = size.height
+            // 区切りの間のすき間も、その区切りの大きさに合わせて伸び縮みさせる（消えかけの区切りはすき間も小さく）
+            val presence = segs.map { (w, _) -> (w / 1f).coerceIn(0f, 1f) }
+            val gaps = (presence.sum() - 1f).coerceAtLeast(0f) * gap
+            val sum = segs.sumOf { it.first.toDouble() }.toFloat().coerceAtLeast(targetSum * 0.01f)
+            val avail = (size.width - gaps).coerceAtLeast(0f)
+            var x = 0f
+            segs.forEachIndexed { i, (w, c) ->
+                if (w <= 0.01f) return@forEachIndexed
+                val wd = avail * w / sum
+                val r = minOf(h / 2, wd / 2)
+                drawRoundRect(c, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Size(wd, h), androidx.compose.ui.geometry.CornerRadius(r, r))
+                x += wd + gap * presence[i]
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Legend(colors.primary, "集中"); Legend(Color(0xFFFFB59C), "休憩"); Legend(colors.surfaceContainerHighest, "長い休憩")
+            Legend(colors.primary, "集中"); Legend(breakColor, "休憩"); Legend(colors.surfaceContainerHighest, "長い休憩")
         }
     }
 }
