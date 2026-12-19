@@ -42,7 +42,7 @@
 6. 手で出したいときは、Actions の Release から Run workflow を押す（版を空にすると `gradle.properties` の版。プレリリースは「gradle.properties のとおり」「true」「false」から選べる）。
 
 - 版の付け方と `versionCode` は `docs/versioning.md`（必ず読む）。v0.1.0〜v0.1.11 は正式版の前の試験版で、最初の正式版は v1.0.0。
-- Claude（Duet のクラウドの作業環境）からは、Run workflow とタグの push はできない（403）。ブランチの push とプルリクエストはできるので、`main` へのマージでリリースが出るこの形にした。
+- Claude（Duet のクラウドの作業環境）からは、Run workflow、タグの push・作成、リリースの作成・編集・削除はできない（403。2026-12-20 に確かめた）。ブランチの push とプルリクエストはできるので、`main` へのマージでリリースが出るこの形にした。
 
 ## Release を速くするためにしたこと
 
