@@ -66,8 +66,8 @@ class CelebrationManager @Inject constructor(
         val g = goals.goals.first()
         val zone = clock.zone
         val all = sessions.all.first()
-        val today = StudyDays.dayOf(Instant.ofEpochMilli(clock.millis()), zone, s.dayStartHour)
-        val totals = Stats.dailyTotals(all, zone, s.dayStartHour)
+        val today = StudyDays.dayOf(Instant.ofEpochMilli(clock.millis()), zone, s.dayStartMinute)
+        val totals = Stats.dailyTotals(all, zone, s.dayStartMinute)
         val prefs = store.data.first()
         val weekStart = StudyDays.weekStart(today, s.weekStartDay)
         val weekTotal = Stats.weekTotal(totals, today, s.weekStartDay)
@@ -90,7 +90,7 @@ class CelebrationManager @Inject constructor(
             weekLevels = (0L..6L).map { TrailCalc.level(totals[weekStart.plusDays(it)] ?: 0L, g.dailyMinutes) },
             todayIndex = (today.toEpochDay() - weekStart.toEpochDay()).toInt(),
             weekStart = s.weekStartDay,
-            sessionsToday = all.count { StudyDays.dayOf(Instant.ofEpochMilli(it.startedAt), zone, s.dayStartHour) == today },
+            sessionsToday = all.count { StudyDays.dayOf(Instant.ofEpochMilli(it.startedAt), zone, s.dayStartMinute) == today },
             weekTotalSec = weekTotal,
         )
         _pending.value = c

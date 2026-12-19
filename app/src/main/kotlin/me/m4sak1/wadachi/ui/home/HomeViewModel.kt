@@ -51,8 +51,8 @@ class HomeViewModel @Inject constructor(
         sessions.all, subjects.active, goals.goals, settings.settings,
     ) { all, subs, g, s ->
         val zone = clock.zone
-        val today = StudyDays.dayOf(Instant.ofEpochMilli(clock.millis()), zone, s.dayStartHour)
-        val totals = Stats.dailyTotals(all, zone, s.dayStartHour)
+        val today = StudyDays.dayOf(Instant.ofEpochMilli(clock.millis()), zone, s.dayStartMinute)
+        val totals = Stats.dailyTotals(all, zone, s.dayStartMinute)
         val weekStart = StudyDays.weekStart(today, s.weekStartDay)
         val week = (0L until 7L).map { i ->
             val d = weekStart.plusDays(i)
@@ -76,7 +76,7 @@ class HomeViewModel @Inject constructor(
             omamori = streak.omamori,
             subjects = subs,
             todaySessions = all.filter {
-                StudyDays.dayOf(Instant.ofEpochMilli(it.startedAt), zone, s.dayStartHour) == today
+                StudyDays.dayOf(Instant.ofEpochMilli(it.startedAt), zone, s.dayStartMinute) == today
             }.sortedByDescending { it.startedAt },
             fabColor = s.fabColor,
         )

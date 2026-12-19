@@ -231,24 +231,36 @@ private fun TimeButton(label: String, minute: Int, shape: RoundedCornerShape, mo
     }
 }
 
-/** 時刻の選択。時と分（5分刻み）をダイヤルで回す。 */
+/**
+ * 何時何分の時刻を選ぶ（時計の形。1分単位）。時の数字と分の数字を押して切り替え、時計の針を回して選ぶ。
+ * [initial] と結果は 0時からの分。
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun TimeDialog(title: String, initial: Int, onDismiss: () -> Unit, onOk: (Int) -> Unit) {
-    var hour by remember { mutableStateOf(initial / 60) }
-    var minute by remember { mutableStateOf((initial % 60) / 5) } // 5分刻み
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("%02d:%02d".format(hour, minute * 5), style = WadachiTheme.text.hero.copy(fontSize = 56.sp, lineHeight = 60.sp))
-                Text("時を回して選ぶ", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                RotaryDial(hour, 0..23, 3, { hour = it }, "時")
-                Text("分は5分刻み", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                RotaryDial(minute, 0..11, 3, { minute = it }, "分")
+    val colors = MaterialTheme.colorScheme
+    val m = ((initial % 1440) + 1440) % 1440
+    val state = androidx.compose.material3.rememberTimePickerState(initialHour = m / 60, initialMinute = m % 60, is24Hour = false)
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        androidx.compose.material3.Surface(shape = RoundedCornerShape(28.dp), color = colors.surfaceContainerHigh) {
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                Text(title, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                androidx.compose.material3.TimePicker(
+                    state = state,
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally),
+                    colors = androidx.compose.material3.TimePickerDefaults.colors(
+                        clockDialColor = colors.surfaceContainerHighest,
+                        selectorColor = colors.primary,
+                        containerColor = colors.surfaceContainerHigh,
+                        periodSelectorSelectedContainerColor = colors.tertiaryContainer,
+                        timeSelectorSelectedContainerColor = colors.primaryContainer,
+                    ),
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onDismiss) { Text("キャンセル") }
+                    TextButton({ onOk(state.hour * 60 + state.minute) }) { Text("決定") }
+                }
             }
-        },
-        confirmButton = { TextButton({ onOk(hour * 60 + minute * 5) }) { Text("決定") } },
-        dismissButton = { TextButton(onDismiss) { Text("キャンセル") } },
-    )
+        }
+    }
 }

@@ -46,7 +46,7 @@ data class LogState(
     val uncategorizedSec: Long = 0,
     val filter: String? = null,
     val hasAny: Boolean = false,
-    val dayStartHour: Int = 4,
+    val dayStartMinute: Int = 240,
 )
 
 @HiltViewModel
@@ -62,12 +62,12 @@ class LogViewModel @Inject constructor(
         sessions.all, subjects.active, subjects.archived, settings.settings, filter,
     ) { all, active, archived, s, f ->
         val zone = clock.zone
-        val today = StudyDays.dayOf(Instant.ofEpochMilli(clock.millis()), zone, s.dayStartHour)
-        fun dayOf(x: SessionEntity) = StudyDays.dayOf(Instant.ofEpochMilli(x.startedAt), zone, s.dayStartHour)
+        val today = StudyDays.dayOf(Instant.ofEpochMilli(clock.millis()), zone, s.dayStartMinute)
+        fun dayOf(x: SessionEntity) = StudyDays.dayOf(Instant.ofEpochMilli(x.startedAt), zone, s.dayStartMinute)
         val shown = all.filter { f == null || (f == FILTER_NONE && it.subjectId == null) || it.subjectId == f }
         val byDay = shown.groupBy(::dayOf)
 
-        val totals = Stats.dailyTotals(all, zone, s.dayStartHour)
+        val totals = Stats.dailyTotals(all, zone, s.dayStartMinute)
         val streak = Streak.compute(Stats.studiedDays(totals), today, s.weekStartDay)
         val special = if (f == null) {
             streak.restDays.associateWith { DayKind.REST } + streak.omamoriDays.associateWith { DayKind.OMAMORI }
@@ -87,7 +87,7 @@ class LogViewModel @Inject constructor(
             allSubjects = (active + archived).associateBy { it.id },
             totals = active.map { SubjectTotal(it, monthTotals[it.id] ?: 0L) },
             uncategorizedSec = monthTotals[null] ?: 0L,
-            filter = f, hasAny = all.isNotEmpty(), dayStartHour = s.dayStartHour,
+            filter = f, hasAny = all.isNotEmpty(), dayStartMinute = s.dayStartMinute,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LogState(today = LocalDate.now(clock)))
 

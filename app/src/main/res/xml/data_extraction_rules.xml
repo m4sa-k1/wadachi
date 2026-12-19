@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android の自動バックアップ（Google ドライブ）と、機種変更のときの移行に含めるもの（docs/spec.md §3 F9）。
+  記録（Room のデータベース wadachi.db）と設定（DataStore の settings）だけを含める。
+  一時ファイル（共有画像の cache）と、端末ごとの印（SharedPreferences の widget_local）は含めない。
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="." />
+        <include domain="file" path="datastore/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="." />
+        <include domain="file" path="datastore/" />
+    </device-transfer>
+</data-extraction-rules>

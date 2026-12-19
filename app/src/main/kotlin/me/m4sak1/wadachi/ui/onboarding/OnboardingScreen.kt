@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -361,40 +362,130 @@ private fun Welcome() {
     }
 }
 
+private val WEmph = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+private val WAccel = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+
+/**
+ * 2枚目（docs/spec.md §5.3 の START、設計書 design/canvas/Onboarding.dc.html の step 1）。4.4秒でくり返す:
+ * 小さなホーム画面で ▶ を押すと、後ろが暗くなり、計測開始シートが下から上がってくる（アプリと同じ出方）。
+ * 科目（数学）とポモドーロを選んだ形を少し見せてから、シートは下へ下がって閉じる。
+ */
 @Composable
 private fun StartDemo() {
     val colors = MaterialTheme.colorScheme
-    val t by loop(3600)
-    // 0〜0.15 FAB、0.15〜0.3 広がる、〜0.75 開いている、〜0.9 たたむ
-    val open = when {
-        t < 0.15f -> 0f
-        t < 0.3f -> (t - 0.15f) / 0.15f
-        t < 0.75f -> 1f
-        t < 0.9f -> 1f - (t - 0.75f) / 0.15f
-        else -> 0f
+    val t by loop(4400)
+    val tap = if (t < 0.12f) wmix(1f, 0.9f, wseg(t, 0.08f, 0.12f)) else wmix(0.9f, 1f, wseg(t, 0.12f, 0.16f))
+    val scrim = if (t < 0.6f) wseg(t, 0.18f, 0.42f) else 1f - wseg(t, 0.78f, 1f)
+    val nav = if (t < 0.6f) 1f - wseg(t, 0.20f, 0.34f) else wseg(t, 0.80f, 0.96f)
+    // 0 = 下に隠れている、1 = 上がりきった。上がるときは減速、下がるときは加速（アプリのシートと同じ）
+    val sheet = if (t < 0.6f) wseg(t, 0.18f, 0.42f, WEmph) else 1f - wseg(t, 0.74f, 0.90f, WAccel)
+    val date = remember {
+        val d = java.time.LocalDate.now()
+        "${d.monthValue}/${d.dayOfMonth} " + d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH).uppercase()
     }
-    Box(Modifier.size(280.dp, 300.dp)) {
-        Column(
-            Modifier.align(Alignment.BottomEnd).graphicsLayer {
-                transformOrigin = TransformOrigin(1f, 1f); scaleX = 0.25f + 0.75f * open; scaleY = 0.25f + 0.75f * open; alpha = open
-            }.size(260.dp, 230.dp).clip(RoundedCornerShape(28.dp)).background(colors.surfaceContainerLow).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text("科目を選ぶ", style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("数学", "英語", "物理").forEachIndexed { i, n ->
-                    Text(n, Modifier.clip(if (i == 0) RoundedCornerShape(12.dp) else CircleShape).background(if (i == 0) colors.primaryContainer else colors.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        // 設計書と同じく、390×470 の画面を 0.8 倍で見せる
+        Box(Modifier.size(312.dp, 376.dp), contentAlignment = Alignment.TopStart) {
+            Box(
+                Modifier.requiredSize(390.dp, 470.dp)
+                    .graphicsLayer { scaleX = 0.8f; scaleY = 0.8f; transformOrigin = TransformOrigin(0f, 0f) }
+                    .clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)).background(colors.background),
+            ) {
+                Column(Modifier.padding(start = 20.dp, top = 24.dp, end = 16.dp)) {
+                    Text(date, style = WadachiTheme.text.eyebrow.copy(fontSize = 11.sp), color = colors.onSurfaceVariant)
+                    Text("TODAY", style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold, fontSize = 32.sp, lineHeight = 40.sp))
+                    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
+                        val big = WadachiTheme.text.hero.copy(fontSize = 84.sp, lineHeight = 88.sp)
+                        val unit = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold, fontSize = 32.sp)
+                        Text("2", style = big)
+                        Text("h", style = unit, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
+                        Text(" 30", style = big)
+                        Text("m", style = unit, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
+                    }
+                    Canvas(Modifier.padding(top = 12.dp).size(354.dp, 16.dp)) {
+                        val stroke = 5.dp.toPx()
+                        val mid = size.height / 2
+                        val split = size.width * 0.83f
+                        val path = androidx.compose.ui.graphics.Path()
+                        var x = stroke
+                        path.moveTo(x, mid)
+                        while (x < split) { x += 2f; path.lineTo(x, mid - 3.dp.toPx() * kotlin.math.sin((x - stroke) / 14.dp.toPx() * 2 * Math.PI).toFloat()) }
+                        drawPath(path, colors.primary, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                        drawLine(colors.surfaceContainerHighest, androidx.compose.ui.geometry.Offset(split + 10.dp.toPx(), mid), androidx.compose.ui.geometry.Offset(size.width - stroke, mid), stroke, androidx.compose.ui.graphics.StrokeCap.Round)
+                    }
+                    Row(Modifier.padding(top = 6.dp).width(354.dp)) {
+                        Text("目標 3h まで、あと 30m", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                        Text("83%", style = WadachiTheme.text.eyebrow.copy(fontSize = 13.sp), color = colors.onSurfaceVariant)
+                    }
+                }
+                // 下のナビ（ホーム・記録・統計）
+                Row(
+                    Modifier.align(Alignment.BottomStart).padding(start = 35.dp, bottom = 24.dp).graphicsLayer { alpha = nav },
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    listOf(Sym.Home to CircleShape, Sym.History to RoundedCornerShape(12.dp), Sym.DirectionsWalk to RoundedCornerShape(12.dp, 32.dp, 32.dp, 12.dp)).forEachIndexed { i, (icon, shape) ->
+                        Box(Modifier.size(64.dp).clip(shape).background(if (i == 0) colors.primary else colors.primaryContainer), contentAlignment = Alignment.Center) {
+                            Icon(icon, null, tint = if (i == 0) colors.onPrimary else colors.onPrimaryContainer)
+                        }
+                    }
+                }
+                // ▶ の FAB（押すと少し縮む）
+                Box(
+                    Modifier.align(Alignment.BottomEnd).padding(end = 35.dp, bottom = 24.dp).size(104.dp)
+                        .graphicsLayer { scaleX = tap; scaleY = tap }
+                        .clip(RoundedCornerShape(32.dp)).background(Color(0xFFFF6F61)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Sym.PlayArrow, null, tint = Color(0xFF1F1A16), modifier = Modifier.size(52.dp)) }
+                // 後ろを暗くする
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = scrim }.background(Color(0x52140C08)))
+                // 計測開始シート（下から上がる）
+                Column(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(320.dp)
+                        .graphicsLayer { translationY = (1f - sheet) * 330.dp.toPx() }
+                        .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(colors.surfaceContainerLow)
+                        .padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                ) {
+                    Box(Modifier.align(Alignment.CenterHorizontally).size(32.dp, 4.dp).clip(CircleShape).background(colors.outline))
+                    Column(Modifier.padding(horizontal = 4.dp)) {
+                        Text("勉強を始める", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold, fontSize = 26.sp, lineHeight = 34.sp))
+                        Text("START", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("数学" to 0xFFA8330F, "英語" to 0xFF2C6765, "物理" to 0xFF7A4E8F).forEachIndexed { i, (name, c) ->
+                            val on = i == 0
+                            Row(
+                                Modifier.height(40.dp).clip(if (on) RoundedCornerShape(12.dp) else CircleShape)
+                                    .background(if (on) colors.primaryContainer else colors.surfaceContainerHigh)
+                                    .padding(start = 12.dp, end = 16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Box(Modifier.size(14.dp).clip(CircleShape).background(if (on) Color.White else Color.Transparent), contentAlignment = Alignment.Center) {
+                                    Box(Modifier.size(10.dp).clip(CircleShape).background(Color(c)))
+                                }
+                                Text(name, style = MaterialTheme.typography.labelLarge, color = if (on) colors.onPrimaryContainer else colors.onSurface)
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(24.dp, 10.dp, 10.dp, 24.dp)).background(colors.surfaceContainerHigh),
+                            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Sym.Timer, null, Modifier.size(20.dp))
+                            Text("ストップウォッチ", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelLarge)
+                        }
+                        Box(Modifier.weight(1f).height(48.dp).clip(CircleShape).background(colors.primary), contentAlignment = Alignment.Center) {
+                            Text("ポモドーロ", style = MaterialTheme.typography.labelLarge, color = colors.onPrimary)
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().height(56.dp).clip(CircleShape).background(colors.primary), contentAlignment = Alignment.Center) {
+                        Text("数学を 25分 始める", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.onPrimary)
+                    }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("ストップウォッチ", Modifier.weight(1f).clip(RoundedCornerShape(24.dp, 8.dp, 8.dp, 24.dp)).background(colors.primary).padding(vertical = 12.dp), color = colors.onPrimary, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                Text("ポモドーロ", Modifier.weight(1f).clip(RoundedCornerShape(8.dp, 24.dp, 24.dp, 8.dp)).background(colors.surfaceContainerHigh).padding(vertical = 12.dp), style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            }
         }
-        Box(
-            Modifier.align(Alignment.BottomEnd).size(72.dp).graphicsLayer { alpha = 1f - open }.clip(RoundedCornerShape(24.dp)).background(Color(0xFFFF6F61)),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Sym.PlayArrow, null, tint = Color(0xFF1F1A16), modifier = Modifier.size(36.dp)) }
     }
 }
 

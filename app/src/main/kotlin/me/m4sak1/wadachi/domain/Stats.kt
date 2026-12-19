@@ -15,7 +15,7 @@ object Stats {
     fun dailyTotals(
         sessions: List<SessionEntity>,
         zone: ZoneId,
-        dayStartHour: Int,
+        dayStartMinute: Int,
     ): Map<LocalDate, Long> {
         val totals = HashMap<LocalDate, Long>()
         for (s in sessions) {
@@ -25,7 +25,7 @@ object Stats {
                 Instant.ofEpochMilli(s.endedAt),
                 s.durationSec,
                 zone,
-                dayStartHour,
+                dayStartMinute,
             )
             for ((day, sec) in split) totals[day] = (totals[day] ?: 0L) + sec
         }

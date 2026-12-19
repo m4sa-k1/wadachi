@@ -91,9 +91,9 @@ class TrailViewModel @Inject constructor(
         g: me.m4sak1.wadachi.data.repo.Goals, s: me.m4sak1.wadachi.data.settings.AppSettings, p: Period, off: Int,
     ): TrailState {
         val zone = clock.zone
-        val today = StudyDays.dayOf(Instant.ofEpochMilli(clock.millis()), zone, s.dayStartHour)
-        val totals = Stats.dailyTotals(all, zone, s.dayStartHour)
-        val perSubject = TrailCalc.perDaySubject(all, zone, s.dayStartHour)
+        val today = StudyDays.dayOf(Instant.ofEpochMilli(clock.millis()), zone, s.dayStartMinute)
+        val totals = Stats.dailyTotals(all, zone, s.dayStartMinute)
+        val perSubject = TrailCalc.perDaySubject(all, zone, s.dayStartMinute)
         val studied = Stats.studiedDays(totals)
         val streak = Streak.compute(studied, today, s.weekStartDay)
 
@@ -133,7 +133,7 @@ class TrailViewModel @Inject constructor(
 
         val rangeEnd = minOf(to, today)
         val inRange = all.filter {
-            val d = StudyDays.dayOf(Instant.ofEpochMilli(it.startedAt), zone, s.dayStartHour)
+            val d = StudyDays.dayOf(Instant.ofEpochMilli(it.startedAt), zone, s.dayStartMinute)
             !d.isBefore(from) && !d.isAfter(to)
         }
         val bySubject = HashMap<String?, Long>()

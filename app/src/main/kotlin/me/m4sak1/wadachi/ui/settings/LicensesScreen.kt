@@ -1,5 +1,9 @@
 package me.m4sak1.wadachi.ui.settings
 
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import me.m4sak1.wadachi.ui.common.barsPadding
 import me.m4sak1.wadachi.ui.common.Sym
 
@@ -74,80 +78,121 @@ private val fonts = listOf(
     License("Material Symbols", "Google", "Apache-2.0", "Apache-2.0.txt"),
 )
 
-/** オープンソースライセンス（docs/spec.md §5.3）。行を押すと全文を表示する。 */
+/** 一覧の1行（見出しか、ライセンスの行）。 */
+private sealed interface LicenseRow {
+    data class Title(val text: String) : LicenseRow
+    data class Item(val license: License, val index: Int, val count: Int) : LicenseRow
+}
+
+/**
+ * オープンソースライセンス（docs/spec.md §5.3）。行を押すと全文を表示する。
+ * 開いたときは行が上から順にふわっと現れ、全文へは右から入り、戻ると右へ抜ける（ほかの画面の移動と同じ動き）。
+ */
 @Composable
 fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf<License?>(null) }
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val current = open
     val libraries = remember { loadLibraries(context) }
-    BackHandler(current != null) { open = null }
-
-    if (current != null) {
-        val text = remember(current) {
-            current.text ?: runCatching { context.assets.open("licenses/${current.file}").bufferedReader().use { it.readText() } }
-                .getOrDefault("ライセンスの全文を読めませんでした")
-        }
-        LazyColumn(
-            modifier,
-            contentPadding = barsPadding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 48.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            item { ScreenHeader(current.name, current.kind, { open = null }) }
-            item {
-                Text(
-                    text, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 17.sp),
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().clip(groupShape(0, 1)).background(colors.surfaceContainerLow).padding(16.dp),
-                )
-            }
-        }
-        return
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val appear = remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        appear.animateTo(1f, androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
     }
+    BackHandler(open != null) { open = null }
 
-    LazyColumn(
-        modifier,
-        contentPadding = barsPadding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 48.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        item { ScreenHeader("オープンソースライセンス", "LICENSES", onBack) }
+    val rows = remember(libraries) {
         listOf(
             "このアプリ" to appGroup,
             "ライブラリ（${libraries.size}）" to libraries,
             "参考にしたもの" to references,
             "フォントとアイコン" to fonts,
-        ).filter { it.second.isNotEmpty() }.forEach { (title, rows) ->
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GroupTitle(title)
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        rows.forEachIndexed { i, r ->
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(groupShape(i, rows.size))
-                                    .background(colors.surfaceContainerLow).clickable { open = r }
-                                    .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(r.name, style = MaterialTheme.typography.titleMedium)
-                                    Text(r.by, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                                }
-                                val primary = r.kind == "MIT"
-                                Text(
-                                    r.kind, style = WadachiTheme.text.eyebrow.copy(fontSize = 11.sp),
-                                    color = if (primary) colors.onPrimaryContainer else colors.onSurface,
-                                    modifier = Modifier.clip(CircleShape)
-                                        .background(if (primary) colors.primaryContainer else colors.surfaceContainerHighest)
-                                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                                )
-                                Icon(Sym.ChevronRight, null, tint = colors.onSurfaceVariant)
-                            }
+        ).filter { it.second.isNotEmpty() }.flatMap { (title, list) ->
+            listOf<LicenseRow>(LicenseRow.Title(title)) + list.mapIndexed { i, l -> LicenseRow.Item(l, i, list.size) }
+        }
+    }
+
+    val slide = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
+    androidx.compose.animation.AnimatedContent(
+        targetState = open,
+        modifier = modifier,
+        transitionSpec = {
+            val sign = if (targetState != null) 1 else -1
+            (androidx.compose.animation.slideInHorizontally(slide) { sign * 108 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220))) togetherWith
+                (androidx.compose.animation.slideOutHorizontally(slide) { -sign * 108 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)))
+        },
+        label = "licenses",
+    ) { current ->
+        if (current != null) {
+            val text = remember(current) {
+                current.text ?: runCatching { context.assets.open("licenses/${current.file}").bufferedReader().use { it.readText() } }
+                    .getOrDefault("ライセンスの全文を読めませんでした")
+            }
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = barsPadding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 48.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                item { ScreenHeader(current.name, current.kind, { open = null }) }
+                item {
+                    Text(
+                        text, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 17.sp),
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().clip(groupShape(0, 1)).background(colors.surfaceContainerLow).padding(16.dp),
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                state = listState,
+                contentPadding = barsPadding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 48.dp),
+            ) {
+                item { ScreenHeader("オープンソースライセンス", "LICENSES", onBack) }
+                rows.forEachIndexed { n, row ->
+                    // 上から順に現れる（画面に入る最初の20行ほどだけ、少しずつ遅らせる）
+                    val rise = Modifier.graphicsLayer {
+                        val f = ((appear.value * 1.8f - minOf(n, 20) * 0.04f) / 0.5f).coerceIn(0f, 1f)
+                        alpha = f
+                        translationY = (1f - f) * 24.dp.toPx()
+                    }
+                    when (row) {
+                        is LicenseRow.Title -> item(key = "t:${row.text}") {
+                            Box(rise.padding(top = 20.dp, bottom = 8.dp)) { GroupTitle(row.text) }
+                        }
+                        is LicenseRow.Item -> item(key = "i:${row.license.name}:${row.license.by}:$n") {
+                            LicenseLine(row, rise.padding(bottom = 2.dp)) { open = row.license }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LicenseLine(row: LicenseRow.Item, modifier: Modifier, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val r = row.license
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 60.dp).clip(groupShape(row.index, row.count))
+            .background(colors.surfaceContainerLow).clickable(onClick = onClick)
+            .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(r.name, style = MaterialTheme.typography.titleMedium)
+            Text(r.by, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        val primary = r.kind == "MIT"
+        Text(
+            r.kind, style = WadachiTheme.text.eyebrow.copy(fontSize = 11.sp),
+            color = if (primary) colors.onPrimaryContainer else colors.onSurface,
+            modifier = Modifier.clip(CircleShape)
+                .background(if (primary) colors.primaryContainer else colors.surfaceContainerHighest)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+        Icon(Sym.ChevronRight, null, tint = colors.onSurfaceVariant)
     }
 }

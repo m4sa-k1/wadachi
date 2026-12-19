@@ -17,7 +17,7 @@ class TrailCalcTest {
         SessionEntity("x$start", subject, start, end, sec, SessionSource.STOPWATCH, null, 0, 0)
 
     @Test fun perDaySubject() {
-        val r = TrailCalc.perDaySubject(listOf(s("a", ms(10, 10), ms(10, 11), 3600), s(null, ms(10, 12), ms(10, 12, 30), 1800)), zone, 4)
+        val r = TrailCalc.perDaySubject(listOf(s("a", ms(10, 10), ms(10, 11), 3600), s(null, ms(10, 12), ms(10, 12, 30), 1800)), zone, 240)
         assertEquals(3600L, r[LocalDate.of(2026, 5, 10)]!!["a"])
         assertEquals(1800L, r[LocalDate.of(2026, 5, 10)]!![null])
     }

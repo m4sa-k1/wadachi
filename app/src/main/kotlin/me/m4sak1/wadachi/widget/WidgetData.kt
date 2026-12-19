@@ -120,8 +120,8 @@ suspend fun Context.loadSnapshot(): WidgetSnapshot {
     val subjects = e.subjects().active.first()
     val zone = e.clock().zone
     val now = e.clock().millis()
-    val today = StudyDays.dayOf(Instant.ofEpochMilli(now), zone, s.dayStartHour)
-    val totals = Stats.dailyTotals(sessions, zone, s.dayStartHour)
+    val today = StudyDays.dayOf(Instant.ofEpochMilli(now), zone, s.dayStartMinute)
+    val totals = Stats.dailyTotals(sessions, zone, s.dayStartMinute)
     val streak = Streak.compute(Stats.studiedDays(totals), today, s.weekStartDay)
     val thisWeek = StudyDays.weekStart(today, s.weekStartDay)
     val first = thisWeek.minusWeeks(4)

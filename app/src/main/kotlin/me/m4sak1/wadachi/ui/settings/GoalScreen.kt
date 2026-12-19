@@ -1,5 +1,6 @@
 package me.m4sak1.wadachi.ui.settings
 
+import androidx.compose.animation.togetherWith
 import me.m4sak1.wadachi.ui.common.barsPadding
 import me.m4sak1.wadachi.ui.common.Sym
 
@@ -129,7 +130,21 @@ fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewMo
             ) { kind = it }
         }
         item {
-            if (kind == GoalKind.DAILY) {
+          // 1日と1週間を切り替えると、カードの中身が横にずれながら入れ替わり、高さもなめらかに変わる
+          androidx.compose.animation.AnimatedContent(
+            targetState = kind,
+            transitionSpec = {
+                val sign = if (targetState == GoalKind.WEEKLY) 1 else -1
+                val slide = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
+                androidx.compose.animation.ContentTransform(
+                    targetContentEnter = androidx.compose.animation.slideInHorizontally(slide) { sign * it / 6 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240, 60)),
+                    initialContentExit = androidx.compose.animation.slideOutHorizontally(slide) { -sign * it / 6 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)),
+                    sizeTransform = androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.spring(0.85f, androidx.compose.animation.core.Spring.StiffnessMediumLow) },
+                )
+            },
+            label = "goalKind",
+          ) { k ->
+            if (k == GoalKind.DAILY) {
                 val units = st.goals.dailyMinutes / 5
                 DialCard(
                     "1日の目標", "DAILY",
@@ -154,6 +169,7 @@ fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewMo
                     dial = { RotaryDial(hours, 1..80, 5, { vm.setWeekly(it * 60) }, "1週間の目標") },
                 )
             }
+          }
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

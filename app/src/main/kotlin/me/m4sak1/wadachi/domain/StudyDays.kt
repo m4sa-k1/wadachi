@@ -8,21 +8,21 @@ import java.time.DayOfWeek
 
 /**
  * 「1日の区切り」（docs/spec.md §3 F5）。
- * 夜遅くまで勉強する人のために、日付が変わる時刻を dayStartHour 時にする（既定は午前4時）。
+ * 夜遅くまで勉強する人のために、日付が変わる時刻を dayStartMinute（0時からの分。既定は240 = 午前4時）にする。1分単位で選べる。
  * 例: 午前3時59分は前の日、午前4時は新しい日。
  */
 object StudyDays {
 
-    fun dayOf(instant: Instant, zone: ZoneId, dayStartHour: Int): LocalDate =
-        instant.atZone(zone).toLocalDateTime().minusHours(dayStartHour.toLong()).toLocalDate()
+    fun dayOf(instant: Instant, zone: ZoneId, dayStartMinute: Int): LocalDate =
+        instant.atZone(zone).toLocalDateTime().minusMinutes(dayStartMinute.toLong()).toLocalDate()
 
     /** [date] の「1日」が始まる瞬間。 */
-    fun startOf(date: LocalDate, zone: ZoneId, dayStartHour: Int): Instant =
-        date.atTime(dayStartHour, 0).atZone(zone).toInstant()
+    fun startOf(date: LocalDate, zone: ZoneId, dayStartMinute: Int): Instant =
+        date.atTime(dayStartMinute / 60 % 24, dayStartMinute % 60).atZone(zone).toInstant()
 
     /** 日付 [date] の「1日」の終わり（次の日の始まり）。 */
-    fun endOf(date: LocalDate, zone: ZoneId, dayStartHour: Int): Instant =
-        startOf(date.plusDays(1), zone, dayStartHour)
+    fun endOf(date: LocalDate, zone: ZoneId, dayStartMinute: Int): Instant =
+        startOf(date.plusDays(1), zone, dayStartMinute)
 
     /** [date] を含む週の最初の日。 */
     fun weekStart(date: LocalDate, weekStartDay: DayOfWeek): LocalDate =
@@ -38,10 +38,10 @@ object StudyDays {
         endedAt: Instant,
         durationSec: Long,
         zone: ZoneId,
-        dayStartHour: Int,
+        dayStartMinute: Int,
     ): Map<LocalDate, Long> {
         if (durationSec <= 0) return emptyMap()
-        val firstDay = dayOf(startedAt, zone, dayStartHour)
+        val firstDay = dayOf(startedAt, zone, dayStartMinute)
         val wallMillis = endedAt.toEpochMilli() - startedAt.toEpochMilli()
         if (wallMillis <= 0) return mapOf(firstDay to durationSec)
 
@@ -49,9 +49,9 @@ object StudyDays {
         var day = firstDay
         var assigned = 0L
         while (true) {
-            val dayStart = maxOf(startedAt, startOf(day, zone, dayStartHour))
-            val dayEnd = minOf(endedAt, endOf(day, zone, dayStartHour))
-            val isLast = !endOf(day, zone, dayStartHour).isBefore(endedAt)
+            val dayStart = maxOf(startedAt, startOf(day, zone, dayStartMinute))
+            val dayEnd = minOf(endedAt, endOf(day, zone, dayStartMinute))
+            val isLast = !endOf(day, zone, dayStartMinute).isBefore(endedAt)
             val share = if (isLast) {
                 durationSec - assigned
             } else {
