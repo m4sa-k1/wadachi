@@ -41,6 +41,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.imageResource
@@ -260,18 +263,45 @@ private fun OverrunDialog(initial: Int, onDismiss: () -> Unit, onOk: (Int) -> Un
 
 private fun themeLabel(m: DarkMode) = when (m) { DarkMode.AUTO -> R.string.theme_auto; DarkMode.LIGHT -> R.string.theme_light; DarkMode.DARK -> R.string.theme_dark }
 
-/** 丸い色見本。選んでいる色は角丸の四角になり、チェックが入る。 */
+/**
+ * 丸い色見本。選んでいる色は角丸の四角になり、チェックが入る。
+ * 切り替えると、角の丸みと大きさがばね（M3 Expressive の速い空間の動き）で移り、
+ * チェックは小さく弾んで現れ、外れた色からは縮んで消える。
+ */
 @Composable
 private fun Swatches(selected: Long, onSelect: (Long) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         fabColors.forEach { (c, nameRes, fg) ->
             val on = c == selected
             val name = stringResource(nameRes)
+            // 速い空間の動き（少し弾む）と、速い効果の動き（弾まない）
+            val spatial = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.6f, stiffness = 800f)
+            val effects = androidx.compose.animation.core.spring<Float>(dampingRatio = 1f, stiffness = 3800f)
+            // 0 は丸、1 は角丸の四角
+            val morph by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, spatial, label = "swatchShape")
+            val check by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, spatial, label = "swatchCheck")
+            val alpha by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, effects, label = "swatchCheckAlpha")
+            val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val pressed by press.collectIsPressedAsState()
+            val squeeze by androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.88f else 1f, spatial, label = "swatchPress")
+            val radius = (16f - 6f * morph.coerceIn(0f, 1.2f)).coerceAtLeast(4f).dp
             Box(
-                Modifier.size(32.dp).clip(if (on) RoundedCornerShape(10.dp) else CircleShape).background(Color(c))
-                    .clickable { onSelect(c) }.semantics { contentDescription = name },
+                Modifier.size(36.dp).graphicsLayer { scaleX = squeeze; scaleY = squeeze },
                 contentAlignment = Alignment.Center,
-            ) { if (on) Icon(Sym.Check, null, Modifier.size(18.dp), tint = fg) }
+            ) {
+                Box(
+                    Modifier.size(32.dp).clip(RoundedCornerShape(radius)).background(Color(c))
+                        .clickable(interactionSource = press, indication = androidx.compose.material3.ripple()) { onSelect(c) }
+                        .semantics { contentDescription = name; this.selected = on },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (check > 0.01f || alpha > 0.01f) Icon(
+                        Sym.Check, null,
+                        Modifier.size(18.dp).graphicsLayer { scaleX = check; scaleY = check; this.alpha = alpha },
+                        tint = fg,
+                    )
+                }
+            }
         }
     }
 }
