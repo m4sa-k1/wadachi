@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import me.m4sak1.wadachi.data.db.SessionEntity
@@ -33,6 +34,8 @@ data class DayGroup(
     val kind: DayKind,
     val totalSec: Long,
     val rows: List<SessionEntity>,
+    /** 1日の目標に届いた日（お祝いをもう一度見られる）。 */
+    val goalMet: Boolean = false,
 )
 
 data class SubjectTotal(val subject: SubjectEntity?, val monthSec: Long)
@@ -53,14 +56,17 @@ data class LogState(
 class LogViewModel @Inject constructor(
     private val sessions: SessionRepository,
     subjects: SubjectRepository,
-    settings: SettingsRepository,
+    private val settingsRepo: SettingsRepository,
+    goals: me.m4sak1.wadachi.data.repo.GoalRepository,
     private val clock: Clock,
+    private val celebration: me.m4sak1.wadachi.service.CelebrationManager,
 ) : ViewModel() {
     private val filter = MutableStateFlow<String?>(null)
 
     val state: StateFlow<LogState> = combine(
-        sessions.all, subjects.active, subjects.archived, settings.settings, filter,
-    ) { all, active, archived, s, f ->
+        sessions.all, subjects.active, subjects.archived, combine(settingsRepo.settings, goals.goals) { a, b -> a to b }, filter,
+    ) { all, active, archived, sg, f ->
+        val (s, goal) = sg
         val zone = clock.zone
         val today = StudyDays.dayOf(Instant.ofEpochMilli(clock.millis()), zone, s.dayStartMinute)
         fun dayOf(x: SessionEntity) = StudyDays.dayOf(Instant.ofEpochMilli(x.startedAt), zone, s.dayStartMinute)
@@ -75,7 +81,10 @@ class LogViewModel @Inject constructor(
 
         val groups = (byDay.keys + special.keys).toSortedSet(compareByDescending { it }).map { d ->
             val rows = byDay[d].orEmpty().sortedByDescending { it.startedAt }
-            DayGroup(d, if (rows.isEmpty()) special.getValue(d) else DayKind.RECORDS, rows.sumOf { it.durationSec }, rows)
+            DayGroup(
+                d, if (rows.isEmpty()) special.getValue(d) else DayKind.RECORDS, rows.sumOf { it.durationSec }, rows,
+                goalMet = Stats.isGoalMet(totals[d] ?: 0L, goal.dailyMinutes),
+            )
         }
 
         val month = today.withDayOfMonth(1)
@@ -94,13 +103,26 @@ class LogViewModel @Inject constructor(
     fun setFilter(f: String?) { filter.value = f }
 
     fun saveEdit(id: String, subjectId: String?, startedAt: Long, endedAt: Long, durationSec: Long, memo: String?) {
-        viewModelScope.launch { sessions.edit(id, subjectId, startedAt, endedAt, durationSec, memo) }
+        viewModelScope.launch {
+            sessions.edit(id, subjectId, startedAt, endedAt, durationSec, memo)
+            celebration.check(dayOf(startedAt))
+        }
     }
 
     fun addManual(subjectId: String?, startedAt: Long, endedAt: Long, memo: String?) {
         viewModelScope.launch {
             sessions.add(subjectId, startedAt, endedAt, (endedAt - startedAt) / 1000, SessionSource.MANUAL, memo)
+            // 手で足した記録で目標に届いたときも、計測と同じお祝いを見せる
+            celebration.check(dayOf(startedAt))
         }
+    }
+
+    /** 目標に届いた日のお祝いを、もう一度見る。 */
+    fun showCelebration(day: LocalDate) { viewModelScope.launch { celebration.replay(day) } }
+
+    private suspend fun dayOf(at: Long): LocalDate {
+        val dayStart = settingsRepo.settings.first().dayStartMinute
+        return StudyDays.dayOf(Instant.ofEpochMilli(at), clock.zone, dayStart)
     }
 
     fun delete(id: String) { viewModelScope.launch { sessions.delete(id) } }

@@ -175,7 +175,12 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
         } else if (r == Route.CELEBRATION) {
             CelebrationScreen(
                 c = (cel ?: lastCel)!!,
-                onHome = { vm.celebration.dismiss(); tab = Tab.HOME; screen = SubScreen.NONE },
+                onHome = {
+                    val replaying = (cel ?: lastCel)?.replay == true
+                    vm.celebration.dismiss()
+                    // 記録から見返したときは、記録の画面のまま
+                    if (!replaying) { tab = Tab.HOME; screen = SubScreen.NONE }
+                },
                 onContinue = { vm.celebration.dismiss(); startSubject = null; showStart = true },
             )
         } else if (r.sub) {

@@ -128,7 +128,17 @@ fun LogScreen(
                                     Text(dayTitle(g.date, st.today), style = MaterialTheme.typography.titleMedium)
                                     Text("${g.date.monthValue}/${g.date.dayOfMonth}", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
                                 }
-                                Text(hmText(g.totalSec), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    // 目標に届いた日は、お祝いの画面をもう一度見られる
+                                    if (g.goalMet) androidx.compose.material3.FilledTonalIconButton(
+                                        onClick = { vm.showCelebration(g.date) },
+                                        modifier = Modifier.size(32.dp),
+                                        colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
+                                            containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer,
+                                        ),
+                                    ) { Icon(Sym.Celebration, "${g.date.monthValue}/${g.date.dayOfMonth} のお祝いを見る", Modifier.size(18.dp)) }
+                                    Text(hmText(g.totalSec), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant)
+                                }
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 if (g.kind != DayKind.RECORDS) {
