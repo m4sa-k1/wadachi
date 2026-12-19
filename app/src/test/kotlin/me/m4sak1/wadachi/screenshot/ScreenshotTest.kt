@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -132,9 +134,35 @@ class ScreenshotTest {
                 Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) { ShareSheetContent(c, ShareShape.POST, {}, images) }
             }
         }
+        shot("$tag-onb-start") { onbStart() }
         shot("$tag-language") {
             WadachiTheme(darkTheme = false) {
                 Box(Modifier.background(MaterialTheme.colorScheme.background)) { me.m4sak1.wadachi.i18n.LanguageList(tag, {}) }
+            }
+        }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun onbStart() = WadachiTheme(darkTheme = false) {
+        Box(Modifier.size(360.dp, 470.dp).background(MaterialTheme.colorScheme.surfaceContainer)) { me.m4sak1.wadachi.ui.onboarding.StartDemo() }
+    }
+
+    @Test
+    fun onboardingAndLogos() {
+        shot("ja-onb-start") { onbStart() }
+        // GitHub のロゴ（明るいテーマは黒、暗いテーマは白）
+        listOf(false, true).forEach { dark ->
+            shot("github-${if (dark) "dark" else "light"}") {
+                WadachiTheme(darkTheme = dark) {
+                    Box(Modifier.size(120.dp).background(MaterialTheme.colorScheme.surfaceContainerLow), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        Box(Modifier.size(64.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            androidx.compose.material3.Icon(
+                                androidx.compose.ui.res.painterResource(me.m4sak1.wadachi.R.drawable.ic_github_mark), null, Modifier.size(40.dp),
+                                tint = if (dark) androidx.compose.ui.graphics.Color.White else androidx.compose.ui.graphics.Color.Black,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
