@@ -86,7 +86,7 @@
 
 **リリースの状態（2026-12-19 更新）**
 - v0.1.0（プレリリース）は、2026-12-18 の Run workflow で出せた（Secrets は直っている）。
-- ここまでの直し（12b2d1a の起動画面〜 a6bad32 のお知らせ）は、ユーザーの許可を得て `main` に反映した（早送りのマージ。`main` = `a6bad32`）。CI はどのコミットも成功。実機では未確認。
+- ここまでの直し（12b2d1a の起動画面〜 a6bad32 のお知らせ）は、ユーザーの許可を得て `main` に反映した（早送りのマージ。コードは `a6bad32` まで、そのあとは docs だけ。ブランチと `main` は同じ位置）。CI はどのコミットも成功。実機では未確認。
 - 次の v0.1.1 は、まだ出ていない。Claude からは Run workflow（403）もタグの push（403）もできなかった。ユーザーが Actions の Release から Run workflow を押す（Branch は `main`、version は `0.1.1`、prerelease にチェック）。
 - `versionCode` は 1 のまま（`app/build.gradle.kts`）。同じ番号なので上書きインストールはできるが、版を重ねるなら versionName から作るようにするか、ユーザーに聞く。
 - これからの作業も `claude/zen-heisenberg-5vpa8n` で行い、`main` への反映はユーザーの許可を得てから。
