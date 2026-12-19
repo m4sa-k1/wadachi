@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale as drawScale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -134,7 +133,8 @@ internal fun SplashContent(
         }
         // 文字は、ロゴ（クッキー形の下端）のすぐ下。轍が着いてから、下から浮かんで出る
         Text(
-            "wadachi", color = Cream, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold,
+            // ホームの見出しの「wadachi」と同じ太い書体（ExtraBold を指定するだけでは、本文の書体のまま細く出る）
+            "wadachi", color = Cream, style = me.m4sak1.wadachi.ui.theme.WadachiTheme.text.screenTitle.copy(fontSize = 34.sp, lineHeight = 40.sp),
             modifier = Modifier.offset(y = LogoBox * (220f / 260f) / 2 + 40.dp).graphicsLayer {
                 val w = seg(clock.value, 0.44f, END, Soft)
                 alpha = w.coerceIn(0f, 1f); translationY = (1f - w) * 12.dp.toPx()
