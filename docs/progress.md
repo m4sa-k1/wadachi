@@ -97,6 +97,15 @@
   - 選ぶ画面のプレビュー: Android 12 以上は `widget_*_info.xml` の `android:previewLayout`（`layout/widget_preview_*.xml`、設計書の見本の値）。Android 15 以上は Glance の生成プレビュー（`providePreview` と、起動時の `GlanceAppWidgetManager.setWidgetPreviews`。1時間に2回ほどの制限があるので、アプリの版ごとに1回だけ。`WidgetUpdater.publishPreviews`）。`previewLayout` は生成用スクリプトなしの手書き相当の XML なので、見た目を変えたらこの XML も直す。
   - 設定画面（`WidgetConfigActivity.kt`）: 上のプレビューを本物と同じ Glance の描き方（`GlanceAppWidget.compose` で RemoteViews を作って表示）にした。設計書 `WidgetConfig.dc.html` どおり「プレビュー」（大きさ・表示の例）、「表示する内容」、「ボタンに出す科目」、「見た目」（背景の濃さは 25/50/75/100% のつながったボタン）、下に「ウィジェットを保存する」。
 
+- 2026-12-19 午後の直し（ブランチ `feature/polish-1219` → dev。未リリース・実機未確認。spec §11 の 47〜48）:
+  - 何時何分の時刻は時計の形（`ui/log/EditSheet.kt` の `TimeDialog`、M3 の TimePicker、1分単位）。日付が変わる時刻も時計で分まで（設定 `dayStartMinute`。以前の `day_start_hour` は読み替える）。
+  - ダイヤル（`RotaryDial`）は、はじくと勢いのまま滑って一番近い目盛りに止まる。止め忘れの確認はダイヤル（1〜12時間）。
+  - ライセンス画面: 行が上から順に現れ、全文へは横に移る（ほかの画面の移動と同じ）。
+  - 自動バックアップ: それまでは `allowBackup` の既定（アプリのデータをほぼすべて）だった。`res/xml/data_extraction_rules.xml` で記録と設定を明示した。
+  - プライバシーポリシーは `https://m4sak1.me/app/wadachi/privacy`。お問い合わせ `sup@m4sak1.me` を追加。運営者のアイコンをドット絵の画像に。
+  - 使い方の2枚目: 設計書 `Onboarding.dc.html` の step 1 の形（小さなホーム画面、ナビ、FAB、計測開始シート）。設計書は FAB からシートへ広がる動きだが、アプリのシートは下から上がる形に変えたので、使い方も下から上がる動きにした。
+  - 統計の期間切り替え: グラフと右の数字のカードは横にずれながら入れ替わり、カードの高さはバネで変わる。年だけのカードの出入りと、下のカードのずれもなめらかに。目標の1日・1週間の切り替えも同じ。
+
 **起動画面（12b2d1a で push 済み）**
 - 起動画面の動きを、デザイン（`design/canvas/Splash.dc.html`）の時間軸に合わせて作り直した（`ui/splash/SplashOverlay.kt`）。クッキーの回りながらのはね、轍が奥から敷かれて一瞬つぶれて戻る、全体のふくらみ、wadachi の現れ方。ビルドは通ったが、実機では未確認。
 
@@ -117,7 +126,7 @@
 - （済）実機で見つかった直し: ナビの形（Home の角）、タブと画面移動のアニメーション、つながったボタンの動き、ダイヤルの連続した動き、1日の目標を5分刻みに、選択肢ダイアログ（`ui/common/ChoiceDialog.kt`）。spec §11 の 31〜33。
 
 - 実機での確認すべて（見た目、通知、ウィジェット、アラーム、共有画像、ダイヤルの手触り、FAB の広がる動き、科目のドラッグ）
-- Meta 側: プライバシーポリシー URL（`https://m4sak1.me/wadachi/privacy`）とデータ削除の手順の入力（ユーザーが行う）
+- Meta 側: プライバシーポリシー URL（`https://m4sak1.me/app/wadachi/privacy`）とデータ削除の手順の入力（ユーザーが行う）
 - （済）止め忘れの「時刻を直す」、FAB の広がる動き（FAB の形が計測開始シートへ広がる。`WadachiRoot` の `fabMorph`）、ダイヤルのバネ、科目のドラッグ並べ替え、ウィジェット設定の見本と科目の固定、5枚目の「追加」チップ、ダークの科目の色（spec §11 の29）、ポモドーロのセット完走率（DB 版2）、Log の時刻直し（spec §11 の28）
 
 ## メモ
