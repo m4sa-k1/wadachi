@@ -132,8 +132,8 @@
   - お知らせ: アイコンを丸で囲まず控えめに。下のぼかしの帯（190dp）より上の 198dp に出す。
   - 設定の「開発を支援する」に Ko-fi のアイコン（ユーザーからもらった画像 `res/drawable-nodpi/kofi_icon.png`）。
 
-- v0.1.0（最初の正式版。2026-12-20、ユーザーの指示）: 試験版 v0.1.0〜v0.1.11 を v0.1.0-0〜v0.1.0-11 に名前を変え（docs/branches.md「版の付け方」）、`versionCode` の決まりを変え、新しい版の確認をハイフン付きの試験版に対応させた。正式版のリリース文は日本語と英語（`docs/releases/v0.1.0.md`）。
-- 旧 v0.1.11（いまの v0.1.0-11。実機未確認）: 起動画面の動きを Welcome にそろえる（`SplashContent`）、統計の小さなカードの入れ替え（`statTransform`）、ダイヤルの key（spec §11 の66〜68）。GitHub の Social preview 用の画像 `docs/images/social-preview.png`（設定はユーザーが手で行う）。
+- v1.0.0（最初の正式版。2026-12-20、ユーザーの指示）: v0.1.0〜v0.1.11 は正式版前の試験版としてそのまま残す。版の付け方は `docs/versioning.md`。`versionCode` の決まりを変え（1.0.0 は 1000099）、新しい版の確認をハイフン付きの試験版に対応させた。正式版のリリース文は日本語と英語（`docs/releases/v1.0.0.md`）。
+- v0.1.11（実機未確認）: 起動画面の動きを Welcome にそろえる（`SplashContent`）、統計の小さなカードの入れ替え（`statTransform`）、ダイヤルの key（spec §11 の66〜68）。GitHub の Social preview 用の画像 `docs/images/social-preview.png`（設定はユーザーが手で行う）。
 - v0.1.10（2026-12-20 に出した。実機未確認）:
   - その日の画面（`ui/log/DayScreen.kt`、`DayReport.kt`）と共有画像（`share/DayShareImage.kt`）。共有シートの中身は `ShareSheetBody` で、お祝いと共通。
   - 画面の動きを減らす（`ui/theme/Motion.kt` の `LocalReduceMotion`。設定は `AppSettings.reduceMotion`、null は端末に合わせる）。開いたときの動きは `rememberAppear`・`riseIn`・`popIn`。

@@ -24,9 +24,9 @@ android {
         minSdk = 31
         targetSdk = 37
         // 版は gradle.properties の appVersionName（-PappVersionName で上書きできる）。
-        // versionCode は版から作る（docs/branches.md「版の付け方」）:
+        // versionCode は版から作る（docs/versioning.md）:
         //   正式版 1.2.3 → 1020399、試験版 1.2.3-4 → 1020304（試験版は同じ版の正式版より前。試験版の番号は 0〜98）。
-        //   以前の決まり（1.2.3 → 10203。最後は 0.1.11 → 111）より、0.1.0 以降はどれも大きい。
+        //   以前の決まり（1.2.3 → 10203。最後の試験版 0.1.11 → 111）より、1.0.0（1000099）以降はどれも大きい。
         val appVersion = (project.findProperty("appVersionName") as String?) ?: "0.0.0"
         val parts = appVersion.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
         val preNumber = appVersion.substringAfter('-', "").substringBefore('.').toIntOrNull()?.coerceIn(0, 98)

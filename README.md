@@ -81,7 +81,7 @@ wadachi は、その **「続けてきた跡」** を見返せるようにする
 > - 対応は **Android 12 以上**、言語は日本語・英語・中国語（簡体字・繁体字）です
 > - 配布は GitHub Releases だけで、Google Play にはありません（APK は GitHub Actions でビルド・署名しています）
 > - 新しい版が出るとアプリの中でお知らせします（設定の「アップデートの確認」でオフにできます）
-> - 正式版は `v0.1.0` のような版、試験版は `v0.1.0-11` のようにハイフンの付いた版です
+> - 正式版は `v1.0.0` のような版、試験版は `v1.1.0-1` のようにハイフンの付いた版です（v0.1.0〜v0.1.11 は正式版の前の試験版。[版の付け方](docs/versioning.md)）
 
 ## 🔐 プライバシー
 
@@ -137,6 +137,7 @@ Android SDK が必要です（`local.properties` の `sdk.dir`）。
 | [docs/progress.md](docs/progress.md) | 実装の進み具合と次にやること |
 | [docs/branches.md](docs/branches.md) | ブランチとリリースの決まり（必読） |
 | [docs/releases/](docs/releases/) | 各版のリリース文 |
+| [docs/versioning.md](docs/versioning.md) | 版の付け方（正式版と試験版、versionCode） |
 | [CLAUDE.md](CLAUDE.md) | 作業を引き継ぐときのメモ |
 
 ## 📜 ライセンス
