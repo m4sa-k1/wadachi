@@ -491,6 +491,9 @@
     <string name="weekend">周末</string>
     <string name="weekly_goal">每周目标</string>
     <string name="when_reached">达成时</string>
+    <string name="widget_label_large">wadachi（大）</string>
+    <string name="widget_label_medium">wadachi（中）</string>
+    <string name="widget_label_small">wadachi（小）</string>
     <string name="widget_large_desc">在中号小组件的基础上加上车辙和连续记录</string>
     <string name="widget_medium_desc">今日总计以及按科目立即开始计时的按钮</string>
     <string name="widget_small_desc">今日总计与目标进度</string>

@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.widget
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
@@ -134,9 +136,17 @@ abstract class BaseWidget(private val size: WidgetSize) : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        val cfg = WidgetConfig.load(context.widgetEntry().store(), appWidgetId)
-        val snap = context.loadSnapshot()
-        provideContent { WidgetContent(size, snap, cfg) }
+        val store = context.widgetEntry().store()
+        val firstCfg = WidgetConfig.load(store, appWidgetId)
+        val firstSnap = context.loadSnapshot()
+        // 値は流れで受け取る。ウィジェットが開いているあいだに記録や計測が変わっても、古い値のまま残らない
+        val snaps = context.snapshotFlow()
+        val cfgs = WidgetConfig.flow(store, appWidgetId)
+        provideContent {
+            val snap by snaps.collectAsState(firstSnap)
+            val cfg by cfgs.collectAsState(firstCfg)
+            WidgetContent(size, snap, cfg)
+        }
     }
 
     /** 選ぶ画面に出すプレビュー（Android 15 以上）。設計書と同じ見本の値で描く。 */

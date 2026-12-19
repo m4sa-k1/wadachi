@@ -58,24 +58,25 @@
         </receiver>
         <receiver android:name=".reminder.DismissReceiver" android:exported="false" />
 
-        <receiver android:name=".widget.WidgetSmallReceiver" android:exported="true" android:label="wadachi（小）">
+        <receiver android:name=".widget.WidgetSmallReceiver" android:exported="true" android:label="@string/widget_label_small">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_small_info" />
         </receiver>
-        <receiver android:name=".widget.WidgetMediumReceiver" android:exported="true" android:label="wadachi（中）">
+        <receiver android:name=".widget.WidgetMediumReceiver" android:exported="true" android:label="@string/widget_label_medium">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_medium_info" />
         </receiver>
-        <receiver android:name=".widget.WidgetLargeReceiver" android:exported="true" android:label="wadachi（大）">
+        <receiver android:name=".widget.WidgetLargeReceiver" android:exported="true" android:label="@string/widget_label_large">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_large_info" />
         </receiver>
+        <receiver android:name=".widget.WidgetTickReceiver" android:exported="false" />
         <activity android:name=".widget.WidgetConfigActivity" android:exported="true" android:theme="@style/Theme.Wadachi">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />

@@ -159,6 +159,13 @@ private fun Config(
     var size by remember { mutableStateOf(placed) }
     var running by remember { mutableStateOf(snap?.timer != null) }
     var pickSubjects by remember { mutableStateOf(false) }
+    // 開いたとき、上から順にふわっと出す（ほかの設定画面と同じ）
+    val appear = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { appear.animateTo(1f, androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
+    fun Modifier.rise(i: Int) = graphicsLayer {
+        val t = ((appear.value - i * 0.1f) / 0.6f).coerceIn(0f, 1f)
+        alpha = t; translationY = (1f - t) * 24.dp.toPx()
+    }
     Column(Modifier.fillMaxSize()) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp),
@@ -175,9 +182,9 @@ private fun Config(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            item { Preview(size, previewSnapshot(androidx.compose.ui.platform.LocalContext.current, snap, running, subjects), c) }
+            item { Box(Modifier.rise(0)) { Preview(size, previewSnapshot(androidx.compose.ui.platform.LocalContext.current, snap, running, subjects), c) } }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.rise(1), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     GroupTitle(stringResource(R.string.preview))
                     Choice(groupShape(0, 2), stringResource(R.string.w_size), stringResource(R.string.w_size_sub)) {
                         Segmented(listOf(WidgetSize.SMALL to stringResource(R.string.w_small), WidgetSize.MEDIUM to stringResource(R.string.w_medium), WidgetSize.LARGE to stringResource(R.string.w_large)), size) { size = it }
@@ -188,7 +195,7 @@ private fun Config(
                 }
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.rise(2), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     GroupTitle(stringResource(R.string.w_contents))
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         SwitchRow(groupShape(0, 5), Sym.Flag, stringResource(R.string.w_goal), stringResource(R.string.w_goal_sub), c.showGoal) { onChange(c.copy(showGoal = it)) }
@@ -203,15 +210,20 @@ private fun Config(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(if (chosen.isEmpty()) stringResource(R.string.w_recent3) else chosen.joinToString(stringResource(R.string.list_sep)), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant, maxLines = 1)
-                                Icon(if (pickSubjects) Sym.KeyboardArrowUp else Sym.ChevronRight, null, tint = colors.onSurfaceVariant)
+                                val rot by androidx.compose.animation.core.animateFloatAsState(if (pickSubjects) 90f else 0f, androidx.compose.animation.core.spring(0.7f, androidx.compose.animation.core.Spring.StiffnessMediumLow), label = "chevron")
+                                Icon(Sym.ChevronRight, null, Modifier.graphicsLayer { rotationZ = rot }, tint = colors.onSurfaceVariant)
                             }
                         }
                     }
-                    AnimatedVisibility(pickSubjects) { SubjectPicker(c, subjects, onChange) }
+                    AnimatedVisibility(
+                        pickSubjects,
+                        enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.spring(0.85f, androidx.compose.animation.core.Spring.StiffnessMediumLow)) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, 60)),
+                        exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.spring(1f, androidx.compose.animation.core.Spring.StiffnessMedium)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)),
+                    ) { SubjectPicker(c, subjects, onChange) }
                 }
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.rise(3), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     GroupTitle(stringResource(R.string.w_look))
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Choice(groupShape(0, 4), stringResource(R.string.w_bg), stringResource(R.string.w_bg_sub)) {
@@ -302,14 +314,19 @@ private fun previewSnapshot(context: android.content.Context, snap: WidgetSnapsh
 private fun Preview(size: WidgetSize, snap: WidgetSnapshot, c: WidgetConfig) {
     val context = LocalContext.current
     val previewCd = stringResource(R.string.w_preview_cd)
-    val dp = designSize(size)
     var views by remember { mutableStateOf<android.widget.RemoteViews?>(null) }
     var failed by remember { mutableStateOf(false) }
+    // いま見せている大きさ。大きさを変えたときは、薄く消してから新しい大きさで描き、枠をバネで動かす
+    var shown by remember { mutableStateOf(size) }
+    val fade = remember { androidx.compose.animation.core.Animatable(1f) }
     LaunchedEffect(size, snap, c) {
-        runCatching { ConfigPreviewWidget(size, snap, c).compose(context = context, size = dp) }
-            .onSuccess { views = it; failed = false }
+        if (size != shown && views != null) fade.animateTo(0f, androidx.compose.animation.core.tween(120))
+        runCatching { ConfigPreviewWidget(size, snap, c).compose(context = context, size = designSize(size)) }
+            .onSuccess { views = it; failed = false; shown = size }
             .onFailure { failed = true }
+        fade.animateTo(1f, androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
     }
+    val dp = designSize(shown)
     // 壁紙の代わり（設計書 Widgets と同じ色の流れ）
     val wall = Brush.linearGradient(listOf(Color(0xFFE7A27F), Color(0xFFB9623F), Color(0xFF6D3B3A), Color(0xFF3D2530)))
     BoxWithConstraints(
@@ -317,8 +334,11 @@ private fun Preview(size: WidgetSize, snap: WidgetSnapshot, c: WidgetConfig) {
         contentAlignment = Alignment.Center,
     ) {
         val scale = minOf(1f, maxWidth / dp.width)
+        val frameSpec = androidx.compose.animation.core.spring<androidx.compose.ui.unit.Dp>(0.8f, androidx.compose.animation.core.Spring.StiffnessMediumLow)
+        val fw by androidx.compose.animation.core.animateDpAsState(dp.width * scale, frameSpec, label = "previewW")
+        val fh by androidx.compose.animation.core.animateDpAsState(dp.height * scale, frameSpec, label = "previewH")
         Box(
-            Modifier.size(dp.width * scale, dp.height * scale)
+            Modifier.size(fw, fh)
                 .semantics { contentDescription = previewCd },
             contentAlignment = Alignment.Center,
         ) {
@@ -331,7 +351,9 @@ private fun Preview(size: WidgetSize, snap: WidgetSnapshot, c: WidgetConfig) {
                         frame.removeAllViews()
                         views?.let { rv -> runCatching { rv.apply(frame.context, frame) }.getOrNull()?.let(frame::addView) }
                     },
-                    modifier = Modifier.requiredSize(dp.width, dp.height).graphicsLayer { scaleX = scale; scaleY = scale },
+                    modifier = Modifier.requiredSize(dp.width, dp.height).graphicsLayer {
+                        scaleX = scale * (0.96f + 0.04f * fade.value); scaleY = scaleX; alpha = fade.value
+                    },
                 )
             }
             // 見本なので、押しても計測などが始まらないようにする

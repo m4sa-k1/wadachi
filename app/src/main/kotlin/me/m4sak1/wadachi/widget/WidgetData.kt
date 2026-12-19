@@ -1,5 +1,9 @@
 package me.m4sak1.wadachi.widget
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.debounce
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -66,6 +70,9 @@ data class WidgetConfig(
 
         private fun key(id: Int) = stringPreferencesKey("widget_$id")
         suspend fun load(store: DataStore<Preferences>, id: Int) = decode(store.data.first()[key(id)])
+        /** 設定が変わるたびに流れる。 */
+        fun flow(store: DataStore<Preferences>, id: Int): kotlinx.coroutines.flow.Flow<WidgetConfig> =
+            store.data.map { decode(it[key(id)]) }.distinctUntilChanged()
         suspend fun save(store: DataStore<Preferences>, id: Int, c: WidgetConfig) { store.edit { it[key(id)] = c.encode() } }
     }
 }
@@ -159,4 +166,26 @@ suspend fun Context.loadSnapshot(): WidgetSnapshot {
         totals[today] ?: 0L, g.dailyMinutes, streak.current, streak.best, heat,
         (today.toEpochDay() - first.toEpochDay()).toInt(), recent.map(::ws), subjects.map(::ws), timer,
     )
+}
+
+/**
+ * ウィジェットに出す値が変わるたびに流れる（記録・科目・目標・設定・計測）。
+ * 計測中は1分ごと、そうでなくても日付が変わるのに合わせて5分ごとに流す。
+ */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class)
+fun Context.snapshotFlow(): kotlinx.coroutines.flow.Flow<WidgetSnapshot> {
+    val e = widgetEntry()
+    return kotlinx.coroutines.flow.combine(
+        e.timer().state, e.sessions().all, e.subjects().active, e.goals().goals, e.settings().settings,
+    ) { t, _, _, _, _ -> t != null && t.isRunning }
+        .debounce(300)
+        .flatMapLatest { running ->
+            kotlinx.coroutines.flow.flow {
+                while (true) {
+                    emit(Unit)
+                    kotlinx.coroutines.delay(if (running) 60_000L else 300_000L)
+                }
+            }
+        }
+        .map { loadSnapshot() }
 }

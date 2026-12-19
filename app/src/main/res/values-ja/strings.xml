@@ -491,6 +491,9 @@
     <string name="weekend">土日</string>
     <string name="weekly_goal">週の目標</string>
     <string name="when_reached">達成したとき</string>
+    <string name="widget_label_large">wadachi（大）</string>
+    <string name="widget_label_medium">wadachi（中）</string>
+    <string name="widget_label_small">wadachi（小）</string>
     <string name="widget_large_desc">中の内容に、轍と連続記録を足したもの</string>
     <string name="widget_medium_desc">今日の合計と、科目ですぐに計測を始めるボタン</string>
     <string name="widget_small_desc">今日の合計と目標の達成度</string>
