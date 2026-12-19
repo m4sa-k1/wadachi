@@ -198,9 +198,24 @@ internal fun ShareSheetContent(
     images: Map<ShareShape, Bitmap>,
     modifier: Modifier = Modifier,
 ) {
+    val text = stringResource(if (c.kind == GoalKind.DAILY) R.string.share_text_daily else R.string.share_text_weekly, hmText(c.goalMinutes * 60L))
+    ShareSheetBody(text, shape, onShape, images, modifier)
+}
+
+/**
+ * 画像で共有するシートの中身（お祝いと、その日の記録で共通）。見本の枠は、ストーリー（縦長）と
+ * ポスト（横長）で大きさを動かして切り替える。[text] は X などへ画像と一緒に渡す文。
+ */
+@Composable
+internal fun ShareSheetBody(
+    text: String,
+    shape: ShareShape,
+    onShape: (ShareShape) -> Unit,
+    images: Map<ShareShape, Bitmap>,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val text = stringResource(if (c.kind == GoalKind.DAILY) R.string.share_text_daily else R.string.share_text_weekly, hmText(c.goalMinutes * 60L))
     val bmp = images.getValue(shape)
     Column(modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Column {

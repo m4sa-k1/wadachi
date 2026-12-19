@@ -52,6 +52,8 @@ data class LogState(
     val dayStartMinute: Int = 240,
     /** 1日の目標（分）。その日の画面で、目標に対する割合を出す。 */
     val dailyGoalMinutes: Int = 0,
+    /** 日ごとのすべての記録（絞り込みをかけない）。その日の画面で使う。 */
+    val allByDay: Map<LocalDate, List<SessionEntity>> = emptyMap(),
 )
 
 @HiltViewModel
@@ -100,6 +102,7 @@ class LogViewModel @Inject constructor(
             uncategorizedSec = monthTotals[null] ?: 0L,
             filter = f, hasAny = all.isNotEmpty(), dayStartMinute = s.dayStartMinute,
             dailyGoalMinutes = goal.dailyMinutes,
+            allByDay = all.groupBy(::dayOf),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LogState(today = LocalDate.now(clock)))
 

@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -94,15 +95,45 @@ fun LogScreen(
     var editing by remember { mutableStateOf<SessionEntity?>(null) }
     var adding by remember { mutableStateOf(false) }
     var jump by remember { mutableStateOf(false) }
+    // 開いている日（その日の記録と分析）。null は一覧
+    var openDay by remember { mutableStateOf<LocalDate?>(null) }
+    var shareDay by remember { mutableStateOf<DayReport?>(null) }
 
     val widthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+    val reduceMotionValue = me.m4sak1.wadachi.ui.theme.reduceMotion()
     val wide = widthDp >= 840
+    // その日の画面は、戻るで一覧に戻る（編集を開いているときは、先に編集を閉じる）
+    androidx.activity.compose.BackHandler(enabled = openDay != null) { openDay = null }
     // 広い画面で右に出している編集は、戻るで閉じる（狭い画面はシートが自分で閉じる）
     androidx.activity.compose.BackHandler(enabled = wide && (adding || editing != null)) { adding = false; editing = null }
     Row(modifier.fillMaxSize()) {
     Box(Modifier.weight(1f).fillMaxSize()) {
         val topBar = me.m4sak1.wadachi.ui.common.topInset()
         val bottomBar = me.m4sak1.wadachi.ui.common.bottomInset()
+        androidx.compose.animation.AnimatedContent(
+            targetState = openDay,
+            transitionSpec = {
+                // 日を開くときは右から入り、戻るときは右へ抜ける（設定の画面と同じ向き）
+                val reduce = reduceMotionValue
+                if (reduce) androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(150))
+                else {
+                    val forward = targetState != null
+                    val sign = if (forward) 1 else -1
+                    val slide = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(320, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f))
+                    (androidx.compose.animation.slideInHorizontally(slide) { sign * it / 6 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220, 60))) togetherWith
+                        (androidx.compose.animation.slideOutHorizontally(slide) { -sign * it / 6 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)))
+                }
+            },
+            label = "logDay",
+        ) { day ->
+        if (day != null) {
+            val report = DayReport.of(day, st.allByDay[day].orEmpty(), st.allSubjects, st.dailyGoalMinutes)
+            DayScreen(
+                report, st.today, onBack = { openDay = null }, onEdit = { adding = false; editing = it }, onShare = { shareDay = report },
+                modifier = Modifier.padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(top = topBar, bottom = (if (widthDp >= 600) 32.dp else 200.dp) + bottomBar),
+            )
+        } else {
         Column(Modifier.fillMaxSize().padding(top = topBar).padding(horizontal = 16.dp)) {
             Row(
                 Modifier.fillMaxWidth().height(64.dp).padding(top = 12.dp),
@@ -131,10 +162,19 @@ fun LogScreen(
                     items(st.groups.size, key = { st.groups[it].date.toString() }) { gi ->
                         val g = st.groups[gi]
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-                                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                // 日付を押すと、その日の記録と分析を開く
+                                val hasRecords = st.allByDay[g.date].orEmpty().isNotEmpty()
+                                val openCd = stringResource(R.string.day_open_cd, me.m4sak1.wadachi.ui.common.monthDay(g.date, me.m4sak1.wadachi.ui.common.currentLocale()))
+                                Row(
+                                    Modifier.clip(RoundedCornerShape(12.dp))
+                                        .then(if (hasRecords) Modifier.clickable { openDay = g.date }.semantics { contentDescription = openCd } else Modifier)
+                                        .padding(start = 4.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
                                     Text(dayTitle(g.date, st.today), style = MaterialTheme.typography.titleMedium)
                                     Text("${g.date.monthValue}/${g.date.dayOfMonth}", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
+                                    if (hasRecords) Icon(Sym.ChevronRight, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     // 目標に届いた日は、お祝いの画面をもう一度見られる
@@ -176,6 +216,8 @@ fun LogScreen(
                     }
                 }
             }
+        }
+        }
         }
         me.m4sak1.wadachi.ui.common.NoticeHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = if (widthDp >= 600) 24.dp + bottomBar else me.m4sak1.wadachi.ui.NoticeAboveBlur, start = 16.dp, end = 16.dp))
     }
@@ -231,6 +273,7 @@ fun LogScreen(
             },
         )
     }
+    shareDay?.let { r -> DayShareSheet(r) { shareDay = null } }
     if (jump) {
         val state = rememberDatePickerState()
         DatePickerDialog(

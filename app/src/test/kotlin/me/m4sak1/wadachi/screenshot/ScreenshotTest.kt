@@ -137,6 +137,7 @@ class ScreenshotTest {
         }
         shot("$tag-onb-start") { onbStart() }
         shot("$tag-pomo-toggle") { pomoToggle() }
+        dayShots(tag)
         shot("$tag-language") {
             WadachiTheme(darkTheme = false) {
                 Box(Modifier.background(MaterialTheme.colorScheme.background)) { me.m4sak1.wadachi.i18n.LanguageList(tag, {}) }
@@ -177,6 +178,59 @@ class ScreenshotTest {
                             )
                         }
                     }
+                }
+            }
+        }
+    }
+
+
+    /** その日の記録の見本（朝から夜まで、短い記録が続くところも入れる）。時刻は UTC で作る。 */
+    private fun dayReport(): me.m4sak1.wadachi.ui.log.DayReport {
+        val zone = java.time.ZoneId.of("UTC")
+        val d = LocalDate.of(2026, 12, 19)
+        val subs = listOf(
+            SubjectEntity("a", "数学", "terracotta", 0, createdAt = 0, updatedAt = 0),
+            SubjectEntity("b", "英語", "olive", 1, createdAt = 0, updatedAt = 0),
+            SubjectEntity("c", "デジタル回路", "indigo", 2, createdAt = 0, updatedAt = 0),
+            SubjectEntity("d", "物理", "teal", 3, createdAt = 0, updatedAt = 0),
+        ).associateBy { it.id }
+        fun at(h: Int, m: Int) = d.atTime(h, m).atZone(zone).toInstant().toEpochMilli()
+        var n = 0
+        fun s(sub: String?, h0: Int, m0: Int, h1: Int, m1: Int, src: me.m4sak1.wadachi.data.db.SessionSource = me.m4sak1.wadachi.data.db.SessionSource.STOPWATCH) =
+            me.m4sak1.wadachi.data.db.SessionEntity("s${n++}", sub, at(h0, m0), at(h1, m1), (at(h1, m1) - at(h0, m0)) / 1000, src, createdAt = 0, updatedAt = 0)
+        val rows = listOf(
+            s("a", 7, 10, 8, 0),
+            s("b", 9, 30, 11, 5, me.m4sak1.wadachi.data.db.SessionSource.POMODORO),
+            s("c", 13, 0, 13, 20),
+            s(null, 13, 25, 13, 40),
+            s("d", 13, 45, 14, 30),
+            s("a", 19, 0, 21, 15),
+            s("b", 22, 0, 22, 40),
+        )
+        return me.m4sak1.wadachi.ui.log.DayReport.of(d, rows, subs, 300, zone)
+    }
+
+    private fun dayShots(tag: String) {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val r = dayReport()
+        ShareShape.entries.forEach { save("$tag-day-${it.name.lowercase()}", me.m4sak1.wadachi.share.DayShareImage.render(ctx, r, it)) }
+        shot("$tag-day-screen") {
+            WadachiTheme(darkTheme = false) {
+                Box(Modifier.background(MaterialTheme.colorScheme.background)) {
+                    me.m4sak1.wadachi.ui.log.DayScreen(r, LocalDate.of(2026, 12, 20), {}, {}, {}, Modifier.padding(horizontal = 16.dp))
+                }
+            }
+        }
+    }
+
+    // 1日のタイムラインが全部入るよう、縦に長い画面で撮る
+    @Test @Config(qualifiers = "+h1900dp")
+    fun day() {
+        dayShots("ja")
+        shot("ja-day-screen-dark") {
+            WadachiTheme(darkTheme = true) {
+                Box(Modifier.background(MaterialTheme.colorScheme.background)) {
+                    me.m4sak1.wadachi.ui.log.DayScreen(dayReport(), LocalDate.of(2026, 12, 20), {}, {}, {}, Modifier.padding(horizontal = 16.dp))
                 }
             }
         }
