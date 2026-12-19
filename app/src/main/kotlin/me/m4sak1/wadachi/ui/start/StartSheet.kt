@@ -1,5 +1,6 @@
 package me.m4sak1.wadachi.ui.start
 
+import androidx.compose.animation.togetherWith
 import me.m4sak1.wadachi.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
@@ -199,7 +200,25 @@ private fun StartSheetContent(
                 val value = when (dial) { Dial.FOCUS -> focus; Dial.SHORT -> short; Dial.LONG -> long }
                 Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Text("$value", style = WadachiTheme.text.hero.copy(fontSize = 56.sp, lineHeight = 60.sp))
+                        // 集中・休憩・長い休憩を切り替えたときは、数字が上下に入れ替わる（右の項目へは下から、左へは上から）。
+                        // 目盛りを回しているあいだは、入れ替えずにそのまま数字が変わる
+                        androidx.compose.animation.AnimatedContent(
+                            targetState = dial,
+                            transitionSpec = {
+                                val up = targetState.ordinal > initialState.ordinal
+                                val move = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.8f, stiffness = 380f)
+                                val fade = androidx.compose.animation.core.spring<Float>(dampingRatio = 1f, stiffness = 1600f)
+                                ((androidx.compose.animation.slideInVertically(move) { h -> if (up) h / 2 else -h / 2 } + androidx.compose.animation.fadeIn(fade) +
+                                    androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(0.6f, 500f), 0.85f, androidx.compose.ui.graphics.TransformOrigin(0f, 1f))) togetherWith
+                                    (androidx.compose.animation.slideOutVertically(move) { h -> if (up) -h / 2 else h / 2 } + androidx.compose.animation.fadeOut(fade)))
+                                    .using(androidx.compose.animation.SizeTransform(clip = false) { _, _ -> androidx.compose.animation.core.spring(0.8f, 380f) })
+                            },
+                            contentAlignment = Alignment.BottomStart,
+                            label = "pomoValue",
+                        ) { d ->
+                            val v = when (d) { Dial.FOCUS -> focus; Dial.SHORT -> short; Dial.LONG -> long }
+                            Text("$v", style = WadachiTheme.text.hero.copy(fontSize = 56.sp, lineHeight = 60.sp))
+                        }
                         Text(" min", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
                     }
                     RotaryDial(
@@ -208,8 +227,10 @@ private fun StartSheetContent(
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         me.m4sak1.wadachi.ui.common.ConnectedToggleGroup(
-                            Dial.entries.map { d -> d to "${stringResource(d.label)} ${when (d) { Dial.FOCUS -> focus; Dial.SHORT -> short; Dial.LONG -> long }}m" },
-                            dial, Modifier.weight(1f),
+                            // 項目名と分を2段にする（英語の「Long break」などでも分が切れない）
+                            Dial.entries.map { d -> d to stringResource(d.label) },
+                            dial, Modifier.weight(1f), height = 60.dp,
+                            secondary = Dial.entries.associateWith { d -> "${when (d) { Dial.FOCUS -> focus; Dial.SHORT -> short; Dial.LONG -> long }}m" },
                         ) { dial = it }
                     }
                 }

@@ -29,6 +29,8 @@ fun <T> ConnectedToggleGroup(
     selected: T,
     modifier: Modifier = Modifier,
     height: Dp = 48.dp,
+    /** 項目名の下に2段目として出す文字（分など）。あると、切れずに2行で並ぶ。 */
+    secondary: Map<T, String>? = null,
     onSelect: (T) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -56,7 +58,14 @@ fun <T> ConnectedToggleGroup(
                     checkedContainerColor = colors.primary,
                     checkedContentColor = colors.onPrimary,
                 ),
-            ) { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            ) {
+                val sub = secondary?.get(value)
+                if (sub == null) Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                else androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                    Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(sub, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                }
+            }
         }
     }
 }

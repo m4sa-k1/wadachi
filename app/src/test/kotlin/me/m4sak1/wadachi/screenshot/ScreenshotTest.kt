@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.compose.runtime.Composable
@@ -135,10 +136,23 @@ class ScreenshotTest {
             }
         }
         shot("$tag-onb-start") { onbStart() }
+        shot("$tag-pomo-toggle") { pomoToggle() }
         shot("$tag-language") {
             WadachiTheme(darkTheme = false) {
                 Box(Modifier.background(MaterialTheme.colorScheme.background)) { me.m4sak1.wadachi.i18n.LanguageList(tag, {}) }
             }
+        }
+    }
+
+    /** 計測を始めるシートの、集中・休憩・長い休憩のボタン（2段で分が切れないか）。 */
+    @androidx.compose.runtime.Composable
+    private fun pomoToggle() = WadachiTheme(darkTheme = false) {
+        Box(Modifier.size(411.dp, 100.dp).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(16.dp)) {
+            val labels = listOf(me.m4sak1.wadachi.R.string.pomo_focus, me.m4sak1.wadachi.R.string.pomo_break, me.m4sak1.wadachi.R.string.pomo_long)
+            me.m4sak1.wadachi.ui.common.ConnectedToggleGroup(
+                labels.map { it to androidx.compose.ui.res.stringResource(it) }, labels[0], height = 60.dp,
+                secondary = mapOf(labels[0] to "25m", labels[1] to "5m", labels[2] to "15m"),
+            ) {}
         }
     }
 
@@ -150,6 +164,7 @@ class ScreenshotTest {
     @Test
     fun onboardingAndLogos() {
         shot("ja-onb-start") { onbStart() }
+        shot("ja-pomo-toggle") { pomoToggle() }
         // GitHub のロゴ（明るいテーマは黒、暗いテーマは白）
         listOf(false, true).forEach { dark ->
             shot("github-${if (dark) "dark" else "light"}") {
