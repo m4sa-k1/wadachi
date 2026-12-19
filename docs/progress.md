@@ -106,6 +106,19 @@
   - 使い方の2枚目: 設計書 `Onboarding.dc.html` の step 1 の形（小さなホーム画面、ナビ、FAB、計測開始シート）。設計書は FAB からシートへ広がる動きだが、アプリのシートは下から上がる形に変えたので、使い方も下から上がる動きにした。
   - 統計の期間切り替え: グラフと右の数字のカードは横にずれながら入れ替わり、カードの高さはバネで変わる。年だけのカードの出入りと、下のカードのずれもなめらかに。目標の1日・1週間の切り替えも同じ。
 
+- 2026-12-20 の直し（ブランチ `fix/trail-switch` → dev。未リリース・実機未確認。spec §11 の 49〜52）:
+  - 統計の年→月で重なっていた: 下のカードの位置のバネ（animateItem）が上のカードの伸び縮みに遅れていた。グラフと数字のカードは M3 のフェードスルー（古い中身が先に消える）にし、高さはカードの animateContentSize だけで動かす。年だけの「月ごとの合計」は高さを伸び縮みさせて出入りする。
+  - 時刻: 24時間の2重の文字盤（`is24Hour = true`）。アプリの displayLarge（96sp）で数字がはみ出していたので、TimePicker の中だけ 57sp に。
+  - つながったボタンは `ui/common/Toggles.kt` の `ConnectedToggleGroup`（M3 Expressive の ToggleButton と `ButtonGroupDefaults.connected*ButtonShapes`）。`Segmented` もこれを使う。曜日は `ShapeToggle`（オフは丸、オンは角の丸い四角）。material3 1.5.0 には `ToggleButtonDefaults.shapes()` と `toggleButtonColors()` が無いので、`ToggleButtonShapes`・`ToggleButtonColors` を直接作る。
+  - テーマの secondary・tertiary などが未設定で M3 の既定の紫になっていた（記録が空のときの「手で足す」など）。テラコッタから作った色を設定した。
+  - ポモドーロの1巡の流れ: 区切りの長さと色をバネで動かし、合計は数えるように変わる。
+  - お問い合わせのメールに、端末の情報（アプリと Android の版、機種、言語）を前もって入れる。
+  - ホームの「wadachi」を LOG・TRAIL と同じ見出しの大きさに。README を絵文字つきで書き直した。
+  - 記録を足す画面の「時間 TIME」を設計書 Edit.dc.html の大きさとそろえ方に。
+  - 手で足した・直した記録で目標に届いたら、お祝いを出す（その記録の日で判定。お祝いした日と週は `celebrated_days`・`celebrated_weeks` に残す）。記録の画面では、目標に届いた日の見出しのボタンから、その日のお祝いをもう一度見られる。
+  - お知らせ: アイコンを丸で囲まず控えめに。下のぼかしの帯（190dp）より上の 198dp に出す。
+  - 残り: 設定の「開発を支援する」を Ko-fi のアイコンにする（画像をユーザーからもらう）。
+
 **起動画面（12b2d1a で push 済み）**
 - 起動画面の動きを、デザイン（`design/canvas/Splash.dc.html`）の時間軸に合わせて作り直した（`ui/splash/SplashOverlay.kt`）。クッキーの回りながらのはね、轍が奥から敷かれて一瞬つぶれて戻る、全体のふくらみ、wadachi の現れ方。ビルドは通ったが、実機では未確認。
 
