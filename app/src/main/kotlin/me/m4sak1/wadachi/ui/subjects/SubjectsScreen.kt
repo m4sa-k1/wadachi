@@ -111,14 +111,18 @@ fun SubjectsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Subjec
                         local.forEachIndexed { i, r ->
                             androidx.compose.runtime.key(r.subject.id) {
                                 val dragging = dragId == r.subject.id
+                                // 持ち上げた行は、角をすべて丸くして、その形のまま影を落とす
+                                val rowShape = if (dragging) RoundedCornerShape(20.dp) else groupShape(i, local.size)
                                 SettingRow(
-                                    shape = groupShape(i, local.size),
+                                    shape = rowShape,
                                     modifier = Modifier
                                         .onGloballyPositioned { if (rowPx == 0f) rowPx = it.size.height.toFloat() }
                                         .zIndex(if (dragging) 1f else 0f)
                                         .graphicsLayer {
                                             translationY = if (dragging) dragDy else shiftOf(r.subject.id).value
-                                            shadowElevation = if (dragging) 12f else 0f
+                                            shadowElevation = if (dragging) 8.dp.toPx() else 0f
+                                            shape = rowShape
+                                            clip = false
                                             val lift = if (dragging) 1.02f else 1f
                                             scaleX = lift; scaleY = lift
                                         }
