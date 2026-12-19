@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    // 使っているライブラリとライセンスを、ビルドのたびに集める（res/raw/aboutlibraries.json）。ライセンス画面が読む
+    alias(libs.plugins.aboutlibraries)
 }
 
 ksp {
@@ -93,6 +95,7 @@ dependencies {
     implementation(libs.androidx.glance.material3)
     implementation(libs.haze)
     implementation(libs.haze.blur)
+    implementation(libs.aboutlibraries.core)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

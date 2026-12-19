@@ -39,6 +39,24 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
 
     private val nm = context.getSystemService(NotificationManager::class.java)
 
+    /** 次に来るのが休憩か。待機中は、終わった段階の次を見る。 */
+    private fun upcomingBreak(t: ActiveTimer) = if (t.awaitingNext) t.phase == Phase.FOCUS else t.phase != Phase.FOCUS
+
+    /** 次に来る休憩の長さ（分）。 */
+    private fun upcomingBreakMinutes(t: ActiveTimer): Int {
+        val long = if (t.awaitingNext) t.setIndex >= t.plan.sets else t.phase == Phase.LONG_BREAK
+        return if (long) t.plan.longBreakMinutes else t.plan.shortBreakMinutes
+    }
+
+    /** 次の集中が何セット目か。 */
+    private fun upcomingSet(t: ActiveTimer): Int = when {
+        upcomingBreak(t) -> t.setIndex + 1
+        t.awaitingNext -> if (t.phase == Phase.LONG_BREAK) 1 else t.setIndex + 1
+        else -> t.setIndex
+    }
+
+    private fun hm(sec: Long) = me.m4sak1.wadachi.ui.common.hmText(sec)
+
     fun createChannels() {
         nm.createNotificationChannel(
             NotificationChannel(CH_TIMER, "計測中", NotificationManager.IMPORTANCE_LOW).apply {
@@ -81,12 +99,19 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
         val b = base(CH_TIMER).setOngoing(true).setOnlyAlertOnce(true).setSilent(true).setRequestPromotedOngoing(true)
         when {
             t.awaitingNext -> {
-                val next = if (t.phase == Phase.FOCUS) "休憩を始める" else "集中を始める"
-                b.setContentTitle(subject).setContentText(if (t.phase == Phase.FOCUS) "集中が終わりました" else "休憩が終わりました")
-                b.addAction(action(ACTION_NEXT, next)).addAction(action(ACTION_FINISH, "終了"))
+                val toBreak = upcomingBreak(t)
+                b.setSubText(if (toBreak) "集中おわり" else "休憩おわり")
+                b.setContentTitle(if (toBreak) "${upcomingBreakMinutes(t)}分 休憩しましょう" else "${t.plan.focusMinutes}分 集中しましょう")
+                b.setContentText("$subject · 次は ${upcomingSet(t).coerceAtMost(t.plan.sets)} / ${t.plan.sets} セット目です")
+                b.addAction(action(ACTION_NEXT, if (toBreak) "休憩を始める" else "集中を始める")).addAction(action(ACTION_FINISH, "終了"))
             }
             t.isPaused -> {
-                b.setContentTitle(subject).setContentText("一時停止中")
+                // 時間は止まったまま。止めた時点の時間を出す
+                val shown = t.remainingMs(now) ?: t.focusMs(now)
+                b.setSubText("一時停止中")
+                b.setContentTitle("$subject · 一時停止中")
+                b.setContentText("${me.m4sak1.wadachi.ui.common.clockText(shown)} で止めています。再開すると、続きから数えます")
+                b.setStyle(NotificationCompat.BigTextStyle().bigText("${me.m4sak1.wadachi.ui.common.clockText(shown)} で止めています。再開すると、続きから数えます"))
                 b.addAction(action(ACTION_RESUME, "再開")).addAction(action(ACTION_FINISH, "終了"))
             }
             t.mode == TimerMode.POMODORO -> {
@@ -95,7 +120,8 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
                     Phase.SHORT_BREAK -> "休憩"
                     Phase.LONG_BREAK -> "長い休憩"
                 }
-                b.setContentTitle(subject).setContentText(phaseLabel)
+                val next = if (t.phase == Phase.FOCUS) "次は ${upcomingBreakMinutes(t)}分 の休憩" else "次は ${t.plan.focusMinutes}分 の集中"
+                b.setSubText(phaseLabel).setContentTitle("$subject · ポモドーロ").setContentText(next)
                 b.setStyle(pomodoroStyle(t, now))
                 b.setUsesChronometer(true).setChronometerCountDown(true)
                     .setWhen(t.phaseEndsAt() ?: now).setShowWhen(true)
@@ -104,7 +130,7 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
                     .addAction(action(ACTION_NEXT, if (t.phase == Phase.FOCUS) "休憩へ" else "集中へ"))
             }
             else -> {
-                b.setContentTitle(subject).setContentText(todayLine(t, now, today) ?: "計測中")
+                b.setSubText("計測中").setContentTitle("$subject · ストップウォッチ").setContentText(todayLine(t, now, today) ?: "経過時間を数えています")
                 if (today != null && today.goalSec > 0) {
                     val total = today.beforeSec + t.focusMs(now) / 1000
                     b.setStyle(
@@ -125,35 +151,40 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
     private fun todayLine(t: ActiveTimer, now: Long, today: TodayInfo?): String? {
         today ?: return null
         val total = today.beforeSec + t.focusMs(now) / 1000
-        fun hm(sec: Long) = (sec / 60).let { m -> if (m >= 60) "${m / 60}時間${m % 60}分" else "${m}分" }
-        return if (today.goalSec <= 0) "今日 ${hm(total)}"
-        else if (total >= today.goalSec) "今日 ${hm(total)} · 目標を達成"
-        else "今日 ${hm(total)} · 目標まで あと ${hm(today.goalSec - total)}"
+        val goal = hm(today.goalSec).replace(" 0m", "")
+        return if (today.goalSec <= 0) "今日の合計 ${hm(total)}"
+        else if (total >= today.goalSec) "今日の合計 ${hm(total)} · 目標 $goal を達成"
+        else "今日の合計 ${hm(total)} · 目標 $goal まで あと ${hm(today.goalSec - total)}"
     }
 
-    /** ポモドーロ1巡の流れ。集中は濃いテラコッタ、休憩は薄い色、長い休憩はさらに薄い色。 */
+    /** ポモドーロ1巡の流れ（設計書 NotifyKinds）。集中はテラコッタ、休憩は薄いテラコッタ、長い休憩は灰色。 */
     private fun pomodoroStyle(t: ActiveTimer, now: Long): NotificationCompat.ProgressStyle {
         val bar = PomodoroBar.of(t.plan, t.setIndex, t.phase, t.phaseElapsedMs(now))
         val style = NotificationCompat.ProgressStyle()
         bar.segments.forEach { s ->
             style.addProgressSegment(
                 NotificationCompat.ProgressStyle.Segment(s.minutes).setColor(
-                    when (s.phase) { Phase.FOCUS -> TERRACOTTA; Phase.SHORT_BREAK -> 0xFFE9805A.toInt(); Phase.LONG_BREAK -> 0xFFFFB59C.toInt() },
+                    when (s.phase) { Phase.FOCUS -> TERRACOTTA; Phase.SHORT_BREAK -> 0xFFFFB59C.toInt(); Phase.LONG_BREAK -> 0xFFE4DACD.toInt() },
                 ),
             )
         }
         return style.setProgress(bar.positionMin)
     }
 
-    /** 集中と休憩の切り替え（ヘッズアップ）。音と振動の有無は [sound] [vibrate] に従う。 */
+    /** 集中と休憩の切り替え（ヘッズアップ。設計書 NotifyKinds の4）。音と振動の有無は [sound] [vibrate] に従う。 */
     fun phaseChanged(t: ActiveTimer, sound: Boolean, vibrate: Boolean) {
-        val toBreak = t.phase != Phase.FOCUS
+        val toBreak = upcomingBreak(t)
+        val set = upcomingSet(t)
+        val title = if (toBreak) "${upcomingBreakMinutes(t)}分 休憩しましょう" else "${t.plan.focusMinutes}分 集中しましょう"
+        val text = when {
+            toBreak && set > t.plan.sets -> "おつかれさまです。これで 1巡 終わりです"
+            toBreak -> "おつかれさまです。次は $set / ${t.plan.sets} セット目です"
+            else -> "$set / ${t.plan.sets} セット目を始めましょう"
+        }
         val b = base(CH_ALERT).setAutoCancel(true).setOnlyAlertOnce(false)
-            .setContentTitle(if (toBreak) "集中おつかれさま" else "休憩おわり")
-            .setContentText(
-                if (t.awaitingNext) (if (toBreak) "休憩を始めましょう" else "集中を始めましょう")
-                else (if (toBreak) "休憩に入りました" else "集中に入りました"),
-            )
+            .setSubText(if (toBreak) "集中おわり" else "休憩おわり")
+            .setContentTitle(title)
+            .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
         var defaults = 0
         if (sound) defaults = defaults or Notification.DEFAULT_SOUND
@@ -167,10 +198,14 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
     }
 
     /** 止め忘れの確認（1回だけ）。 */
-    fun overrun(hours: Int) {
+    fun overrun(hours: Int, subjectId: String? = null) {
+        val subject = subjectId?.let(subjectName)?.takeIf { it.isNotBlank() && it != "未分類" }
+        val text = (if (subject != null) "まだ${subject}を勉強していますか？" else "まだ勉強していますか？") + "終わっていたら、終えた時刻を直せます"
         val n = base(CH_ALERT).setAutoCancel(true)
-            .setContentTitle("まだ計測中です")
-            .setContentText("${hours}時間たちました。続けますか？")
+            .setSubText("確認")
+            .setContentTitle("${hours}時間たちました")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .addAction(action(ACTION_KEEP, "続ける"))
             .addAction(action(ACTION_FINISH, "ここで終える"))
             .addAction(
@@ -189,10 +224,13 @@ class TimerNotifier(private val context: Context, private val subjectName: (Stri
     }
 
     /** 目標を達成した通知。押すとお祝いの画面が開く。 */
-    fun goalReached(daily: Boolean) {
+    fun goalReached(c: Celebration) {
+        val daily = c.kind == GoalKind.DAILY
+        val text = if (daily) "${hm(c.totalSec)}。轍は今日で ${c.streak}日 続いています" else "今週 ${hm(c.weekTotalSec)}。轍は今日で ${c.streak}日 続いています"
         val n = base(CH_ALERT).setAutoCancel(true)
+            .setSubText("おめでとう")
             .setContentTitle(if (daily) "今日の目標を達成しました" else "今週の目標を達成しました")
-            .setContentText("タップしてお祝いを見る")
+            .setContentText(text)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .addAction(NotificationCompat.Action.Builder(0, "画像で共有", openApp()).build())
             .addAction(

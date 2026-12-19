@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -344,9 +345,9 @@ private fun Legend() {
 }
 
 /**
- * 週の棒グラフ（設計書 design/canvas/TrailWeek.dc.html）。高さ216dp。
- * 上から「時間の数字・科目ごとに積んだ棒・曜日」。科目の棒は1つずつ角を丸め、2dp すき間をあけて、
- * 長い科目ほど下に積む。1日の目標は点線（棒の下端から112dp）と右の「目標 3h」の札。
+ * 週の棒グラフ（設計書 design/canvas/TrailWeek.dc.html をもとに、見やすさを優先して整えたもの）。
+ * 1日1本の棒に、科目ごとの色をすき間なく積む（長い科目が下）。棒の上に時間（0m は出さない）。
+ * 1日の目標は棒の後ろの点線で、値は下の見本の行に出す（棒の数字と重ならないように）。
  * 休みの日は「休」の四角、まだ来ていない日は点線の四角。今日は曜日を塗った丸にし、数字を濃い色にする。
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -355,55 +356,65 @@ private fun WeekBars(st: TrailState, dark: Boolean) {
     val colors = MaterialTheme.colorScheme
     val goalSec = st.dailyGoalMin * 60L
     val maxSec = st.cells.maxOfOrNull { it.sec } ?: 0L
-    // 目標の線を112dp に置く。いちばん長い日が150dp に入りきらないときは、全体を縮める
-    val dpPerSec = when {
-        goalSec > 0 && maxSec > 0 -> minOf(112f / goalSec, 150f / maxSec)
-        goalSec > 0 -> 112f / goalSec
-        maxSec > 0 -> 150f / maxSec
-        else -> 0f
-    }
+    // 棒の高さ: いちばん長い日と目標の大きいほうが 140dp になるように
+    val top = maxOf(goalSec, maxSec)
+    val dpPerSec = if (top > 0) 140f / top else 0f
     val goalH = (goalSec * dpPerSec).dp
     val dashColor = if (dark) colors.outline else Color(0xFFD9C7BC)
-    val valueStyle = WadachiTheme.text.eyebrow.copy(fontSize = 9.sp, lineHeight = 12.sp, letterSpacing = 0.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+    val card = colors.surfaceContainerLow
+    val valueStyle = WadachiTheme.text.eyebrow.copy(fontSize = 10.sp, lineHeight = 14.sp, letterSpacing = 0.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
     val appear = rememberAppear(st.title, 700)
-    val bottomRow = 26.dp + 6.dp // 曜日の丸と、そのすき間
+    val dayRow = 28.dp + 8.dp // 曜日の丸と、そのすき間
 
-    Box(Modifier.fillMaxWidth().height(216.dp)) {
+    Box(Modifier.fillMaxWidth().height(200.dp)) {
+        if (goalSec > 0) {
+            // 1日の目標の点線（棒の後ろ）
+            Canvas(Modifier.align(Alignment.BottomStart).padding(bottom = dayRow + goalH).fillMaxWidth().height(2.dp)) {
+                drawLine(
+                    colors.primary.copy(alpha = 0.45f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
+                )
+            }
+        }
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
             st.cells.forEachIndexed { ci, c ->
                 Column(
                     Modifier.weight(1f).fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom),
+                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.Bottom),
                 ) {
-                    Text(
-                        if (c.isFuture) " " else hmText(c.sec), style = valueStyle, maxLines = 1, softWrap = false,
-                        color = if (c.isToday) colors.primary else colors.onSurfaceVariant,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-                    )
                     val parts = (st.weekParts[c.date] ?: emptyList()).filter { it.second > 0 }
+                    val studied = !c.isFuture && c.sec >= 60 && parts.isNotEmpty()
+                    if (studied) {
+                        // 点線と重なっても読めるよう、カードの色の下地を敷く
+                        Text(
+                            hmText(c.sec), style = valueStyle, maxLines = 1, softWrap = false,
+                            color = if (c.isToday) colors.primary else colors.onSurfaceVariant,
+                            modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(card).padding(horizontal = 2.dp),
+                        )
+                    }
                     when {
-                        c.isFuture -> Box(Modifier.fillMaxWidth().height(24.dp).dashed(dashColor, 10f))
-                        c.sec >= 60 && parts.isNotEmpty() -> Column(
-                            Modifier.fillMaxWidth().rise(appear, ci, st.cells.size),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        c.isFuture -> Box(Modifier.fillMaxWidth().height(20.dp).dashed(dashColor, 8f))
+                        studied -> Column(
+                            Modifier.fillMaxWidth().height((c.sec * dpPerSec).coerceAtLeast(6f).dp)
+                                .rise(appear, ci, st.cells.size).clip(RoundedCornerShape(8.dp)),
                         ) {
-                            // 長い科目ほど下に来るよう、短い順に上から並べる
+                            // 長い科目ほど下に来るよう、短い順に上から並べる。すき間はあけない
+                            val total = parts.sumOf { it.second }.toFloat()
                             parts.asReversed().forEach { (k, v) ->
-                                Box(
-                                    Modifier.fillMaxWidth().height((v * dpPerSec).coerceAtLeast(3f).dp)
-                                        .clip(RoundedCornerShape(5.dp)).background(SubjectColors.color(st.subjects[k]?.colorKey, dark)),
-                                )
+                                Box(Modifier.fillMaxWidth().weight(v / total).background(SubjectColors.color(st.subjects[k]?.colorKey, dark)))
                             }
                         }
                         c.isRest -> Box(
-                            Modifier.fillMaxWidth().height(24.dp).clip(RoundedCornerShape(10.dp)).background(colors.surfaceContainerHighest),
+                            Modifier.fillMaxWidth().height(20.dp).clip(RoundedCornerShape(8.dp)).background(colors.surfaceContainerHighest),
                             contentAlignment = Alignment.Center,
                         ) { Text("休", fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = colors.onSurfaceVariant) }
-                        else -> {}
+                        // 勉強しなかった日は、低い薄い棒だけ
+                        else -> Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(colors.surfaceContainerHighest))
                     }
+                    Spacer(Modifier.height(4.dp))
                     Box(
-                        Modifier.size(26.dp).then(if (c.isToday) Modifier.clip(CircleShape).background(colors.primary) else Modifier),
+                        Modifier.size(28.dp).then(if (c.isToday) Modifier.clip(CircleShape).background(colors.primary) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
@@ -414,27 +425,20 @@ private fun WeekBars(st: TrailState, dark: Boolean) {
                 }
             }
         }
-        if (goalSec > 0) {
-            // 1日の目標の点線と札
-            Canvas(Modifier.align(Alignment.BottomStart).padding(bottom = bottomRow + goalH).fillMaxWidth().height(2.dp)) {
-                drawLine(
-                    colors.primary.copy(alpha = 0.55f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height,
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())),
-                )
-            }
-            Text(
-                "目標 ${hmText(goalSec).replace(" 0m", "")}", fontSize = 10.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = colors.onPrimaryContainer,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = bottomRow + goalH + 4.dp)
-                    .clip(CircleShape).background(colors.primaryContainer).padding(horizontal = 6.dp, vertical = 1.dp),
-            )
-        }
     }
-    // 科目の色の見本（この週に出てきた科目。長い順）
+    // 見本の行: 目標の点線と、この週に出てきた科目（長い順）
     val legend = st.weekParts.values.flatten().groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
         .filter { it.value > 0 }.entries.sortedByDescending { it.value }
-    if (legend.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(
+    if (goalSec > 0 || legend.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        if (goalSec > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Canvas(Modifier.size(width = 14.dp, height = 2.dp)) {
+                drawLine(colors.primary.copy(alpha = 0.7f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 2.dp.toPx())))
+            }
+            Text("目標 ${hmText(goalSec).replace(" 0m", "")}", fontSize = 11.sp, lineHeight = 14.sp, color = colors.onSurfaceVariant)
+        }
         legend.forEach { (k, _) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(SubjectColors.color(st.subjects[k]?.colorKey, dark)))
@@ -488,7 +492,7 @@ private fun WeekdayCard(st: TrailState) {
             order.forEachIndexed { i, d ->
                 val v = st.weekdayAvg[d] ?: 0L
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(hmText(v), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    Text(if (v >= 60) hmText(v) else " ", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                     Box(Modifier.fillMaxWidth().height((80f * v / max).coerceAtLeast(2f).dp).rise(appear, i, order.size).clip(RoundedCornerShape(6.dp)).background(if (v == max) colors.primary else Color(0xFFFFB59C)))
                     Text(dowJa.getValue(d), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 }

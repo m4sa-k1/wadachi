@@ -55,7 +55,8 @@ private enum class Dial(val label: String, val range: IntRange) {
 
 /**
  * 計測開始シート（docs/spec.md §4.3、デザインキャンバスの Start）。
- * FAB の形がそのまま広がってシートになり、閉じるときは FAB へ縮む。シートの中身は、広がるのに合わせて現れる。
+ * ほかのシートと同じく、下から上がってきて、閉じるときは下へ下がる（§11 #34 を変更。実機で FAB から広がる動きをやめた）。
+ * [fabBounds] と [fabColor] は、以前の広がる動きの名残で、今は使わない。
  */
 @Composable
 fun StartSheet(
@@ -68,16 +69,17 @@ fun StartSheet(
     onDismiss: () -> Unit,
     onStart: (TimerMode, String?, PomodoroPlan?) -> Unit,
 ) {
+    // 開くときは減速しながら上がり、閉じるときは加速しながら下がる（M3 の強調のイージング）
     val p by androidx.compose.animation.core.animateFloatAsState(
         if (visible) 1f else 0f,
-        androidx.compose.animation.core.tween(380, easing = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)),
+        if (visible) androidx.compose.animation.core.tween(400, easing = androidx.compose.animation.core.CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f))
+        else androidx.compose.animation.core.tween(250, easing = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)),
         label = "startSheet",
     )
     if (!visible && p <= 0.001f) return
     androidx.activity.compose.BackHandler(enabled = visible, onBack = onDismiss)
     val colors = MaterialTheme.colorScheme
     val to = colors.surfaceContainerLow
-    var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     Box(Modifier.fillMaxSize()) {
         // 背後を暗くする。押すと閉じる
         Box(
@@ -86,25 +88,12 @@ fun StartSheet(
         )
         Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().widthIn(max = 640.dp)
-                .onGloballyPositioned { origin = it.positionInRoot() }
-                .drawBehind {
-                    val fb = fabBounds ?: androidx.compose.ui.geometry.Rect(size.width / 2 - 52.dp.toPx(), size.height - 24.dp.toPx() - 104.dp.toPx(), size.width / 2 + 52.dp.toPx(), size.height - 24.dp.toPx())
-                    fun lerp(a: Float, b: Float) = a + (b - a) * p
-                    val l = lerp(fb.left - origin.x, 0f); val t = lerp(fb.top - origin.y, 0f)
-                    val r = lerp(fb.right - origin.x, size.width); val b = lerp(fb.bottom - origin.y, size.height)
-                    val top = lerp(32.dp.toPx(), 28.dp.toPx()); val bottom = lerp(32.dp.toPx(), 0f)
-                    val path = androidx.compose.ui.graphics.Path().apply {
-                        addRoundRect(androidx.compose.ui.geometry.RoundRect(
-                            l, t, r, b,
-                            androidx.compose.ui.geometry.CornerRadius(top), androidx.compose.ui.geometry.CornerRadius(top),
-                            androidx.compose.ui.geometry.CornerRadius(bottom), androidx.compose.ui.geometry.CornerRadius(bottom),
-                        ))
-                    }
-                    drawPath(path, androidx.compose.ui.graphics.lerp(fabColor, to, p))
-                }
+                .graphicsLayer { translationY = size.height * (1f - p) }
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(to)
                 .clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, onClick = {}),
         ) {
-            Column(Modifier.graphicsLayer { alpha = ((p - 0.35f) / 0.65f).coerceIn(0f, 1f) }) {
+            Column {
                 // つまみ。下へ引くと閉じる
                 Box(
                     Modifier.fillMaxWidth().height(32.dp).pointerInput(Unit) {

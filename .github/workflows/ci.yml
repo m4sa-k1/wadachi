@@ -23,6 +23,15 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
       - name: テストとビルド
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+      - name: ライセンス一覧の件数
+        run: |
+          f=app/build/generated/aboutLibraries/debug/res/raw/aboutlibraries.json
+          if [ -f "$f" ]; then
+            n=$(jq '.libraries | length' "$f")
+            echo "::notice::ライセンス画面のライブラリ: ${n} 件"
+          else
+            echo "::warning::ライセンス一覧（$f）が作られていません"
+          fi
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

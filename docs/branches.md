@@ -11,6 +11,14 @@
 5. **リリースのたびに、リリース文 `docs/releases/v<版>.md` を必ず書く。** 無いと CI が失敗し、`main` にマージできない。書き方は `docs/releases/README.md`。
 6. **リリースは、ふだんはプレリリースにする。** 正式なリリースにするのは、ユーザーが指示したときだけ。
 
+## main の保護（2026-12-19 時点で未設定）
+
+Claude からは保護の設定ができなかった（API がプロキシで断られる）。ユーザーが GitHub の Settings → Branches（または Rules → Rulesets）で、`main` に次を設定する。
+- Require a pull request before merging（承認の数は 0 でよい）
+- Require status checks to pass → `build`
+- 強制 push と削除を禁止
+設定されるまでも、上の「必ず守ること」のとおり、`main` には `dev` からのプルリクエストでだけ入れる。
+
 ## ブランチ
 
 | ブランチ | 使い方 |

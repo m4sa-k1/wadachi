@@ -113,6 +113,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
     val timer by vm.timer.collectAsStateWithLifecycle()
     val subjects by vm.subjects.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val todaySaved by vm.todaySavedSec.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(Tab.HOME) }
     var showStart by remember { mutableStateOf(false) }
     var startSubject by remember { mutableStateOf<String?>(null) }
@@ -200,6 +201,7 @@ fun WadachiRoot(openStart: Boolean = false, onOpenStartHandled: () -> Unit = {},
             Box(Modifier.safeDrawingPadding()) {
                 TimerScreen(
                     timer = (t ?: lastTimer)!!, subjects = subjects, nowProvider = vm::now,
+                    todaySavedSec = todaySaved,
                     onBack = { showTimer = false },
                     onTogglePause = vm::togglePause, onNextPhase = vm::nextPhase,
                     onFinish = { save, sid, memo, endAt ->

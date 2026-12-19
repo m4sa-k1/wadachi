@@ -307,21 +307,54 @@ private fun loop(durationMs: Int, mode: RepeatMode = RepeatMode.Restart): State<
 
 private const val RUTS = "M35.4 78.6 L45.3 78.6 Q50.3 57.5 52.8 37.6 L51.2 37.6 Q45.9 57.5 35.4 78.6 Z M72.6 78.6 L62.7 78.6 Q57.7 57.5 55.2 37.6 L56.8 37.6 Q62.1 57.5 72.6 78.6 Z"
 
+private val WSoft = androidx.compose.animation.core.CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
+private val WRutIn = androidx.compose.animation.core.CubicBezierEasing(0.45f, 0f, 0.85f, 0.35f)
+private val WRutSettle = androidx.compose.animation.core.CubicBezierEasing(0.34f, 1.8f, 0.64f, 1f)
+private fun wseg(t: Float, a: Float, b: Float, e: androidx.compose.animation.core.Easing = LinearEasing): Float = e.transform(((t - a) / (b - a)).coerceIn(0f, 1f))
+private fun wmix(a: Float, b: Float, f: Float) = a + (b - a) * f
+
+/**
+ * 1枚目（docs/spec.md §5.3 の WELCOME、起動画面と同じ動き）。4.4秒でくり返す:
+ * アイコンがバネではねて現れ、轍が奥から手前へだんだん速く敷かれる（左のすぐあとに右）。
+ * 敷き終わる瞬間に少し手前へ伸びて細くなり、はずんで元に戻る。そのときクッキー形も少しふくらむ。
+ * クッキー形は、これとは別にゆっくり回る（60秒で1周）。
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Welcome() {
     val colors = MaterialTheme.colorScheme
-    val t by loop(3200)
-    val ruts = remember { PathParser().parsePathString(RUTS).toPath() }
-    Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(220.dp).rotate(t * 360f).clip(MaterialShapes.Cookie9Sided.toShape()).background(colors.primary))
+    val t by loop(4400)
+    val spin by loop(60000)
+    val ruts = remember {
+        listOf(
+            PathParser().parsePathString("M35.4 78.6 L45.3 78.6 Q50.3 57.5 52.8 37.6 L51.2 37.6 Q45.9 57.5 35.4 78.6 Z").toPath() to 44.1f,
+            PathParser().parsePathString("M72.6 78.6 L62.7 78.6 Q57.7 57.5 55.2 37.6 L56.8 37.6 Q62.1 57.5 72.6 78.6 Z").toPath() to 63.9f,
+        )
+    }
+    // 動きを減らす設定のとき（t = 1）は、完成した形で止まる
+    val squish = if (t < 0.47f) wmix(1f, 1.06f, wseg(t, 0.42f, 0.47f, WRutSettle)) else wmix(1.06f, 1f, wseg(t, 0.47f, 0.55f, WRutSettle))
+    val cs = if (t < 0.24f) wmix(0.55f, 1.12f, wseg(t, 0.04f, 0.24f, WSoft)) else wmix(1.12f, 1f, wseg(t, 0.24f, 0.32f, WSoft))
+    val ca = if (t < 0.24f) wmix(-120f, 10f, wseg(t, 0.04f, 0.24f, WSoft)) else wmix(10f, 0f, wseg(t, 0.24f, 0.32f, WSoft))
+    Box(Modifier.size(260.dp).graphicsLayer { scaleX = squish; scaleY = squish }, contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(220.dp)
+                .graphicsLayer { rotationZ = spin * 360f + ca; scaleX = cs; scaleY = cs; alpha = wseg(t, 0.02f, 0.10f) }
+                .clip(MaterialShapes.Cookie9Sided.toShape()).background(colors.primary),
+        )
         Canvas(Modifier.size(260.dp)) {
             val k = size.width / 108f
-            // 奥（上）から手前（下）へ敷く。手前ほど速く見えるよう、だんだん速くする
-            val reveal = (t * 1.25f).coerceAtMost(1f).let { it * it }
             drawScale(k, pivot = androidx.compose.ui.geometry.Offset.Zero) {
-                clipRect(top = 36f, bottom = 36f + (80f - 36f) * reveal) {
-                    drawPath(ruts, Color.White, style = Fill)
+                ruts.forEachIndexed { i, (path, pivotX) ->
+                    // 2本目は約0.1秒（4.4秒のうち 2.3%）遅れる
+                    val tt = t - i * 0.023f
+                    val reveal = wseg(tt, 0.28f, 0.42f, WRutIn)
+                    val settle = wseg(tt, 0.42f, 0.54f, WRutSettle)
+                    val sx = if (tt < 0.42f) wmix(1f, 0.86f, reveal) else wmix(0.86f, 1f, settle)
+                    val sy = if (tt < 0.42f) wmix(1f, 1.16f, reveal) else wmix(1.16f, 1f, settle)
+                    val shown = if (tt < 0.42f) reveal else 1f
+                    if (shown > 0f) drawScale(sx, sy, androidx.compose.ui.geometry.Offset(pivotX, 37.6f)) {
+                        clipRect(top = 37.6f, bottom = 37.6f + 41f * shown) { drawPath(path, Color.White, style = Fill) }
+                    }
                 }
             }
         }
