@@ -117,7 +117,7 @@ fun SettingsScreen(
         "このアプリについて" to listOf(
             Item(Sym.Person, "運営者", "m4sak1", "m4sak1.me", primary = false, external = true, avatar = me.m4sak1.wadachi.R.drawable.operator_avatar, pixelArt = true, onClick = { open("https://m4sak1.me") }),
             Item(Sym.Mail, "お問い合わせ", "sup@m4sak1.me", primary = false, external = true, onClick = { open(contactMailUri()) }),
-            Item(Sym.Code, "ソースコード", "GitHub のリポジトリ", "GitHub", primary = false, external = true, onClick = { open("https://github.com/m4sa-k1/wadachi") }),
+            Item(Sym.Code, "ソースコード", "GitHub のリポジトリ", "GitHub", primary = false, external = true, avatar = me.m4sak1.wadachi.R.drawable.github_icon, onClick = { open("https://github.com/m4sa-k1/wadachi") }),
             Item(Sym.LocalCafe, "開発を支援する", "Ko-fi で応援できます", "Ko-fi", external = true, avatar = me.m4sak1.wadachi.R.drawable.kofi_icon, onClick = { open("https://ko-fi.com/m4sak1") }),
             Item(Sym.School, "使い方を見る", "はじめての説明をもう一度見る", primary = false, onClick = onOnboarding),
             Item(Sym.Description, "オープンソースライセンス", "使っているライブラリとフォント", primary = false, onClick = onLicenses),

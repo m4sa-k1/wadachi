@@ -65,6 +65,17 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests {
+            // 画面の見た目を画像にして確かめるテスト（Robolectric）が、フォントや画像を読めるように
+            isIncludeAndroidResources = true
+            all {
+                it.systemProperty("roborazzi.test.record", "true")
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+            }
+        }
+    }
+
     lint {
         abortOnError = true
         warningsAsErrors = false
@@ -103,4 +114,11 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation("org.json:json:20251224")
+    // 見た目の確認（docs/screenshots.md）。お祝い・共有画像・記録の追加を PNG に描き出す
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

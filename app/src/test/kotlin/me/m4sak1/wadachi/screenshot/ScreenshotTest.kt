@@ -1,0 +1,123 @@
+package me.m4sak1.wadachi.screenshot
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.test.core.app.ApplicationProvider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import java.io.File
+import java.time.DayOfWeek
+import java.time.LocalDate
+import me.m4sak1.wadachi.data.db.SubjectEntity
+import me.m4sak1.wadachi.service.Celebration
+import me.m4sak1.wadachi.service.GoalKind
+import me.m4sak1.wadachi.share.ShareImage
+import me.m4sak1.wadachi.share.ShareShape
+import me.m4sak1.wadachi.ui.celebrate.CelebrationScreen
+import me.m4sak1.wadachi.ui.celebrate.ShareSheetContent
+import me.m4sak1.wadachi.ui.log.EditSheet
+import me.m4sak1.wadachi.ui.theme.WadachiTheme
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * 見た目を PNG に描き出す（docs/screenshots.md）。合否は見ない。CI が build/outputs/screenshots を
+ * 「screenshots」として保存するので、それを開いて目で確かめる。
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = android.app.Application::class, qualifiers = "w411dp-h891dp-xxhdpi")
+class ScreenshotTest {
+    private val out = File("build/outputs/screenshots").apply { mkdirs() }
+
+    @get:Rule val rule = createComposeRule()
+    private var content by mutableStateOf<@Composable () -> Unit>({})
+    private var started = false
+
+    /** 時計を止めたまま描く（お祝いの回転など、終わらない動きがあるため）。 */
+    private fun shot(name: String, ui: @Composable () -> Unit) {
+        if (!started) {
+            rule.mainClock.autoAdvance = false
+            rule.setContent { content() }
+            started = true
+        }
+        content = ui
+        rule.mainClock.advanceTimeBy(600)
+        rule.onRoot().captureRoboImage("${out.path}/$name.png")
+    }
+
+    private fun celebration(totalSec: Long, goal: Int, kind: GoalKind = GoalKind.DAILY, replay: Boolean = false) = Celebration(
+        kind = kind, date = LocalDate.of(2026, 12, 20), totalSec = totalSec, goalMinutes = goal, streak = 2,
+        weekLevels = listOf(0, 0, 0, 0, 3, 0, 4), todayIndex = 6, weekStart = DayOfWeek.MONDAY,
+        sessionsToday = 3, weekTotalSec = 5 * 3600L + 20 * 60, replay = replay,
+    )
+
+    private val cases = mapOf(
+        "3h" to celebration(3 * 3600L, 180),
+        "12h45m" to celebration(12 * 3600L + 45 * 60, 600),
+        "weekly" to celebration(25 * 3600L + 5 * 60, 1200, GoalKind.WEEKLY),
+    )
+
+    private fun save(name: String, bmp: Bitmap) {
+        File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun shareImages() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        cases.forEach { (name, c) ->
+            ShareShape.entries.forEach { s -> save("share-${s.name.lowercase()}-$name", ShareImage.render(ctx, c, s)) }
+        }
+    }
+
+    @Test
+    fun celebrationScreen() {
+        cases.forEach { (name, c) ->
+            shot("celebration-$name") { WadachiTheme(darkTheme = false) { CelebrationScreen(c, {}, {}) } }
+        }
+        shot("celebration-replay-dark") {
+            WadachiTheme(darkTheme = true) { CelebrationScreen(celebration(3 * 3600L + 5 * 60, 180, replay = true), {}, {}) }
+        }
+    }
+
+    @Test
+    fun shareSheet() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val c = cases.getValue("3h")
+        val images = ShareShape.entries.associateWith { ShareImage.render(ctx, c, it) }
+        ShareShape.entries.forEach { s ->
+            shot("sheet-${s.name.lowercase()}") {
+                WadachiTheme(darkTheme = false) {
+                    Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) { ShareSheetContent(c, s, {}, images) }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun addRecord() {
+        val subjects = listOf(
+            SubjectEntity("a", "数学", "terracotta", 0, createdAt = 0, updatedAt = 0),
+            SubjectEntity("b", "英語", "olive", 1, createdAt = 0, updatedAt = 0),
+        )
+        shot("add-record") {
+            WadachiTheme(darkTheme = false) {
+                Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    EditSheet(null, subjects, LocalDate.of(2026, 12, 19), {}, { _, _, _, _, _ -> }, inline = true)
+                }
+            }
+        }
+    }
+}

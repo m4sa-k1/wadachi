@@ -9,7 +9,8 @@ fun hm(seconds: Long): Pair<Long, Long> = (seconds / 3600) to (seconds % 3600 / 
 
 fun hmText(seconds: Long): String {
     val (h, m) = hm(seconds)
-    return if (h > 0) "${h}h ${m}m" else "${m}m"
+    // ちょうどの時間は「3h」とし、「3h 0m」とは書かない
+    return when { h > 0 && m == 0L -> "${h}h"; h > 0 -> "${h}h ${m}m"; else -> "${m}m" }
 }
 
 /** 計測の時計。1時間未満は 18:42、以上は 1:02:03。 */

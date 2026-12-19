@@ -3,6 +3,14 @@ package me.m4sak1.wadachi.ui.celebrate
 import me.m4sak1.wadachi.ui.common.Sym
 
 import android.graphics.Bitmap
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import me.m4sak1.wadachi.ui.common.ConnectedToggleGroup
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -24,6 +32,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -103,8 +112,14 @@ fun CelebrationScreen(c: Celebration, onHome: () -> Unit, onContinue: () -> Unit
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Sym.Flag, null, tint = colors.onPrimary)
-                    Text(hmText(c.totalSec), style = WadachiTheme.text.hero.copy(fontSize = 48.sp, lineHeight = 52.sp), color = colors.onPrimary,
-                        modifier = Modifier.semantics { contentDescription = hmText(c.totalSec) })
+                    // 長い時間（12h 30m など）でも形からはみ出さないよう、幅に合わせて文字を小さくする
+                    androidx.compose.foundation.text.BasicText(
+                        hmText(c.totalSec),
+                        Modifier.width(196.dp).semantics { contentDescription = hmText(c.totalSec) },
+                        style = WadachiTheme.text.hero.copy(fontSize = 52.sp, lineHeight = 56.sp, color = colors.onPrimary, textAlign = TextAlign.Center),
+                        maxLines = 1,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 52.sp, stepSize = 2.sp),
+                    )
                 }
             }
             Column(Modifier.padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -153,42 +168,64 @@ private fun ShareSheet(c: Celebration, onDismiss: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     var shape by remember { mutableStateOf(ShareShape.STORY) }
-    val bmp: Bitmap = remember(shape, c) { ShareImage.render(context, c, shape) }
-    val text = "${if (c.kind == GoalKind.DAILY) "今日" else "今週"}の目標 ${hmText(c.goalMinutes * 60L)} を達成 #wadachi"
+    // 2つの形を一度だけ作り、見本と共有の両方に使う
+    val images = remember(c) { ShareShape.entries.associateWith { ShareImage.render(context, c, it) } }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surfaceContainerLow) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    Text("画像で共有", style = MaterialTheme.typography.headlineSmall)
-                    Text("SHARE", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
+        ShareSheetContent(c, shape, { shape = it }, images, Modifier.navigationBarsPadding())
+    }
+}
+
+/** 共有シートの中身。見本の枠は、ストーリー（縦長）とポスト（横長）で大きさを動かして切り替える。 */
+@Composable
+internal fun ShareSheetContent(
+    c: Celebration,
+    shape: ShareShape,
+    onShape: (ShareShape) -> Unit,
+    images: Map<ShareShape, Bitmap>,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val text = "${if (c.kind == GoalKind.DAILY) "今日" else "今週"}の目標 ${hmText(c.goalMinutes * 60L)} を達成 #wadachi"
+    val bmp = images.getValue(shape)
+    Column(modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("画像で共有", style = MaterialTheme.typography.headlineSmall)
+                Text("SHARE", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
+            }
+            ConnectedToggleGroup(
+                listOf(ShareShape.STORY to "ストーリー", ShareShape.POST to "ポスト"), shape,
+                Modifier.width(220.dp), height = 44.dp, onSelect = onShape,
+            )
+        }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(380.dp), contentAlignment = Alignment.Center) {
+            // 縦長は高さいっぱい、横長は幅いっぱい。どちらも画像と同じ縦横の比
+            val story = DpSize(maxHeight * (ShareShape.STORY.width.toFloat() / ShareShape.STORY.height), maxHeight)
+            val post = DpSize(maxWidth, maxWidth * (ShareShape.POST.height.toFloat() / ShareShape.POST.width))
+            val target = if (shape == ShareShape.STORY) story else post
+            val spec = spring<Dp>(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
+            val w by animateDpAsState(target.width, spec, label = "w")
+            val h by animateDpAsState(target.height, spec, label = "h")
+            val radius by animateDpAsState(if (shape == ShareShape.STORY) 24.dp else 20.dp, label = "r")
+            Box(Modifier.size(w, h).clip(RoundedCornerShape(radius)).background(Color(0xFFFBF6EE))) {
+                Crossfade(shape, animationSpec = tween(240), label = "image") { s ->
+                    Image(
+                        images.getValue(s).asImageBitmap(), "共有する画像の見本",
+                        Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                    )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    listOf(ShareShape.STORY to "ストーリー", ShareShape.POST to "ポスト").forEachIndexed { i, (s, l) ->
-                        val on = s == shape
-                        Box(
-                            Modifier.height(40.dp).clip(RoundedCornerShape(if (i == 0) 20.dp else 8.dp, if (i == 1) 20.dp else 8.dp, if (i == 1) 20.dp else 8.dp, if (i == 0) 20.dp else 8.dp))
-                                .background(if (on) colors.primary else colors.surfaceContainerHigh).clickable { shape = s }.padding(horizontal = 16.dp),
-                            contentAlignment = Alignment.Center,
-                        ) { Text(l, style = MaterialTheme.typography.labelLarge, color = if (on) colors.onPrimary else colors.onSurface) }
-                    }
-                }
             }
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Image(
-                    bmp.asImageBitmap(), "共有する画像の見本",
-                    Modifier.height(if (shape == ShareShape.STORY) 360.dp else 180.dp).clip(RoundedCornerShape(16.dp)),
-                )
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                FilledTonalButton({ ShareActions.instagram(context, ShareImage.render(context, c, ShareShape.STORY)) }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(26.dp, 8.dp, 8.dp, 26.dp)) { Text("Instagram") }
-                FilledTonalButton({ ShareActions.x(context, ShareImage.render(context, c, ShareShape.POST), text) }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(8.dp, 26.dp, 26.dp, 8.dp)) { Text("X") }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                TextButton({ ShareActions.copy(context, bmp) }, Modifier.weight(1f)) { Icon(Sym.ContentCopy, null, Modifier.size(18.dp)); Text("コピー", Modifier.padding(start = 6.dp)) }
-                TextButton({ ShareActions.save(context, bmp) }, Modifier.weight(1f)) { Icon(Sym.Download, null, Modifier.size(18.dp)); Text("保存", Modifier.padding(start = 6.dp)) }
-                TextButton({ ShareActions.other(context, bmp, text) }, Modifier.weight(1f)) { Icon(Sym.MoreHoriz, null, Modifier.size(18.dp)); Text("その他", Modifier.padding(start = 6.dp)) }
-            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            FilledTonalButton({ ShareActions.instagram(context, images.getValue(ShareShape.STORY)) }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(26.dp, 8.dp, 8.dp, 26.dp)) { Text("Instagram") }
+            FilledTonalButton({ ShareActions.x(context, images.getValue(ShareShape.POST), text) }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(8.dp, 26.dp, 26.dp, 8.dp)) { Text("X") }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            TextButton({ ShareActions.copy(context, bmp) }, Modifier.weight(1f)) { Icon(Sym.ContentCopy, null, Modifier.size(18.dp)); Text("コピー", Modifier.padding(start = 6.dp)) }
+            TextButton({ ShareActions.save(context, bmp) }, Modifier.weight(1f)) { Icon(Sym.Download, null, Modifier.size(18.dp)); Text("保存", Modifier.padding(start = 6.dp)) }
+            TextButton({ ShareActions.other(context, bmp, text) }, Modifier.weight(1f)) { Icon(Sym.MoreHoriz, null, Modifier.size(18.dp)); Text("その他", Modifier.padding(start = 6.dp)) }
         }
     }
 }

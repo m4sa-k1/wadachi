@@ -83,7 +83,9 @@ fun EditSheet(
     val now = remember { System.currentTimeMillis() }
 
     var subjectId by remember { mutableStateOf(existing?.subjectId) }
-    var date by remember { mutableStateOf(existing?.let { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() } ?: defaultDate) }
+    // 追加のときは、追加するその日（暦の日付）を既定にする
+    val today = remember { LocalDate.now(zone) }
+    var date by remember { mutableStateOf(existing?.let { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() } ?: today) }
     var startMin by remember {
         mutableStateOf(existing?.let { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalTime().let { t -> t.hour * 60 + t.minute } }
             ?: ((LocalTime.now(zone).hour - 1).coerceAtLeast(0) * 60))
@@ -164,6 +166,10 @@ fun EditSheet(
                         Text("m", Modifier.alignByBaseline(), style = unit, color = colors.onSurfaceVariant)
                     }
                 }
+                if (existing == null) {
+                    // 何日の記録か。押すと日付を選べる（既定は追加する日）
+                    DateButton(date, today) { pickDate = true }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TimeButton("開始", startMin, RoundedCornerShape(24.dp, 10.dp, 10.dp, 24.dp), Modifier.weight(1f)) { pickTime = true }
                     TimeButton("終了", endMin, RoundedCornerShape(10.dp, 24.dp, 24.dp, 10.dp), Modifier.weight(1f)) { pickTime = false }
@@ -173,9 +179,6 @@ fun EditSheet(
                         Icon(Sym.Timer, null, Modifier.size(16.dp), tint = colors.onSurfaceVariant)
                         Text("ポモドーロ（休憩は含みません）", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
-                }
-                if (existing == null) {
-                    TextButton({ pickDate = true }) { Text("日付 ${date.monthValue}/${date.dayOfMonth}") }
                 }
             }
 
@@ -223,6 +226,29 @@ fun EditSheet(
         confirmButton = { TextButton({ confirmDelete = false; onDelete?.invoke() }) { Text("削除する") } },
         dismissButton = { TextButton({ confirmDelete = false }) { Text("やめる") } },
     )
+}
+
+@Composable
+private fun DateButton(date: LocalDate, today: LocalDate, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val week = "月火水木金土日"[date.dayOfWeek.value - 1]
+    val rel = when (date) { today -> "今日"; today.minusDays(1) -> "昨日"; else -> null }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(colors.surfaceContainerHigh)
+            .clickable(onClickLabel = "日付を変える", onClick = onClick).padding(vertical = 12.dp, horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(Sym.CalendarMonth, null, tint = colors.primary)
+        Column(Modifier.weight(1f)) {
+            Text("日付", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${date.monthValue}月${date.dayOfMonth}日（$week）", style = MaterialTheme.typography.titleLarge)
+                if (rel != null) Text(rel, Modifier.clip(CircleShape).background(colors.primaryContainer).padding(horizontal = 10.dp, vertical = 2.dp),
+                    style = MaterialTheme.typography.labelMedium, color = colors.onPrimaryContainer)
+            }
+        }
+        Icon(Sym.Edit, null, Modifier.size(20.dp), tint = colors.onSurfaceVariant)
+    }
 }
 
 @Composable
