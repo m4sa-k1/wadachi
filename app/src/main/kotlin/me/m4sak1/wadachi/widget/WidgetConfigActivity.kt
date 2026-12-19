@@ -165,7 +165,8 @@ private fun Config(
     var running by remember { mutableStateOf(snap?.timer != null) }
     var pickSubjects by remember { mutableStateOf(false) }
     // 開いたとき、上から順にふわっと出す（ほかの設定画面と同じ）
-    val appear = remember { androidx.compose.animation.core.Animatable(if (me.m4sak1.wadachi.ui.theme.LocalReduceMotion.current) 1f else 0f) }
+    val reduceAppear = me.m4sak1.wadachi.ui.theme.LocalReduceMotion.current
+    val appear = remember { androidx.compose.animation.core.Animatable(if (reduceAppear) 1f else 0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.LinearOutSlowInEasing)) }
     fun Modifier.rise(i: Int) = graphicsLayer {
         val t = ((appear.value - i * 0.1f) / 0.6f).coerceIn(0f, 1f)

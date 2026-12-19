@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.compose.runtime.Composable
@@ -135,7 +136,7 @@ class ScreenshotTest {
                 Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) { ShareSheetContent(c, ShareShape.POST, {}, images) }
             }
         }
-        shot("$tag-onb-start") { onbStart() }
+        stages.forEach { (n, wh) -> shot("$tag-onb-start-$n") { onbStart(wh.first, wh.second) } }
         shot("$tag-pomo-toggle") { pomoToggle() }
         dayShots(tag)
         shot("$tag-language") {
@@ -158,13 +159,21 @@ class ScreenshotTest {
     }
 
     @androidx.compose.runtime.Composable
-    private fun onbStart() = WadachiTheme(darkTheme = false) {
-        Box(Modifier.size(360.dp, 470.dp).background(MaterialTheme.colorScheme.surfaceContainer)) { me.m4sak1.wadachi.ui.onboarding.StartDemo() }
+    private fun onbStart(w: androidx.compose.ui.unit.Dp, h: androidx.compose.ui.unit.Dp) = WadachiTheme(darkTheme = false) {
+        // 使い方の枠は端末と言語で大きさが変わる。いくつかの枠の大きさで、はみ出さないか見る
+        Box(Modifier.background(MaterialTheme.colorScheme.background).padding(8.dp)) {
+            Box(Modifier.size(w, h).clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainer)) {
+                me.m4sak1.wadachi.ui.onboarding.StartDemo()
+            }
+        }
     }
+
+    /** 小さい端末・ふつう・大きい端末の枠。 */
+    private val stages = listOf("s" to (280.dp to 330.dp), "m" to (328.dp to 420.dp), "l" to (379.dp to 520.dp))
 
     @Test
     fun onboardingAndLogos() {
-        shot("ja-onb-start") { onbStart() }
+        stages.forEach { (n, wh) -> shot("ja-onb-start-$n") { onbStart(wh.first, wh.second) } }
         shot("ja-pomo-toggle") { pomoToggle() }
         // GitHub のロゴ（明るいテーマは黒、暗いテーマは白）
         listOf(false, true).forEach { dark ->
