@@ -26,3 +26,18 @@ private val eyebrowFormat = DateTimeFormatter.ofPattern("M/d EEE", Locale.ENGLIS
 
 /** 見出しの上の小さな日付。例: 12/18 FRI */
 fun eyebrowDate(date: LocalDate): String = eyebrowFormat.format(date).uppercase(Locale.ENGLISH)
+
+/** 曜日の一文字（日本語 月、英語 M、中国語 一）。 */
+fun weekdayNarrow(day: java.time.DayOfWeek, locale: Locale): String =
+    day.getDisplayName(java.time.format.TextStyle.NARROW, locale)
+
+/** 月日と曜日（日本語 12月20日(日)、英語 Sun, Dec 20）。言語ごとの並びは OS に任せる。 */
+fun monthDayWeek(date: LocalDate, locale: Locale): String =
+    DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMdEEE"), locale).format(date)
+
+/** 月日（日本語 12月20日、英語 Dec 20）。 */
+fun monthDay(date: LocalDate, locale: Locale): String =
+    DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd"), locale).format(date)
+
+/** いまの表示言語。 */
+val android.content.Context.appLocale: Locale get() = resources.configuration.locales[0]

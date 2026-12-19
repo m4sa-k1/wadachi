@@ -106,11 +106,11 @@ class TrailViewModel @Inject constructor(
             Period.MONTH -> {
                 val f = today.withDayOfMonth(1).plusMonths(off.toLong())
                 val t = f.plusMonths(1).minusDays(1)
-                Range(f, t, f.minusMonths(1), f.minusDays(1), "${f.year}年 ${f.monthValue}月")
+                Range(f, t, f.minusMonths(1), f.minusDays(1), java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "yMMMM"), java.util.Locale.getDefault()).format(f))
             }
             Period.YEAR -> {
                 val f = LocalDate.of(today.year + off, 1, 1)
-                Range(f, f.plusYears(1).minusDays(1), f.minusYears(1), f.minusDays(1), "${f.year}年")
+                Range(f, f.plusYears(1).minusDays(1), f.minusYears(1), f.minusDays(1), java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "y"), java.util.Locale.getDefault()).format(f))
             }
         }
         fun sum(a: LocalDate, b: LocalDate): Long { var x = 0L; var d = a; while (!d.isAfter(b)) { x += totals[d] ?: 0L; d = d.plusDays(1) }; return x }

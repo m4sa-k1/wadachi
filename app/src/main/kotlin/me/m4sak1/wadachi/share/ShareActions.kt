@@ -59,7 +59,7 @@ object ShareActions {
         val uri = fileUri(context, bmp)
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newUri(context.contentResolver, "wadachi", uri))
         // Android 13 以上は OS が知らせるので、12 のときだけ出す
-        if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, "画像をコピーしました", Toast.LENGTH_SHORT).show()
+        if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, context.getString(me.m4sak1.wadachi.R.string.toast_copied), Toast.LENGTH_SHORT).show()
     }
 
     /** 端末の写真に保存する（権限は要らない）。 */
@@ -70,8 +70,8 @@ object ShareActions {
             put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/wadachi")
         }
         val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-        if (uri == null) { Toast.makeText(context, "保存できませんでした", Toast.LENGTH_SHORT).show(); return }
+        if (uri == null) { Toast.makeText(context, context.getString(me.m4sak1.wadachi.R.string.toast_save_failed), Toast.LENGTH_SHORT).show(); return }
         context.contentResolver.openOutputStream(uri)?.use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        Toast.makeText(context, "写真に保存しました", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(me.m4sak1.wadachi.R.string.toast_saved), Toast.LENGTH_SHORT).show()
     }
 }

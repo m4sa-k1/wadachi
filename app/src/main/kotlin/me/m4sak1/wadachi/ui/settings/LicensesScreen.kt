@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.settings
 
+import me.m4sak1.wadachi.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,7 +67,7 @@ private fun loadLibraries(context: android.content.Context): List<License> =
                     name = lib.name,
                     by = lib.organization?.name ?: lib.developers.mapNotNull { it.name }.joinToString("、").ifBlank { lib.uniqueId.substringBefore(':') },
                     kind = lic?.spdxId ?: lic?.name ?: "—",
-                    text = lic?.licenseContent ?: lic?.url ?: "ライセンスの全文はありません",
+                    text = lic?.licenseContent ?: lic?.url ?: context.getString(R.string.lic_none),
                 )
             }
             .sortedBy { it.name.lowercase() }
@@ -103,10 +105,10 @@ fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
     val rows = remember(libraries) {
         listOf(
-            "このアプリ" to appGroup,
-            "ライブラリ（${libraries.size}）" to libraries,
-            "参考にしたもの" to references,
-            "フォントとアイコン" to fonts,
+            context.getString(R.string.lic_app) to appGroup,
+            context.getString(R.string.lic_libs, libraries.size) to libraries,
+            context.getString(R.string.lic_refs) to references,
+            context.getString(R.string.lic_fonts) to fonts,
         ).filter { it.second.isNotEmpty() }.flatMap { (title, list) ->
             listOf<LicenseRow>(LicenseRow.Title(title)) + list.mapIndexed { i, l -> LicenseRow.Item(l, i, list.size) }
         }
@@ -126,7 +128,7 @@ fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         if (current != null) {
             val text = remember(current) {
                 current.text ?: runCatching { context.assets.open("licenses/${current.file}").bufferedReader().use { it.readText() } }
-                    .getOrDefault("ライセンスの全文を読めませんでした")
+                    .getOrDefault(context.getString(R.string.lic_unreadable))
             }
             LazyColumn(
                 Modifier.fillMaxSize(),
@@ -148,7 +150,7 @@ fun LicensesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 state = listState,
                 contentPadding = barsPadding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 48.dp),
             ) {
-                item { ScreenHeader("オープンソースライセンス", "LICENSES", onBack) }
+                item { ScreenHeader(stringResource(R.string.licenses), "LICENSES", onBack) }
                 rows.forEachIndexed { n, row ->
                     // 上から順に現れる（画面に入る最初の20行ほどだけ、少しずつ遅らせる）
                     val rise = Modifier.graphicsLayer {

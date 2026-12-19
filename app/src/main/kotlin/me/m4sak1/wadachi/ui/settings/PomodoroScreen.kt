@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.settings
 
+import me.m4sak1.wadachi.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import me.m4sak1.wadachi.ui.common.barsPadding
@@ -42,8 +44,8 @@ import me.m4sak1.wadachi.ui.common.SettingRow
 import me.m4sak1.wadachi.ui.common.groupShape
 import me.m4sak1.wadachi.ui.theme.WadachiTheme
 
-private enum class Which(val label: String, val range: IntRange) {
-    FOCUS("集中", 5..180), SHORT("休憩", 1..30), LONG("長い休憩", 1..30)
+private enum class Which(val label: Int, val time: Int, val range: IntRange) {
+    FOCUS(R.string.pomo_focus, R.string.pomo_focus_time, 5..180), SHORT(R.string.pomo_break, R.string.pomo_break_time, 1..30), LONG(R.string.pomo_long, R.string.pomo_long_time, 1..30)
 }
 
 private fun fmt(min: Int) = if (min >= 60) "${min / 60}h ${min % 60}m" else "${min}m"
@@ -68,35 +70,35 @@ fun PomodoroScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Settin
         modifier, contentPadding = barsPadding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        item { ScreenHeader("ポモドーロ", "POMODORO", onBack) }
+        item { ScreenHeader(stringResource(R.string.pomodoro), "POMODORO", onBack) }
         item {
             DialCard(
-                "${which.label}時間", when (which) { Which.FOCUS -> "FOCUS"; Which.SHORT -> "BREAK"; Which.LONG -> "LONG BREAK" },
+                stringResource(which.time), when (which) { Which.FOCUS -> "FOCUS"; Which.SHORT -> "BREAK"; Which.LONG -> "LONG BREAK" },
                 bigText = {
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text("${value(which)}", style = WadachiTheme.text.hero.copy(fontSize = 56.sp, lineHeight = 60.sp))
                         Text(" min", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
                     }
                 },
-                dial = { RotaryDial(value(which), which.range, 5, { setValue(which, it) }, "${which.label}時間") },
+                dial = { RotaryDial(value(which), which.range, 5, { setValue(which, it) }, stringResource(which.time)) },
                 footer = {
-                    Segmented(Which.entries.map { it to "${it.label} ${value(it)}m" }, which) { which = it }
+                    Segmented(Which.entries.map { it to "${stringResource(it.label)} ${value(it)}m" }, which) { which = it }
                 },
             )
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                GroupTitle("セット")
+                GroupTitle(stringResource(R.string.sets))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     SettingRow(
                         shape = groupShape(0, 2),
                         icon = { Icon(Sym.Repeat, null, tint = colors.onPrimaryContainer) },
-                        title = "セット数", subtitle = "このセット数ごとに長い休憩",
+                        title = stringResource(R.string.set_count), subtitle = stringResource(R.string.set_count_sub),
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton({ vm.update { it.copy(pomodoro = it.pomodoro.copy(setsUntilLong = (it.pomodoro.setsUntilLong - 1).coerceAtLeast(1))) } }) { Icon(Sym.Remove, "減らす") }
+                                IconButton({ vm.update { it.copy(pomodoro = it.pomodoro.copy(setsUntilLong = (it.pomodoro.setsUntilLong - 1).coerceAtLeast(1))) } }) { Icon(Sym.Remove, stringResource(R.string.decrease)) }
                                 Text("${p.setsUntilLong}", style = MaterialTheme.typography.titleMedium)
-                                IconButton({ vm.update { it.copy(pomodoro = it.pomodoro.copy(setsUntilLong = (it.pomodoro.setsUntilLong + 1).coerceAtMost(12))) } }) { Icon(Sym.Add, "増やす") }
+                                IconButton({ vm.update { it.copy(pomodoro = it.pomodoro.copy(setsUntilLong = (it.pomodoro.setsUntilLong + 1).coerceAtMost(12))) } }) { Icon(Sym.Add, stringResource(R.string.increase)) }
                             }
                         },
                     )
@@ -106,11 +108,11 @@ fun PomodoroScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Settin
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                GroupTitle("切り替わるとき")
+                GroupTitle(stringResource(R.string.on_switch))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    SwitchRow(groupShape(0, 3), Sym.SkipNext, "自動で次へ進む", "オフなら、ボタンを押すまで待つ", p.autoAdvance) { v -> vm.update { it.copy(pomodoro = it.pomodoro.copy(autoAdvance = v)) } }
-                    SwitchRow(groupShape(1, 3), Sym.VolumeUp, "音", "切り替わりを音で知らせる", p.sound) { v -> vm.update { it.copy(pomodoro = it.pomodoro.copy(sound = v)) } }
-                    SwitchRow(groupShape(2, 3), Sym.Vibration, "振動", "切り替わりを振動で知らせる", s.vibration) { v -> vm.update { it.copy(vibration = v) } }
+                    SwitchRow(groupShape(0, 3), Sym.SkipNext, stringResource(R.string.auto_advance), stringResource(R.string.auto_adv_sub), p.autoAdvance) { v -> vm.update { it.copy(pomodoro = it.pomodoro.copy(autoAdvance = v)) } }
+                    SwitchRow(groupShape(1, 3), Sym.VolumeUp, stringResource(R.string.sound), stringResource(R.string.sound_sub), p.sound) { v -> vm.update { it.copy(pomodoro = it.pomodoro.copy(sound = v)) } }
+                    SwitchRow(groupShape(2, 3), Sym.Vibration, stringResource(R.string.vibration), stringResource(R.string.vib_sub), s.vibration) { v -> vm.update { it.copy(vibration = v) } }
                 }
             }
         }
@@ -126,6 +128,7 @@ fun PomodoroScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: Settin
 private fun Flow(focus: Int, short: Int, long: Int, sets: Int) {
     val colors = MaterialTheme.colorScheme
     val total = focus * sets + short * (sets - 1) + long
+    val cycleCd = stringResource(R.string.pomo_cycle_cd, sets, fmt(total))
     val spring = androidx.compose.animation.core.spring<Float>(0.8f, androidx.compose.animation.core.Spring.StiffnessMediumLow)
     val focusTotal by androidx.compose.animation.core.animateIntAsState(focus * sets, androidx.compose.animation.core.tween(450), label = "focusTotal")
     val allTotal by androidx.compose.animation.core.animateIntAsState(total, androidx.compose.animation.core.tween(450), label = "allTotal")
@@ -146,10 +149,10 @@ private fun Flow(focus: Int, short: Int, long: Int, sets: Int) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("1巡の流れ", style = MaterialTheme.typography.titleSmall)
-            Text("集中 ${fmt(focusTotal)} · 全体 ${fmt(allTotal)}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(stringResource(R.string.pomo_cycle), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.pomo_cycle_sum, fmt(focusTotal), fmt(allTotal)), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
-        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(16.dp).semantics { contentDescription = "1巡の流れ。${sets}セット、全体 ${fmt(total)}" }) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(16.dp).semantics { contentDescription = cycleCd }) {
             val gap = 2.dp.toPx()
             val h = size.height
             // 区切りの間のすき間も、その区切りの大きさに合わせて伸び縮みさせる（消えかけの区切りはすき間も小さく）
@@ -167,7 +170,7 @@ private fun Flow(focus: Int, short: Int, long: Int, sets: Int) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Legend(colors.primary, "集中"); Legend(breakColor, "休憩"); Legend(colors.surfaceContainerHighest, "長い休憩")
+            Legend(colors.primary, stringResource(R.string.pomo_focus)); Legend(breakColor, stringResource(R.string.pomo_break)); Legend(colors.surfaceContainerHighest, stringResource(R.string.pomo_long))
         }
     }
 }

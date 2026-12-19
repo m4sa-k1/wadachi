@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.settings
 
+import me.m4sak1.wadachi.R
+import androidx.compose.ui.res.stringResource
 import me.m4sak1.wadachi.ui.common.barsPadding
 import me.m4sak1.wadachi.ui.common.Sym
 
@@ -40,6 +42,7 @@ import me.m4sak1.wadachi.ui.common.groupShape
 class BackupViewModel @Inject constructor(
     private val manager: BackupManager,
     private val clock: Clock,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val app: android.content.Context,
 ) : ViewModel() {
     var message by mutableStateOf<String?>(null)
         private set
@@ -49,13 +52,19 @@ class BackupViewModel @Inject constructor(
 
     private fun run(done: String, block: suspend () -> String?) {
         viewModelScope.launch {
-            message = try { block() ?: done } catch (e: BackupFormatException) { e.message } catch (e: Exception) { "うまくいきませんでした" }
+            message = try { block() ?: done } catch (e: BackupFormatException) {
+                app.getString(when (e.reason) {
+                    BackupFormatException.Reason.NOT_WADACHI -> R.string.bk_not_wadachi
+                    BackupFormatException.Reason.TOO_NEW -> R.string.bk_too_new
+                    BackupFormatException.Reason.UNREADABLE -> R.string.bk_unreadable
+                })
+            } catch (e: Exception) { app.getString(R.string.bk_failed) }
         }
     }
 
-    fun exportJson(uri: android.net.Uri) = run("書き出しました") { manager.exportJson(uri); null }
-    fun exportCsv(uri: android.net.Uri) = run("書き出しました") { manager.exportCsv(uri); null }
-    fun import(uri: android.net.Uri) = run("") { "記録 ${manager.importJson(uri)} 件を読み込みました" }
+    fun exportJson(uri: android.net.Uri) = run(app.getString(R.string.bk_exported)) { manager.exportJson(uri); null }
+    fun exportCsv(uri: android.net.Uri) = run(app.getString(R.string.bk_exported)) { manager.exportCsv(uri); null }
+    fun import(uri: android.net.Uri) = run("") { app.getString(R.string.bk_imported, manager.importJson(uri)) }
 }
 
 /** バックアップ（docs/spec.md §3 F9）。 */
@@ -68,9 +77,9 @@ fun BackupScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: BackupVi
 
     data class Row(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val sub: String, val onClick: () -> Unit)
     val rows = listOf(
-        Row(Sym.FileDownload, "全データを書き出す", "記録・科目・目標・リマインダーを JSON で保存") { json.launch("wadachi-${vm.today()}.json") },
-        Row(Sym.FileUpload, "ファイルから読み込む", "書き出した JSON から戻す") { confirmImport = true },
-        Row(Sym.TableChart, "記録を CSV で書き出す", "表計算ソフトで見る用") { csv.launch("wadachi-sessions-${vm.today()}.csv") },
+        Row(Sym.FileDownload, stringResource(R.string.bk_export_all), stringResource(R.string.bk_export_all_sub)) { json.launch("wadachi-${vm.today()}.json") },
+        Row(Sym.FileUpload, stringResource(R.string.bk_import), stringResource(R.string.bk_import_sub)) { confirmImport = true },
+        Row(Sym.TableChart, stringResource(R.string.bk_csv), stringResource(R.string.bk_csv_sub)) { csv.launch("wadachi-sessions-${vm.today()}.csv") },
     )
 
     LazyColumn(
@@ -78,10 +87,10 @@ fun BackupScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: BackupVi
         contentPadding = barsPadding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        item { ScreenHeader("バックアップ", "BACKUP", onBack) }
+        item { ScreenHeader(stringResource(R.string.backup), "BACKUP", onBack) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                GroupTitle("手動")
+                GroupTitle(stringResource(R.string.bk_manual))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     rows.forEachIndexed { i, r ->
                         SettingRow(
@@ -95,7 +104,7 @@ fun BackupScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: BackupVi
         }
         item {
             Text(
-                "Android の自動バックアップ（Google ドライブ）にも、記録と設定が含まれます。機種変更のときは自動で戻ります。",
+                stringResource(R.string.bk_auto_note),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
@@ -104,12 +113,12 @@ fun BackupScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: BackupVi
 
     if (confirmImport) AlertDialog(
         onDismissRequest = { confirmImport = false },
-        title = { Text("読み込みますか？") },
-        text = { Text("同じ記録は、ファイルの内容で上書きします。ほかの記録は消えません。") },
-        confirmButton = { TextButton({ confirmImport = false; open.launch(arrayOf("application/json", "*/*")) }) { Text("ファイルを選ぶ") } },
-        dismissButton = { TextButton({ confirmImport = false }) { Text("やめる") } },
+        title = { Text(stringResource(R.string.bk_import_q)) },
+        text = { Text(stringResource(R.string.bk_import_desc)) },
+        confirmButton = { TextButton({ confirmImport = false; open.launch(arrayOf("application/json", "*/*")) }) { Text(stringResource(R.string.pick_file)) } },
+        dismissButton = { TextButton({ confirmImport = false }) { Text(stringResource(R.string.stop)) } },
     )
     vm.message?.let { m ->
-        AlertDialog(onDismissRequest = vm::dismiss, text = { Text(m) }, confirmButton = { TextButton(vm::dismiss) { Text("閉じる") } })
+        AlertDialog(onDismissRequest = vm::dismiss, text = { Text(m) }, confirmButton = { TextButton(vm::dismiss) { Text(stringResource(R.string.close)) } })
     }
 }

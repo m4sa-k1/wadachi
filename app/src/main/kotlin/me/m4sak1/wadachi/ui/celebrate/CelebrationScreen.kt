@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.celebrate
 
+import me.m4sak1.wadachi.R
+import androidx.compose.ui.res.stringResource
 import me.m4sak1.wadachi.ui.common.Sym
 
 import android.graphics.Bitmap
@@ -87,27 +89,36 @@ fun CelebrationScreen(c: Celebration, onHome: () -> Unit, onContinue: () -> Unit
     val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(40_000, easing = LinearEasing), RepeatMode.Restart), label = "spin")
     val drift by t.animateFloat(0f, 1f, infiniteRepeatable(tween(4_000), RepeatMode.Reverse), label = "drift")
 
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides colors.onBackground) {
     Box(Modifier.fillMaxSize().background(colors.background)) {
-        // 紙吹雪（丸と角丸の四角）
-        Canvas(Modifier.fillMaxSize()) {
-            val rnd = java.util.Random(11)
-            repeat(16) { i ->
-                val x = rnd.nextFloat() * size.width
-                val y = rnd.nextFloat() * size.height * 0.5f + (if (still) 0f else drift * 24.dp.toPx() * (if (i % 2 == 0) 1 else -1))
-                val s = (10 + rnd.nextInt(14)).dp.toPx()
-                val col = confetti[i % confetti.size]
-                if (i % 2 == 0) drawCircle(col, s / 2, Offset(x, y))
-                else drawRoundRect(col, Offset(x, y), androidx.compose.ui.geometry.Size(s, s), androidx.compose.ui.geometry.CornerRadius(s * 0.3f))
-            }
-        }
-        IconButton(onHome, Modifier.statusBarsPadding().padding(12.dp).align(Alignment.TopStart)) { Icon(Sym.Close, "閉じる") }
+        IconButton(onHome, Modifier.statusBarsPadding().padding(12.dp).align(Alignment.TopStart)) { Icon(Sym.Close, stringResource(R.string.close)) }
 
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.padding(top = 56.dp).size(280.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize().rotate(if (still) 0f else spin)) {
+            Box(Modifier.padding(top = 56.dp).fillMaxWidth().height(280.dp), contentAlignment = Alignment.Center) {
+                // 紙吹雪（丸と角丸の四角）。ギザギザの丸のまわりだけに置き、下の文字には重ねない
+                Canvas(Modifier.fillMaxSize()) {
+                    val rnd = java.util.Random(11)
+                    val cx = size.width / 2; val cy = size.height / 2
+                    val keep = 150.dp.toPx()
+                    var placed = 0; var tries = 0
+                    while (placed < 14 && tries < 200) {
+                        tries++
+                        val s = (10 + rnd.nextInt(14)).dp.toPx()
+                        val x = rnd.nextFloat() * (size.width - s)
+                        val y = rnd.nextFloat() * (size.height - s)
+                        val dx = x + s / 2 - cx; val dy = y + s / 2 - cy
+                        if (dx * dx + dy * dy < keep * keep) continue
+                        val d = if (still) 0f else drift * 10.dp.toPx() * (if (placed % 2 == 0) 1 else -1)
+                        val col = confetti[placed % confetti.size]
+                        if (placed % 2 == 0) drawCircle(col, s / 2, Offset(x + s / 2, y + s / 2 + d))
+                        else drawRoundRect(col, Offset(x, y + d), androidx.compose.ui.geometry.Size(s, s), androidx.compose.ui.geometry.CornerRadius(s * 0.3f))
+                        placed++
+                    }
+                }
+                Canvas(Modifier.size(280.dp).rotate(if (still) 0f else spin)) {
                     drawPath(burstPath(size.width / 2, size.height / 2, size.minDimension * 0.46f).asComposePath(), colors.primary)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -123,32 +134,34 @@ fun CelebrationScreen(c: Celebration, onHome: () -> Unit, onContinue: () -> Unit
                 }
             }
             Column(Modifier.padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (c.kind == GoalKind.DAILY) "今日の目標を達成" else "今週の目標を達成", style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(if (c.kind == GoalKind.DAILY) R.string.goal_reached_daily else R.string.goal_reached_weekly), style = MaterialTheme.typography.headlineMedium)
                 Text("GOAL REACHED", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
                 Text(
-                    "目標の ${hmText(c.goalMinutes * 60L)} を ${hmText(c.overSec.coerceAtLeast(0))} 上回りました。\n轍は今日で ${c.streak}日 続いています。",
+                    if (c.overSec >= 60) stringResource(R.string.cele_over, hmText(c.goalMinutes * 60L), hmText(c.overSec), c.streak)
+                    else stringResource(R.string.cele_exact, hmText(c.goalMinutes * 60L), c.streak),
                     style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
                 )
             }
             Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Stat("${c.sessionsToday}回", "今日の記録", Modifier.weight(1f))
-                Stat("${c.streak}日", "連続", Modifier.weight(1f))
-                Stat(hmText(c.weekTotalSec), "今週の合計", Modifier.weight(1f))
+                Stat(stringResource(R.string.cele_sessions, c.sessionsToday), stringResource(R.string.cele_sessions_label), Modifier.weight(1f))
+                Stat(stringResource(R.string.days_n, c.streak), stringResource(R.string.streak), Modifier.weight(1f))
+                Stat(hmText(c.weekTotalSec), stringResource(R.string.week_total), Modifier.weight(1f))
             }
             androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             Button({ share = true }, Modifier.fillMaxWidth().height(60.dp), shape = RoundedCornerShape(20.dp)) {
-                Icon(Sym.IosShare, null); Text("画像で共有する", Modifier.padding(start = 8.dp))
+                Icon(Sym.IosShare, null); Text(stringResource(R.string.share_as_image), Modifier.padding(start = 8.dp))
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (c.replay) {
                     // 記録の画面から見返しているときは、閉じるだけ
-                    FilledTonalButton(onHome, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(26.dp)) { Text("記録に戻る") }
+                    FilledTonalButton(onHome, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(26.dp)) { Text(stringResource(R.string.back_to_log)) }
                 } else {
-                FilledTonalButton(onHome, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(26.dp, 8.dp, 8.dp, 26.dp)) { Text("ホームに戻る") }
-                FilledTonalButton(onContinue, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(8.dp, 26.dp, 26.dp, 8.dp)) { Text("もう少し続ける") }
+                FilledTonalButton(onHome, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(26.dp, 8.dp, 8.dp, 26.dp)) { Text(stringResource(R.string.back_to_home)) }
+                FilledTonalButton(onContinue, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(8.dp, 26.dp, 26.dp, 8.dp)) { Text(stringResource(R.string.keep_going)) }
                 }
             }
         }
+    }
     }
     if (share) ShareSheet(c) { share = false }
 }
@@ -187,16 +200,16 @@ internal fun ShareSheetContent(
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val text = "${if (c.kind == GoalKind.DAILY) "今日" else "今週"}の目標 ${hmText(c.goalMinutes * 60L)} を達成 #wadachi"
+    val text = stringResource(if (c.kind == GoalKind.DAILY) R.string.share_text_daily else R.string.share_text_weekly, hmText(c.goalMinutes * 60L))
     val bmp = images.getValue(shape)
     Column(modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("画像で共有", style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.share_title), style = MaterialTheme.typography.headlineSmall)
                 Text("SHARE", style = WadachiTheme.text.eyebrow, color = colors.onSurfaceVariant)
             }
             ConnectedToggleGroup(
-                listOf(ShareShape.STORY to "ストーリー", ShareShape.POST to "ポスト"), shape,
+                listOf(ShareShape.STORY to stringResource(R.string.share_story), ShareShape.POST to stringResource(R.string.share_post)), shape,
                 Modifier.width(220.dp), height = 44.dp, onSelect = onShape,
             )
         }
@@ -212,7 +225,7 @@ internal fun ShareSheetContent(
             Box(Modifier.size(w, h).clip(RoundedCornerShape(radius)).background(Color(0xFFFBF6EE))) {
                 Crossfade(shape, animationSpec = tween(240), label = "image") { s ->
                     Image(
-                        images.getValue(s).asImageBitmap(), "共有する画像の見本",
+                        images.getValue(s).asImageBitmap(), stringResource(R.string.share_preview),
                         Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
                     )
                 }
@@ -223,9 +236,9 @@ internal fun ShareSheetContent(
             FilledTonalButton({ ShareActions.x(context, images.getValue(ShareShape.POST), text) }, Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(8.dp, 26.dp, 26.dp, 8.dp)) { Text("X") }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            TextButton({ ShareActions.copy(context, bmp) }, Modifier.weight(1f)) { Icon(Sym.ContentCopy, null, Modifier.size(18.dp)); Text("コピー", Modifier.padding(start = 6.dp)) }
-            TextButton({ ShareActions.save(context, bmp) }, Modifier.weight(1f)) { Icon(Sym.Download, null, Modifier.size(18.dp)); Text("保存", Modifier.padding(start = 6.dp)) }
-            TextButton({ ShareActions.other(context, bmp, text) }, Modifier.weight(1f)) { Icon(Sym.MoreHoriz, null, Modifier.size(18.dp)); Text("その他", Modifier.padding(start = 6.dp)) }
+            TextButton({ ShareActions.copy(context, bmp) }, Modifier.weight(1f)) { Icon(Sym.ContentCopy, null, Modifier.size(18.dp)); Text(stringResource(R.string.copy), Modifier.padding(start = 6.dp)) }
+            TextButton({ ShareActions.save(context, bmp) }, Modifier.weight(1f)) { Icon(Sym.Download, null, Modifier.size(18.dp)); Text(stringResource(R.string.save_short), Modifier.padding(start = 6.dp)) }
+            TextButton({ ShareActions.other(context, bmp, text) }, Modifier.weight(1f)) { Icon(Sym.MoreHoriz, null, Modifier.size(18.dp)); Text(stringResource(R.string.more), Modifier.padding(start = 6.dp)) }
         }
     }
 }

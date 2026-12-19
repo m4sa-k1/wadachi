@@ -56,10 +56,11 @@ object ShareImage {
         val w = shape.width.toFloat(); val h = shape.height.toFloat()
         val texts = Texts(
             total = hmText(c.totalSec),
-            title = if (c.kind == GoalKind.DAILY) "今日の目標を達成" else "今週の目標を達成",
+            title = context.getString(if (c.kind == GoalKind.DAILY) R.string.goal_reached_daily else R.string.goal_reached_weekly),
             sub = "GOAL REACHED · ${hmText(c.goalMinutes * 60L).uppercase()}",
-            week = "今週の轍 · ${c.streak}日連続",
+            week = context.getString(R.string.share_week, c.streak),
             date = "${c.date.year}.%02d.%02d".format(c.date.monthValue, c.date.dayOfMonth),
+            locale = context.resources.configuration.locales[0],
         )
         // 文字や形を置く場所。紙吹雪はここを避ける
         val keepOut = if (shape == ShareShape.STORY) story(cv, c, w, h, f, texts) else post(cv, c, w, h, f, texts)
@@ -68,7 +69,7 @@ object ShareImage {
     }
 
     private class Faces(val bold: Typeface, val extra: Typeface, val mono: Typeface)
-    private class Texts(val total: String, val title: String, val sub: String, val week: String, val date: String)
+    private class Texts(val total: String, val title: String, val sub: String, val week: String, val date: String, val locale: java.util.Locale)
 
     private fun paint(color: Int, size: Float, face: Typeface, align: Paint.Align = Paint.Align.CENTER) =
         Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; textSize = size; typeface = face; textAlign = align }
@@ -112,7 +113,7 @@ object ShareImage {
         y = cv.textAt(t.title, cx, y, titleP) + 10f
         y = cv.textAt(t.sub, cx, y, paint(VARIANT, 34f, f.mono)) + 48f
         val weekLeft = w * 0.13f; val weekRight = w * 0.87f
-        y = drawWeek(cv, c, weekLeft, y, weekRight, f, t.week) + 48f
+        y = drawWeek(cv, c, weekLeft, y, weekRight, f, t.week, t.locale) + 48f
         y = cv.textAt("wadachi", cx, y, paint(TERRACOTTA, 60f, f.extra)) + 4f
         y = cv.textAt(t.date, cx, y, paint(VARIANT, 32f, f.mono))
         return listOf(RectF(cx - r * 1.15f, burstTop - 10f, cx + r * 1.15f, cy + r * 1.15f), RectF(weekLeft - 20f, cy + r, weekRight + 20f, y + 20f))
@@ -137,7 +138,7 @@ object ShareImage {
         var y = (h - blockH) / 2
         y = cv.textAt(t.title, left, y, titleP) + 8f
         y = cv.textAt(t.sub, left, y, subP) + 44f
-        y = drawWeek(cv, c, left, y, right, f, t.week) + 44f
+        y = drawWeek(cv, c, left, y, right, f, t.week, t.locale) + 44f
         val brandTop = y
         val bx = left + brandP.measureText("wadachi") + 20f
         y = cv.textAt("wadachi", left, brandTop, brandP)
@@ -154,15 +155,14 @@ object ShareImage {
     }
 
     /** 今週の7日。上に見出し、下に曜日。下端を返す。 */
-    private fun drawWeek(cv: Canvas, c: Celebration, left: Float, top: Float, right: Float, f: Faces, heading: String): Float {
+    private fun drawWeek(cv: Canvas, c: Celebration, left: Float, top: Float, right: Float, f: Faces, heading: String, locale: java.util.Locale): Float {
         val cell = cellSize(left, right)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val headP = paint(VARIANT, cell * 0.32f, f.bold, Paint.Align.LEFT).fit(heading, right - left)
         val dayP = paint(VARIANT, cell * 0.3f, f.bold)
         val numP = paint(0xFFFFFFFF.toInt(), cell * 0.42f, f.extra)
         var y = cv.textAt(heading, left, top, headP) + 14f
-        val days = "月火水木金土日"
-        for (i in 0 until 7) {
+                for (i in 0 until 7) {
             val x = left + i * (cell + WEEK_GAP)
             val today = i == c.todayIndex
             p.color = if (today) TERRACOTTA else levels[c.weekLevels.getOrElse(i) { 0 }]
@@ -172,7 +172,7 @@ object ShareImage {
                 val m = numP.fontMetrics
                 cv.drawText("${c.date.dayOfMonth}", rect.centerX(), rect.centerY() - (m.ascent + m.descent) / 2, numP)
             }
-            cv.textAt(days[(c.weekStart.value - 1 + i) % 7].toString(), rect.centerX(), y + cell + 10f, dayP)
+            cv.textAt(me.m4sak1.wadachi.ui.common.weekdayNarrow(c.weekStart.plus(i.toLong()), locale), rect.centerX(), y + cell + 10f, dayP)
         }
         y += cell + 10f + dayP.lineHeight()
         return y

@@ -1,5 +1,7 @@
 package me.m4sak1.wadachi.ui.settings
 
+import me.m4sak1.wadachi.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.togetherWith
 import me.m4sak1.wadachi.ui.common.barsPadding
 import me.m4sak1.wadachi.ui.common.Sym
@@ -98,15 +100,16 @@ fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewMo
     val colors = MaterialTheme.colorScheme
     var kind by remember { mutableStateOf(GoalKind.DAILY) }
     var pickWeek by remember { mutableStateOf(false) }
+    val locale = androidx.compose.ui.platform.LocalContext.current.resources.configuration.locales[0]
 
     LazyColumn(
         modifier, contentPadding = barsPadding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        item { ScreenHeader("目標", "GOAL", onBack) }
+        item { ScreenHeader(stringResource(R.string.goal), "GOAL", onBack) }
         item {
             Segmented(
-                listOf(GoalKind.DAILY to "1日", GoalKind.WEEKLY to "1週間 · ${st.goals.weeklyMinutes / 60}h"),
+                listOf(GoalKind.DAILY to stringResource(R.string.goal_daily_tab), GoalKind.WEEKLY to stringResource(R.string.goal_weekly_tab, st.goals.weeklyMinutes / 60)),
                 kind,
             ) { kind = it }
         }
@@ -130,15 +133,15 @@ fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewMo
             if (k == GoalKind.DAILY) {
                 val units = st.goals.dailyMinutes / 5
                 DialCard(
-                    "1日の目標", "DAILY",
+                    stringResource(R.string.goal_daily), "DAILY",
                     bigText = { BigHm(st.goals.dailyMinutes) },
-                    dial = { RotaryDial(units, 1..144, 12, { vm.setDaily(it * 5) }, "1日の目標") },
+                    dial = { RotaryDial(units, 1..144, 12, { vm.setDaily(it * 5) }, stringResource(R.string.goal_daily)) },
                     footer = {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
                             Icon(Sym.Insights, null, tint = colors.onSurfaceVariant)
                             Text(
-                                if (st.studiedDays == 0) "記録がたまると、ここに最近1か月の平均が出ます。"
-                                else "この1か月の平均は ${hmText(st.avgSec)}。目標に届いた日は ${st.studiedDays}日中 ${st.metDays}日です。",
+                                if (st.studiedDays == 0) stringResource(R.string.goal_avg_none)
+                                else stringResource(R.string.goal_avg, hmText(st.avgSec), st.studiedDays, st.metDays),
                                 style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
                             )
                         }
@@ -147,33 +150,33 @@ fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewMo
             } else {
                 val hours = st.goals.weeklyMinutes / 60
                 DialCard(
-                    "1週間の目標", "WEEKLY",
+                    stringResource(R.string.goal_weekly), "WEEKLY",
                     bigText = { BigHm(st.goals.weeklyMinutes) },
-                    dial = { RotaryDial(hours, 1..80, 5, { vm.setWeekly(it * 60) }, "1週間の目標") },
+                    dial = { RotaryDial(hours, 1..80, 5, { vm.setWeekly(it * 60) }, stringResource(R.string.goal_weekly)) },
                 )
             }
           }
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                GroupTitle("達成したとき")
+                GroupTitle(stringResource(R.string.when_reached))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    SwitchRow(groupShape(0, 2), Sym.Celebration, "お祝いを見せる", "1日の目標と1週間の目標。それぞれ1回まで", s.celebrate) { v -> sv.update { it.copy(celebrate = v) } }
-                    SwitchRow(groupShape(1, 2), Sym.NotificationsOff, "リマインダーを止める", "目標に届いた日は通知しない", s.muteRemindersWhenGoalMet) { v -> sv.update { it.copy(muteRemindersWhenGoalMet = v) } }
+                    SwitchRow(groupShape(0, 2), Sym.Celebration, stringResource(R.string.show_celebration), stringResource(R.string.show_cele_sub), s.celebrate) { v -> sv.update { it.copy(celebrate = v) } }
+                    SwitchRow(groupShape(1, 2), Sym.NotificationsOff, stringResource(R.string.mute_reminders), stringResource(R.string.mute_rem_sub), s.muteRemindersWhenGoalMet) { v -> sv.update { it.copy(muteRemindersWhenGoalMet = v) } }
                 }
             }
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                GroupTitle("1週間の区切り")
+                GroupTitle(stringResource(R.string.week_boundary))
                 SettingRow(
                     shape = groupShape(0, 1),
                     icon = { Icon(Sym.DateRange, null, tint = colors.onPrimaryContainer) },
-                    title = "週の始まり", subtitle = "1週間の目標と、週1日のお休みの数え方",
+                    title = stringResource(R.string.week_start), subtitle = stringResource(R.string.week_start_sub),
                     onClick = { pickWeek = true },
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(dayName(s.weekStartDay), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                            Text(dayName(s.weekStartDay, locale), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
                             Icon(Sym.ChevronRight, null, tint = colors.onSurfaceVariant)
                         }
                     },
@@ -183,15 +186,12 @@ fun GoalScreen(onBack: () -> Unit, modifier: Modifier = Modifier, vm: GoalViewMo
     }
 
     if (pickWeek) me.m4sak1.wadachi.ui.common.ChoiceDialog(
-        "週の始まり", listOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY, DayOfWeek.SATURDAY), s.weekStartDay, ::dayName,
+        stringResource(R.string.week_start), listOf(DayOfWeek.MONDAY, DayOfWeek.SUNDAY, DayOfWeek.SATURDAY), s.weekStartDay, { dayName(it, locale) },
         onDismiss = { pickWeek = false },
     ) { d -> sv.update { it.copy(weekStartDay = d) } }
 }
 
-private fun dayName(d: DayOfWeek) = when (d) {
-    DayOfWeek.MONDAY -> "月曜日"; DayOfWeek.SUNDAY -> "日曜日"; DayOfWeek.SATURDAY -> "土曜日"
-    else -> d.name
-}
+private fun dayName(d: DayOfWeek, locale: java.util.Locale) = d.getDisplayName(java.time.format.TextStyle.FULL, locale)
 
 @Composable
 private fun BigHm(minutes: Int) {

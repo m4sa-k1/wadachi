@@ -21,7 +21,9 @@ data class BackupData(
     val reminders: List<ReminderEntity>,
 )
 
-class BackupFormatException(message: String) : Exception(message)
+class BackupFormatException(val reason: Reason, message: String) : Exception(message) {
+    enum class Reason { NOT_WADACHI, TOO_NEW, UNREADABLE }
+}
 
 /** JSON と CSV への変換（docs/spec.md §3 F9）。Android に依存しないので、単体テストできる。 */
 object BackupCodec {
@@ -63,8 +65,8 @@ object BackupCodec {
     fun decode(text: String): BackupData {
         try {
             val root = JSONObject(text)
-            if (root.optString("format") != FORMAT) throw BackupFormatException("wadachi のバックアップではありません")
-            if (root.optInt("version", 0) !in 1..VERSION) throw BackupFormatException("新しい版のバックアップです。アプリを更新してください")
+            if (root.optString("format") != FORMAT) throw BackupFormatException(BackupFormatException.Reason.NOT_WADACHI, "not a wadachi backup")
+            if (root.optInt("version", 0) !in 1..VERSION) throw BackupFormatException(BackupFormatException.Reason.TOO_NEW, "backup from a newer version")
             fun JSONObject.str(key: String): String? = if (isNull(key)) null else getString(key)
             fun JSONObject.lng(key: String): Long? = if (isNull(key)) null else getLong(key)
             val subjects = root.getJSONArray("subjects").objects().map {
@@ -90,9 +92,9 @@ object BackupCodec {
         } catch (e: BackupFormatException) {
             throw e
         } catch (e: JSONException) {
-            throw BackupFormatException("ファイルを読めませんでした")
+            throw BackupFormatException(BackupFormatException.Reason.UNREADABLE, "unreadable")
         } catch (e: IllegalArgumentException) {
-            throw BackupFormatException("ファイルを読めませんでした")
+            throw BackupFormatException(BackupFormatException.Reason.UNREADABLE, "unreadable")
         }
     }
 
